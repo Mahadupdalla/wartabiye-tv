@@ -522,7 +522,13 @@ ORG_WORDS = set('nou firm park stadium stadio estadio arena ground derby party n
                 'radio online press institute foundation organisation organization commission parliament senate congress assembly '
                 'national international summit conference festival award awards series tour grand stadium arena airport port '
                 'hospital school market stock exchange fund program programme project network media channel sport sports bureau '
-                'service services authority board front movement alliance coalition corporation inc ltd plc group'.split())
+                'service services authority board front movement alliance coalition corporation inc ltd plc group '
+                # competitions and leagues (29 Nov 2026: "Copa Libertadores" was read as a PERSON, so a Neymar photo was
+                # attached to a Palmeiras story because its file name said "Copa Libertadores")
+                'copa libertadores sudamericana liga laliga coupe coppa pokal serie ligue bundesliga eredivisie premier '
+                'premiership champions europa conference uefa fifa caf afcon concacaf conmebol nba nfl nhl mlb ufc atp wta '
+                'mls trophy supercopa supercup super masters motogp formula intercontinental qualifiers qualifier playoff '
+                'playoffs knockout semi quarter round season matchday tournament'.split())
 OUTLETS = ('al jazeera', 'bbc', 'cnn', 'reuters', 'associated press', 'afp', 'abc news', 'cbs news', 'nbc news', 'fox news', 'sky news',
            'the guardian', 'new york times', 'washington post', 'voa', 'euronews', 'daily sabah', 'turkiye today', 'hiiraan online',
            'garowe online', 'kicker', 'marca', 'espn', 'goal', 'the athletic', 'france 24', 'dw', 'le monde', 'bloomberg')
@@ -588,7 +594,8 @@ def subjects(n, people=(), places=(), orgs=(), keywords=()):
     dedup = lambda xs: [x for i, x in enumerate(xs) if x and x not in xs[:i] and not any(x != y and x in y for y in xs)]
     kw = [fold(k) for k in keywords] + [w for w in fold(TOPIC_WORDS.get(n.get('category'), '')).split()]
     return {'people': dedup(P), 'places': dedup(L), 'orgs': dedup(O), 'keywords': dedup(kw),
-            'date': str(n.get('publishedAt') or '')[:10], 'category': n.get('category'), 'section': n.get('section')}
+            'date': str(n.get('publishedAt') or '')[:10], 'category': n.get('category'), 'section': n.get('section'),
+            'words': ' '.join(sorted(set(text.split())))}
 
 
 def _has(text, phrase):
@@ -640,10 +647,14 @@ def score(S, c, nid=None, reg=None, continuing=(), kind='illustrative', min_widt
                 why.append('does not show ' + S['people'][0])
     else:
         others = [p for p in cand_people if is_person_name(p) and not any(_has(p, o) or _has(o, p) for o in S['orgs'] + S['places'] + S['keywords'])]
-        portrait = re.search(r'\b(portrait|headshot|official photo)\b', text)
-        parts['identity'] = 0.0 if (others and portrait) else 1.0
-        if others and portrait:
-            why.append('portrait of a person the story is not about: ' + others[0])
+        # a "name" made only of words the story itself uses (e.g. "Arsenal v Chelsea") is the story's own teams, not a person
+        own_words = set(str(S.get('words') or '').split())
+        others = [p for p in others if not (own_words and all(w in own_words for w in p.split()))]
+        # the story names nobody: a photo whose own title names a person is a photo of someone the story is not about
+        # (owner's rule, 29 Nov 2026: never a photo of another player, coach or politician), portrait or not
+        parts['identity'] = 0.0 if others else 1.0
+        if others:
+            why.append('shows a person the story is not about: ' + others[0])
     # location
     cand_places = [p for p in PLACES | set(MULTI_PLACES) if _has(text, p)]
     if S['places']:
@@ -1020,6 +1031,12 @@ def attach(nid, cand, alt, alts=None, kind='illustrative', continuing=(), by='im
               'licenseUrl': cand.get('licenseUrl') or (lic or {}).get('url') or None, 'retrievedAt': now_iso(),
               'imageDate': (cand.get('date') or '')[:20] or None, 'searchQuery': cand.get('query'), 'matchScore': cand.get('score'),
               'matchParts': cand.get('parts'), 'selectedBy': by}
+    # a picture that was rejected or removed from THIS story is never put back (29 Nov 2026: the owner removed a wrong
+    # photo at 15:58 and image-rescue attached the same picture again)
+    old = {str(e.get(k) or '') for e in ((n.get('imageRights') or {}).get('history') or [])
+           if e.get('action') in ('rejected', 'removed') for k in ('pageUrl',)} - {''}
+    if old & {str(cand.get('pageUrl') or ''), str(cand.get('directUrl') or '')}:
+        raise ValueError('not attached: this picture was rejected for this story before (wrong person or subject)')
     st = status_of(rights, lic)
     if st not in ('VERIFIED', 'ATTRIBUTION_REQUIRED'):
         raise ValueError(f'not attached: status would be {st} (usage rights not confirmed)')
@@ -1130,6 +1147,11 @@ def _pick_certain(n):
             # in Virginia, a USGS map and an empty beach for three stories on 21 Nov 2026; those stories wait for a
             # photo chosen by someone who looked at it (news task `find` / `attach`, or the owner in /admin/)
             return None
+        # the photo must show the story's MAIN person: the name has to be in the story's own headline, not only somewhere
+        # in the text (29 Nov 2026: a photo of another player named in passing is a wrong photo)
+        head = fold(' '.join(str(x or '') for x in (n.get('title'), (n.get('en') or {}).get('title') if isinstance(n.get('en'), dict) else '')))
+        if not _has(head, who):
+            continue
         return c, ' '.join(w.capitalize() for w in who.split())
     return None
 

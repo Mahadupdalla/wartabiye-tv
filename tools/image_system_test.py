@@ -126,6 +126,15 @@ check('3 Security: picks the Somali army photo from the official AMISOM account'
 check('3 Security: rejects the non-commercial licence', 'licence does not allow' in why(r, 'openverse:nc'), why(r, 'openverse:nc'))
 check('3 Security: rejects the wrong country', why(r, 'openverse:syria') != '', why(r, 'openverse:syria'))
 
+# 4b. Owner's rule of 29 Nov 2026: never a photo of another player. A Palmeiras story with no named person must not get
+# a Neymar photo because its file name says "Copa Libertadores" (a competition is not a person)
+check('4b "Copa Libertadores" is not a person name', not IS.is_person_name('copa libertadores'))
+n4b = article('t4b-palmeiras', 'Palmeiras oo 1-0 kaga adkaatay Estudiantes Copa Libertadores', 'Palmeiras ayaa kaga adkaatay Estudiantes.',
+              'Ciyaaraha', 'sports', en=('Palmeiras beat Estudiantes 1-0 in the Copa Libertadores', 'Palmeiras beat Estudiantes 1-0 in Montevideo.'))
+c4b = [C('File:Neymar Santos Copa Libertadores 2011.jpg', 'Neymar Santos Copa Libertadores 2011', 'CC BY 2.0', 'someone', desc='Neymar playing for Santos in the Copa Libertadores')]
+S, r, b = best(n4b, c4b)
+check('4b Sports: rejects a photo of another player (Neymar) for a team story', b is None and why(r, c4b[0]['ref']) != '', why(r, c4b[0]['ref']))
+
 # 4. Sports news: a football match
 n4 = article('t4-arsenal-chelsea', 'Arsenal oo 2-1 kaga adkaatay Chelsea', 'Arsenal ayaa garoonka Emirates Stadium kaga adkaatay Chelsea kulan Premier League.',
              'Ciyaaraha', 'sports', en=('Arsenal beat Chelsea 2-1', 'Arsenal beat Chelsea 2-1 at the Emirates Stadium in the Premier League.'))
