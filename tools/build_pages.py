@@ -333,9 +333,9 @@ def tile(n, big=False):
 
 public = [n for n in news if not n.get('_preview')]
 by_id = {n['id']: n for n in public}
-FOOT_TREND = ''.join(f'<a href="{art_href(n)}"><span>{esc(n.get("title"))}</span><small>{esc(show_date(n.get("publishedAt"), "so", False))}</small></a>' for n in public[:3])
+FOOT_TREND = ''.join(f'<a href="{art_href(n)}"><span>{esc(n.get("title"))}</span><small>{esc(show_date(n.get("publishedAt"), "so", False))}</small></a>' for n in [x for x in public if section(x) != 'sports'][:3])
 # the DEGDEG ticker: the newest headlines as real links (never a "loading" placeholder in the HTML)
-TICK = ''.join(f'<a href="{art_href(n)}">{esc(n.get("title"))}</a>' for n in [x for x in public if not x.get('sponsored')][:8])
+TICK = ''.join(f'<a href="{art_href(n)}">{esc(n.get("title"))}</a>' for n in [x for x in public if not x.get('sponsored') and section(x) != 'sports'][:8])
 FOOT_CATS = ''.join(f'<a href="qayb/{slug(k)}/">{esc(k)}<span>{c}</span></a>' for k in CATS for c in [sum(1 for n in public if n.get("category") == k)] if c)
 
 # ---------- translations that may have their own page ----------
@@ -629,11 +629,14 @@ feat_ids = [f if isinstance(f, str) else (f or {}).get('article') for f in (SITE
 _pick_now = datetime.datetime.now(datetime.timezone.utc)
 featured = [by_id[i] for i in feat_ids if i in by_id and parse(by_id[i].get('publishedAt'))
             and (_pick_now - parse(by_id[i].get('publishedAt'))).total_seconds() < 6 * 3600]
-pool = [x for x in public if not x.get('sponsored') and x not in featured]
+# owner's rule (29 Nov 2026): sports stories never appear on the homepage, only on the Sports page (as assets/app.js noSport)
+home_public = [x for x in public if section(x) != 'sports']
+featured = [x for x in featured if section(x) != 'sports']
+pool = [x for x in home_public if not x.get('sponsored') and x not in featured]
 mosaic = (featured + pool)[:5]
 rest = [x for x in public if x not in mosaic and section(x) == 'somalia'][:20]
 blocks = ''
-for route, key, sec in (('caalamka', 'latestWorld', 'world'), ('ciyaaraha', 'latestSports', 'sports')):
+for route, key, sec in (('caalamka', 'latestWorld', 'world'),):
     its = [x for x in public if x not in mosaic and section(x) == sec][:6]
     if its:
         blocks += (f'<section class="secblock"><div class="blockhead"><h2>{esc(T(key))}</h2><a class="all" href="{route}/">{esc(T("seeAll"))} →</a></div>'

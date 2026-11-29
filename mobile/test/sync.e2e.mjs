@@ -49,6 +49,9 @@ const newsFile = id => path.join(tmp, 'data', 'news', id + '.json');
 const readNews = id => JSON.parse(fs.readFileSync(newsFile(id), 'utf8'));
 const writeNews = (id, o) => fs.writeFileSync(newsFile(id), JSON.stringify(o, null, 1));
 const website = () => JSON.parse(fs.readFileSync(path.join(tmp, 'data', 'news.json'), 'utf8')).news;
+// sports stories are not on the app's home screen (owner's rule of 29 Nov 2026), so the "newest article" checks use the
+// newest story that is not sports
+const homeTop = () => website().find(n => n.section !== 'sports' && n.category !== 'Ciyaaraha');
 publish();
 
 // ---------- 2. "GitHub Pages" for the copy, and the app ----------
@@ -85,10 +88,10 @@ try {
   await page.goto(`http://localhost:${APP_PORT}/`, { waitUntil: 'networkidle' });
 
   await step('1. the app shows the website\'s newest article (headline, section, image, time)', async () => {
-    const top = website()[0];
+    const top = homeTop();
     await visible(top.title.slice(0, 40));
-    const api = JSON.parse(fs.readFileSync(path.join(tmp, 'api', 'v1', 'feed', 'so.json'), 'utf8')).items[0];
-    assert.equal(api.id, top.id); assert.equal(api.title, top.title); assert.equal(api.publishedAt, top.publishedAt); assert.equal(api.image, top.image);
+    const api = JSON.parse(fs.readFileSync(path.join(tmp, 'api', 'v1', 'feed', 'so.json'), 'utf8')).items.find(x => x.id === top.id);
+    assert.ok(api, 'newest home article is in the app API'); assert.equal(api.title, top.title); assert.equal(api.publishedAt, top.publishedAt); assert.equal(api.image, top.image);
     const html = fs.readFileSync(path.join(tmp, 'war', top.id + '.html'), 'utf8');
     assert.ok(html.includes(top.title.replace(/&/g, '&amp;').slice(0, 30)) || html.includes(top.title.slice(0, 30)), 'website article page has the same headline');
     // the image the app loads is the article's own file
@@ -153,7 +156,7 @@ try {
 
   await step('6. offline: an article already opened stays readable and the app says it is offline', async () => {
     await page.goto(`http://localhost:${APP_PORT}/`, { waitUntil: 'networkidle' });
-    const top = website()[0];
+    const top = homeTop();
     await page.getByRole('link', { name: top.title }).first().click();
     await visible((top.body || top.summary).slice(0, 25), 20_000);
     await page.goBack();

@@ -106,6 +106,9 @@
   function trGap(){if(L==='so'||!HIDDEN||!loaded)return null;var d=el('div','trgap');d.setAttribute('role','note');
     d.append(el('span',null,trf('trHidden',{n:HIDDEN})));var b=el('button',null,tr('readSo'));b.type='button';b.lang='so';b.addEventListener('click',function(){setLang('so')});d.append(b);return d}
   function section(it){if(it.section==='sports'||it.section==='world'||it.section==='somalia')return it.section;if(it.category==='Ciyaaraha')return 'sports';if(it.category==='Adduunka')return 'world';return 'somalia'}
+  // owner's rule (29 Nov 2026): sports stories never appear on the homepage (headlines, lists, blocks, ticker, trending,
+  // sidebars, footer, LIVE News teaser); they are only on the Sports page (#ciyaaraha), its category page and in search.
+  function noSport(list){return list.filter(function(x){return section(x)!=='sports'})}
   function tags(it){return Array.isArray(it.tags)?it.tags:(typeof it.tags==='string'&&it.tags?[it.tags]:[])}
   // ---------- one mixed homepage feed (owner's decision, 8 November 2026) ----------
   // Somalia, East Africa, Africa, Europe, Asia, the Americas, the Middle East, business, technology and sport in ONE feed,
@@ -242,7 +245,7 @@
   // ---------- ticker ----------
   var tickPaused=false;
   function renderTicker(){
-    var t=$('tick');var pool=items.filter(function(x){return !x.sponsored});
+    var t=$('tick');var pool=noSport(items).filter(function(x){return !x.sponsored});
     var rest=pool.filter(function(x){return !isBreaking(x)});
     var tk=pool.filter(isBreaking).concat(mixFeed(rest)).slice(0,8).map(function(x){return {title:F(x,'title'),link:href(x),so:isSo(x)}});
     var bk=SITE&&SITE.breaking||{};if(bk.mode==='manual')tk=[];
@@ -262,13 +265,13 @@
   // ---------- trending: editor's choice (data/site.json "trending"), else breaking + flagged "important" + newest per section ----------
   function trendingList(){
     var pick=[],seen={};function add(x){if(x&&!seen[x._id]&&!x.sponsored){seen[x._id]=1;pick.push(x)}}
-    var ed=SITE&&Array.isArray(SITE.trending)?SITE.trending:[];
-    ed.forEach(function(f){var id=typeof f==='string'?f:f&&f.article;add(items.find(function(x){return x._id===id}))});
+    var ed=SITE&&Array.isArray(SITE.trending)?SITE.trending:[];var src=noSport(items);
+    ed.forEach(function(f){var id=typeof f==='string'?f:f&&f.article;add(src.find(function(x){return x._id===id}))});
     var editor=pick.length>0;var now=Date.now();
-    items.filter(isBreaking).forEach(add);
-    items.filter(function(x){return x.important&&now-new Date(x.publishedAt).getTime()<72*3600e3}).forEach(add);
-    ['somalia','world','sports'].forEach(function(s){add(items.find(function(x){return section(x)===s}))});
-    items.slice(0,6).forEach(add);
+    src.filter(isBreaking).forEach(add);
+    src.filter(function(x){return x.important&&now-new Date(x.publishedAt).getTime()<72*3600e3}).forEach(add);
+    ['somalia','world'].forEach(function(s){add(src.find(function(x){return section(x)===s}))});
+    src.slice(0,6).forEach(add);
     return {list:pick.slice(0,5),editor:editor};
   }
 
@@ -303,8 +306,8 @@
     CATS.forEach(function(k){var n=items.filter(function(x){return x.category===k}).length;if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));cl.append(a)});c.append(cl);return c}
   function fillSide(S,parts){S.innerHTML='';parts.forEach(function(p){if(p)S.append(p)})}
   function renderSidebars(){
-    document.querySelectorAll('[data-side]').forEach(function(S){fillSide(S,[sideFollow(),sideTrending(),adSlot('sidebar'),sideLatest(items),adSlot('video'),sideCats()])});
-    var ft=$('ftrend');ft.innerHTML='';items.slice(0,3).forEach(function(it){var a=el('a');a.href=href(it);a.append(tEl('span',null,it,'title'),el('small',null,ago(it.publishedAt)));ft.append(a)});
+    document.querySelectorAll('[data-side]').forEach(function(S){fillSide(S,[sideFollow(),sideTrending(),adSlot('sidebar'),sideLatest(noSport(items)),adSlot('video'),sideCats()])});
+    var ft=$('ftrend');ft.innerHTML='';noSport(items).slice(0,3).forEach(function(it){var a=el('a');a.href=href(it);a.append(tEl('span',null,it,'title'),el('small',null,ago(it.publishedAt)));ft.append(a)});
     var fc=$('fcats');fc.innerHTML='';CATS.forEach(function(k){var n=items.filter(function(x){return x.category===k}).length;if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));fc.append(a)});
     updSavedBadge();
   }
@@ -340,7 +343,7 @@
   function leadOf(list){return list.find(function(x){return imgUrl(x.image)&&!broken[x._id]&&!x.sponsored})||list[0]}
   function renderHome(cat){
     if(!loaded&&cat&&window.WARTABIYE_ROUTE==='qayb-'+cat&&$('list').querySelector('article'))return;  // category page: its list is already in the HTML
-    var list=items;
+    var list=cat||query?items:noSport(items);
     if(cat)list=list.filter(function(x){return slug(x.category)===cat});
     if(query)list=list.filter(function(x){return matches(x,query)});
     var M=$('mosaic'),LI=$('list');
@@ -396,12 +399,10 @@
         var sm=el('div','loadmore');var sn=0;(function more(){soL.slice(sn,sn+6).forEach(function(it){sg.append(card(it))});sn+=6;sm.innerHTML='';
           if(sn<soL.length){var b=el('button','btn primary',tr('loadMore'));b.type='button';b.addEventListener('click',more);sm.append(b)}})();
         ss0.append(sm);B.append(ss0)}
-      [['world','worldBlock','navy','#caalamka'],['sports','sportsBlock','green','#ciyaaraha']].forEach(function(b){
+      [['world','worldBlock','navy','#caalamka']].forEach(function(b){
         var l=items.filter(function(x){return section(x)===b[0]&&!x.sponsored&&shown.indexOf(x)<0&&(!showMosaic||inMosaic.indexOf(x)<0)});if(!l.length)return;
         var s=el('section','secblock is-'+b[0]);s.setAttribute('aria-label',tr(b[1]));s.append(head(tr(b[1]),b[2],b[3]),cardsGrid(l.slice(0,6)));B.append(s)});
-      // live scores and the latest final results, right after the Sports stories
-      if(window.WT_MEDIA&&WT_MEDIA.scoreStrip){var ss=el('div');var sb=B.querySelector('.secblock.is-sports');if(sb&&sb.nextSibling)B.insertBefore(ss,sb.nextSibling);else B.append(ss);WT_MEDIA.scoreStrip(ss)}
-      var lnb=liveNewsTeaser();if(lnb)B.append(lnb);
+      var lnb=liveNewsTeaser(true);if(lnb)B.append(lnb);
       if(window.WT_MEDIA)WT_MEDIA.homeStrip(B);
     }
   }
@@ -558,7 +559,7 @@
     var tx=el('div','lntx');var tg=el('p','lntags');if(isNew)tg.append(el('span','lnnew',tr('lnNew')));if(isBreaking(it))tg.append(el('span','cat red',tr('breaking')));tg.append(lnSecTag(it));tx.append(tg);
     var h=el('h3');var a=tEl('a',null,it,'title');a.href=href(it);h.append(a);tx.append(h);if(F(it,'summary'))tx.append(tEl('p',null,it,'summary'));tx.append(meta(it));
     li.append(t,tx);return li}
-  function liveNewsTeaser(){var l=lnList().slice(0,5);if(!l.length)return null;var s=el('section','secblock lnteaser');s.setAttribute('aria-label',tr('liveNewsNav'));
+  function liveNewsTeaser(home){var l=lnList();if(home)l=noSport(l);l=l.slice(0,5);if(!l.length)return null;var s=el('section','secblock lnteaser');s.setAttribute('aria-label',tr('liveNewsNav'));
     s.append(head(tr('liveNewsNav'),'red','#wararka-tooska'));var ol=el('ol','lntl compact');l.forEach(function(it){ol.append(lnItem(it,false))});s.append(ol);return s}
   // LIVE updates written inside Wartabiye TV (tools/live_updates.py, every 5 minutes): a headline and two or three sentences
   // in our own words from the official newsroom feeds, with the PUBLISHER's time. Read from branch live-data (assets/media.js

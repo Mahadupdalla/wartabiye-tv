@@ -58,7 +58,8 @@ export default function Home() {
 
   const home = useMemo(() => {
     const now = Date.now();
-    const sorted = [...items].sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1));
+    // owner's rule (29 Nov 2026): sports stories never appear on Home, only on the Sports section
+    const sorted = [...items].filter(c => c.section !== 'sports').sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1));
     const byId = new Map(sorted.map(c => [c.id, c]));
     const fe = (meta?.featured || []).map(id => byId.get(id)).filter(Boolean) as Card[];
     const ranked = mixFeed(sorted.filter(c => !c.sponsored), now);
@@ -72,7 +73,6 @@ export default function Home() {
     const latest = take(sorted.filter(c => !c.sponsored), 5);
     const somalia = take(sorted.filter(c => c.section === 'somalia' && !c.sponsored), 5);
     const world = take(sorted.filter(c => c.section === 'world' && !c.sponsored), 4);
-    const sports = take(sorted.filter(c => c.section === 'sports' && !c.sponsored), 4);
     const live = sorted.filter(c => !c.sponsored && now - Date.parse(c.publishedAt) < LIVE_WINDOW_MS).slice(0, 5);
     // Muhiim hadda: the editor's list, else breaking, important (72 h), the newest of each section, then the newest
     const seen = new Set<string>(); const trend: Card[] = [];
@@ -80,12 +80,12 @@ export default function Home() {
     (meta?.trending || []).forEach(id => add(byId.get(id)));
     sorted.filter(c => isBreaking(c, now)).forEach(add);
     sorted.filter(c => c.important && now - Date.parse(c.publishedAt) < 72 * H).forEach(add);
-    (['somalia', 'world', 'sports'] as const).forEach(s => add(sorted.find(c => c.section === s)));
+    (['somalia', 'world'] as const).forEach(s => add(sorted.find(c => c.section === s)));
     sorted.slice(0, 6).forEach(add);
     // every other published story, newest first, so Home really holds all the website's news
     const rest = sorted.filter(c => !shown.has(c.id));
-    const cats = CATS.map(k => ({ k, n: sorted.filter(c => c.category === k).length })).filter(x => x.n > 0);
-    return { lead, top, latest, somalia, world, sports, live, trend: trend.slice(0, 5), rest, cats, editorTrend: (meta?.trending || []).length > 0, total: sorted.length };
+    const cats = CATS.map(k => ({ k, n: items.filter(c => c.category === k).length })).filter(x => x.n > 0);
+    return { lead, top, latest, somalia, world, live, trend: trend.slice(0, 5), rest, cats, editorTrend: (meta?.trending || []).length > 0, total: sorted.length };
   }, [items, meta]);
 
   const hidden = lang !== 'so' && meta?.counts?.so != null && meta.counts[lang] != null ? Math.max(0, (meta.counts.so || 0) - (meta.counts[lang] || 0)) : 0;
@@ -144,7 +144,6 @@ export default function Home() {
               {block(t('eaBlock'), home.somalia, () => router.push('/section/somalia'))}
               <AdSlot position="mobile" />
               {block(t('worldBlock'), home.world, () => router.push('/section/world'))}
-              {block(t('sportsBlock'), home.sports, () => router.push('/section/sports'))}
 
               {home.live.length ? (
                 <View>
