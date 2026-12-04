@@ -1,16 +1,16 @@
 {
  "about": "Written every 5 minutes by tools/automation_watchdog.py (GitHub Actions); this copy is saved about once an hour and at once when the state changes. Do not edit.",
- "updatedAt": "2026-12-04T03:46:33+03:00",
- "overall": "ok",
- "overallText": "Wax walba si otomaatig ah ayay u shaqeynayaan",
+ "updatedAt": "2026-12-04T04:05:50+03:00",
+ "overall": "retrying",
+ "overallText": "Cillad ku meel gaar ah: si otomaatig ah ayaa dib loogu celinayaa",
  "lastSuccessfulPublishAt": "2026-12-03T23:12:25Z",
  "newestArticleAt": "2026-12-04T00:58:39+03:00",
- "lastSourceCheckAt": "2026-12-04T03:45:17+03:00",
+ "lastSourceCheckAt": "2026-12-04T04:00:18+03:00",
  "sourceChecks24h": 245,
- "publishedArticles": 1786,
+ "publishedArticles": 1788,
  "liveArticles": 1786,
- "waitingForImage": 838,
- "liveInSync": true,
+ "waitingForImage": 847,
+ "liveInSync": false,
  "publishFailures24h": 0,
  "lastPublishRun": {
   "created_at": "2026-12-03T23:12:25Z",
@@ -18,9 +18,14 @@
   "event": "push",
   "html_url": "https://github.com/Mahadupdalla/wartabiye-tv/actions/runs/47225123710"
  },
- "retry": null,
+ "retry": {
+  "attempts": 0,
+  "max": 4,
+  "lastRetryAt": "2026-12-02T19:16:45+00:00",
+  "since": "2026-12-04T01:05:48+00:00"
+ },
  "problems": [],
- "hourlyRoutineLastRunAt": "2026-12-04T01:33:27+03:00",
+ "hourlyRoutineLastRunAt": "2026-12-04T04:01:22+03:00",
  "writers": {
   "news": {
    "mode": "fallback",
@@ -41,22 +46,22 @@
    }
   },
   "sportsResults": {
-   "lastCheckAt": "2026-12-04T03:45:10+03:00",
-   "lastSuccessAt": "2026-12-04T03:45:10+03:00",
+   "lastCheckAt": "2026-12-04T04:00:11+03:00",
+   "lastSuccessAt": "2026-12-04T04:00:11+03:00",
    "lastReportAt": "2026-11-30T00:00:11+03:00",
    "newReports": 0,
    "failed": []
   }
  },
  "somalia": {
-  "lastSourceCheckAt": "2026-12-04T01:24:33+03:00",
+  "lastSourceCheckAt": "2026-12-04T04:01:14+03:00",
   "sourcesWorking": 11,
   "sources": 16,
   "latestDiscovered": {
-   "publishedAt": "2026-12-04T00:07:45+03:00",
-   "sourceName": "Hiiraan Online",
-   "title": "Abiy Axmed oo noqonaya Madaxweynaha Itoobiya kadib dib-u-habayn lagu sameeyay dastuurka",
-   "url": "https://www.hiiraan.com/news/2026/Dec/wararka_maanta03-195716.htm"
+   "publishedAt": "2026-12-04T01:46:36+03:00",
+   "sourceName": "Puntland Post",
+   "title": "Puntland and the Northeast Must Choose Peace",
+   "url": "https://puntlandpost.net/2026/12/04/puntland-and-the-northeast-must-choose-peace/"
   },
   "latestPublished": {
    "id": "2026-12-03-baarlamaanka-sharciga-doorashooyinka-labada-aqal-closed-list",
@@ -65,20 +70,23 @@
    "source": "Wartabiye TV",
    "url": "/war/2026-12-03-baarlamaanka-sharciga-doorashooyinka-labada-aqal-closed-list.html"
   },
-  "publishedLastRun": 3,
-  "rejectedLastRun": 101,
+  "publishedLastRun": 0,
+  "rejectedLastRun": 96,
   "rejectedReasons": {
-   "old": 12,
-   "duplicate": 89
+   "old": 18,
+   "duplicate": 78
   },
   "taskRejectedReasons": [
-   "Kenya mine blast: hal il oo keliya, tirada khasaaraha lama xaqiijin (pending)",
-   "Puntland/Jubaland dammaanadaha: hal war-baahiye, ilo aan la magacaabin, sheegasho la isku haysto",
-   "ONLF bayaan: bayaan duug ah (Oktoobar), war cusub ma aha",
-   "Kulamo/booqasho protocol ah: war ma aha",
-   "Isbahaysiga Makka (Caasimada): cinwaan keliya, xan aan la xaqiijin",
-   "Jubaland dil toogasho: cinwaan keliya, lama xaqiijin",
-   "Ceel Bashiir duqeyn cirka: cinwaan keliya, lama xaqiijin"
+   "Qarax miino oo lagu dilay saddex askari oo Kenyan ah (Hiiraan): hal il; WebSearch en (Elwak/Mandera) natiijooyin duug ah keliya -> pending",
+   "US airstrike Ceel Bashiir (Horseed): headline-only; WebSearch AFRICOM: war-saxaafadeed cusub lama helin -> pending",
+   "Former president warns political greed (Somali Guardian): headline-only; WebSearch en: xaqiijin cusub lama helin -> pending",
+   "Jubbaland xukun toogasho (Horseed): headline-only, lama xaqiijin",
+   "Puntland and the Northeast Must Choose Peace (Puntland Post): ra'yi, war ma aha",
+   "Puntland oo soo dhoweysay maalgashadayaal Hindiya: kulan protocol ah, go'aan ma leh",
+   "Wasiirka Arrimaha Dibadda dood Golaha Ammaanka amniga badda (Radio Muqdisho): ka qeybgal protocol ah",
+   "Wasiirka Warfaafinta iyo Xoghayaha OIC; Guddoomiyaha Daarusalaam; SoDMA iyo Oxfam: protocol",
+   "Guterres macluusha, safaaradda Paris, Baladweyne garoonka, waddada Garoowe-Laascaanood, Golaha Wasiirrada, APPG Somaliland: horey ayay bogga ugu jiraan (duplicate)",
+   "Isbahaysiga Makka (Caasimada): headline-only, xan aan la xaqiijin"
   ],
   "waitingForImage": 147,
   "waitingIds": [
