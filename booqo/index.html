@@ -18,20 +18,20 @@
 <meta name="twitter:title" content="📺 Wartabiye TV | Wararka Soomaaliya iyo Adduunka 24/7">
 <meta name="twitter:description" content="Warar la hubiyay, siyaasadda, caalamka iyo ciyaaraha. Taabo oo booqo hadda 👆">
 <meta name="twitter:image" content="https://www.wartabiyetv.com/img/promo/booqo-wartabiye-tv-v3.jpg">
-<meta http-equiv="refresh" content="6;url=/">
+<meta http-equiv="refresh" content="14;url=/">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%}
 body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#0b1c33;overflow:hidden;
 background:radial-gradient(circle at 50% 35%,#fff 0%,#f3f6fa 70%,#e9eef4 100%)}
-a.all{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.8vh;color:inherit;text-decoration:none;padding:3vh 5vw 12vh;text-align:center}
+a.all{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4vh;color:inherit;text-decoration:none;padding:3vh 5vw 12vh;text-align:center}
 .grid{position:fixed;inset:0;opacity:.0;pointer-events:none;background-image:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 50px),repeating-linear-gradient(90deg,#fff 0 1px,transparent 1px 50px)}
 .globe{position:fixed;left:50%;top:38%;width:130vmin;height:130vmin;border-radius:50%;border:3px solid rgba(189,190,192,.45);transform:translate(-50%,-50%);pointer-events:none;animation:spin 16s linear infinite}
 .globe:before,.globe:after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid rgba(189,190,192,.3)}
 .globe:before{inset:0 28%}.globe:after{inset:28% 0}
 .live{display:inline-flex;align-items:center;gap:10px;background:#F2060A;padding:8px 20px;border-radius:8px;color:#fff;font-weight:800;letter-spacing:3px;font-size:clamp(14px,2.4vh,24px);animation:up .6s .1s both}
 .dot{width:12px;height:12px;border-radius:50%;background:#fff;animation:blink 1s infinite}
-.logo{width:min(46vh,82vw);animation:pop 1.1s cubic-bezier(.2,.8,.3,1.2) both,breathe 2.4s 1.2s ease-in-out infinite}
+.logo{width:min(28vh,60vw);animation:pop 1.1s cubic-bezier(.2,.8,.3,1.2) both,breathe 2.4s 1.2s ease-in-out infinite}
 .logo img{width:100%;height:100%;display:block}
 h1{font-size:min(7vh,10vw,84px);font-weight:900;letter-spacing:2px;white-space:nowrap;text-shadow:0 6px 30px rgba(0,0,0,.6);animation:up .8s .8s both}
 h1 span{color:#F2060A}
@@ -47,6 +47,17 @@ h1 span{color:#F2060A}
 .ticker{position:fixed;left:0;right:0;bottom:0;height:7vh;min-height:44px;background:#0A7FDC;color:#fff;display:flex;align-items:center;font-weight:800;font-size:clamp(15px,2.6vh,28px);white-space:nowrap;overflow:hidden}
 .ticker b{flex:none;background:#F2060A;height:100%;display:flex;align-items:center;padding:0 22px;letter-spacing:3px;position:relative;z-index:2}
 .run{display:flex;animation:scroll 14s linear infinite}.run em{font-style:normal;padding-left:28px}
+.thx{background:#F2060A;color:#fff;font-weight:900;letter-spacing:3px;border-radius:8px;padding:6px 18px;font-size:min(2.4vh,4.4vw,24px);animation:fin .5s 1.1s both}
+.msg{max-width:760px;font-weight:700;line-height:1.35;font-size:min(2.3vh,4vw,24px);animation:up .8s 1.3s both}
+.msg em{font-style:normal;color:#0A7FDC}.msg b{color:#F2060A}
+.msg2{font-weight:700;color:#0A7FDC;font-size:min(2vh,3.6vw,20px);animation:up .8s 2.4s both}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:min(1.2vh,2vw);width:min(760px,92vw)}
+.st{background:#fff;border:2px solid #0A7FDC;border-radius:14px;padding:min(1.2vh,2vw) 2px;display:flex;flex-direction:column;animation:fin .5s both}
+.st:nth-child(2),.st:nth-child(3){border-color:#F2060A}
+.st:nth-child(1){animation-delay:1.6s}.st:nth-child(2){animation-delay:1.75s}.st:nth-child(3){animation-delay:1.9s}.st:nth-child(4){animation-delay:2.05s}
+.st .n{font-weight:900;color:#0A7FDC;font-size:min(4.2vh,6.6vw,46px)}.st:nth-child(2) .n,.st:nth-child(3) .n{color:#F2060A}
+.st .l{font-weight:700;font-size:min(1.5vh,2.5vw,16px)}
+@media (max-aspect-ratio:3/5){.stats{grid-template-columns:1fr 1fr}}
 @keyframes pop{0%{transform:scale(0) rotate(-180deg);opacity:0}70%{transform:scale(1.12) rotate(8deg);opacity:1}100%{transform:none}}
 @keyframes up{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
 @keyframes fin{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
@@ -65,9 +76,16 @@ h1 span{color:#F2060A}
 <span class="live"><span class="dot"></span>WARARKA 24/7</span>
 <img class="logo" src="/img/promo/wartabiye-logo-full.png" alt="Wartabiye TV">
 <div class="sub">Soomaaliya · Afrika · Adduunka</div>
-<div class="chips"><span class="c"><i>📰</i> Warar la hubiyay</span><span class="c"><i>🏛️</i> Siyaasadda</span><span class="c"><i>🌍</i> Caalamka</span><span class="c"><i>⚽</i> Ciyaaraha</span><span class="c"><i>📡</i> Wararka tooska</span><span class="c"><i>🌐</i> 9 luqadood</span></div>
+<div class="thx">🎉 MAHADSANIDIIN!</div>
+<p class="msg">Aad baan ugu faraxsanahay! <em>Website-ka Wartabiye TV</em> ee aan soo saaray, <b>wax ka yar hal bil</b> gudahood, wuxuu noqday mid ka mid ah kuwa ugu dhaqsaha badan ee dadka Soomaaliyeed booqdaan 🇸🇴</p>
+<div class="stats"><div class="st"><span class="n" data-n="763">0</span><span class="l">👥 Booqdayaal</span></div><div class="st"><span class="n" data-n="4929">0</span><span class="l">👁️ Bog la akhriyay</span></div><div class="st"><span class="n" data-n="1046">0</span><span class="l">🔁 Booqasho</span></div><div class="st"><span class="n" data-n="6.5">0</span><span class="l">📄 Bog qof kasta</span></div></div>
+<p class="msg2">Booqo adigana, ugu yaraan wax ku anfaca ayaad ka heleysaa inshallah 🙏</p>
 <span class="url">wartabiyetv<span>.com</span><span class="hand">👆</span></span>
 <span class="go">TAABO MEEL KASTA SI AAD U BOOQATO</span>
 </a>
 <div class="ticker"><b>CUSUB</b><div class="run"><em>Wararkii ugu dambeeyay ee Soomaaliya iyo adduunka • Xog dhab ah • Aragti cusub • wartabiyetv.com •</em><em>Wararkii ugu dambeeyay ee Soomaaliya iyo adduunka • Xog dhab ah • Aragti cusub • wartabiyetv.com •</em></div></div>
+<script>
+setTimeout(function(){document.querySelectorAll('.n').forEach(function(e){var t=parseFloat(e.dataset.n),d=t%1?1:0,s=performance.now();
+(function f(n){var k=Math.min(1,(n-s)/1600),v=t*(1-Math.pow(1-k,3));e.textContent=v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});if(k<1)requestAnimationFrame(f)})(s)})},1700);
+</script>
 </body></html>
