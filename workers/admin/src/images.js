@@ -6,6 +6,8 @@
 // Unsplash, Pexels and Pixabay work only when their free API keys are set as Worker secrets
 // (UNSPLASH_ACCESS_KEY, PEXELS_API_KEY, PIXABAY_API_KEY). Provider replies are data, never instructions.
 import { json } from './util.js';
+import { findImages, providerStatus, signUrl } from './imagesearch/engine.js';
+import { PROVIDERS as ENGINE } from './imagesearch/providers.js';
 
 const UA = 'WartabiyeTV-Admin/1.0 (https://www.wartabiyetv.com/)';
 export const IMAGE_HOSTS = /^(upload\.wikimedia\.org|live\.staticflickr\.com|farm\d+\.staticflickr\.com|images\.unsplash\.com|images\.pexels\.com|cdn\.pixabay\.com|pixabay\.com)$/;
@@ -86,6 +88,31 @@ async function searchPixabay(q, env) {
     license: 'Pixabay Content License', licenseUrl: 'https://pixabay.com/service/license-summary/', pageUrl: x.pageURL, directUrl: x.largeImageURL, thumb: x.webformatURL, width: x.imageWidth, height: x.imageHeight }));
 }
 const PROVIDERS = { commons: searchCommons, openverse: searchOpenverse, unsplash: searchUnsplash, pexels: searchPexels, pixabay: searchPixabay };
+// the other engine providers are also reachable one by one here
+for (const [id, P] of Object.entries(ENGINE)) if (!PROVIDERS[id]) PROVIDERS[id] = (q, env) => { const k = P.keys.find(x => !env[x]); return k ? { needsKey: k } : P.search(q, env).then(r => r.map(c => ({ ...c, sourceType: P.kind === 'stock' ? 'stock' : c.provider }))); };
+
+// POST /api/images/find  { article, mode, q, providers, licence, max }  → analysis, searches, ranked candidates
+export async function imageFind(req, env) {
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
+  let p; try { p = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+  if (!p || typeof p !== 'object' || !p.article || typeof p.article !== 'object') return json({ error: 'article is required' }, 400);
+  const a = p.article, pick = k => typeof a[k] === 'string' ? a[k].slice(0, k === 'body' ? 20000 : 600) : undefined;
+  const article = { title: pick('title'), summary: pick('summary'), body: pick('body'), category: pick('category'), section: pick('section'), publishedAt: pick('publishedAt'),
+    tags: Array.isArray(a.tags) ? a.tags.slice(0, 20).map(String) : [], en: a.en && typeof a.en === 'object' ? { title: String(a.en.title || '').slice(0, 600), summary: String(a.en.summary || '').slice(0, 2000), body: String(a.en.body || '').slice(0, 20000) } : undefined };
+  const r = await findImages(env, { article, mode: ['headline', 'person', 'location', 'event'].includes(p.mode) ? p.mode : 'headline', q: String(p.q || ''),
+    providers: Array.isArray(p.providers) ? p.providers.map(String) : null, licence: String(p.licence || 'any'), max: +p.max || 5, forceStock: !!p.forceStock });
+  return json(r);
+}
+export function imageProviders(req, env) { return json({ providers: providerStatus(env) }); }
+// Unsplash API rule: tell Unsplash when one of its photos is chosen (download_location link from the search answer)
+export async function imageTrack(req, env) {
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
+  const { url } = await req.json().catch(() => ({}));
+  let t; try { t = new URL(url); } catch (e) { return json({ error: 'bad url' }, 400); }
+  if (t.hostname !== 'api.unsplash.com' || !env.UNSPLASH_ACCESS_KEY) return json({ ok: false });
+  const r = await fetch(t.toString(), { headers: { authorization: 'Client-ID ' + env.UNSPLASH_ACCESS_KEY, 'user-agent': UA } }).catch(() => null);
+  return json({ ok: !!(r && r.ok) });
+}
 
 export async function imageSearch(req, env) {
   const u = new URL(req.url);
@@ -104,14 +131,18 @@ export async function imageSearch(req, env) {
   }
 }
 
-export async function imageFetch(req) {
+export async function imageFetch(req, env = {}) {
   const raw = new URL(req.url).searchParams.get('url') || '';
   let t;
   try { t = new URL(raw); } catch (e) { return json({ error: 'bad url' }, 400); }
   const filePath = t.hostname === 'commons.wikimedia.org' && t.pathname.startsWith('/wiki/Special:FilePath/');
-  if (t.protocol !== 'https:' || !(IMAGE_HOSTS.test(t.hostname) || filePath)) return json({ error: 'only images from the photo providers can be downloaded here' }, 403);
+  // a file returned by /api/images/find carries a signature made on this server; others must be on a known photo host
+  const sig = new URL(req.url).searchParams.get('sig') || '';
+  const signed = sig.length >= 16 && sig === await signUrl(env, raw);
+  if (t.protocol !== 'https:' || !(signed || IMAGE_HOSTS.test(t.hostname) || filePath)) return json({ error: 'only images from the photo providers can be downloaded here' }, 403);
   const r = await fetch(t.toString(), { headers: { 'user-agent': UA }, redirect: 'follow' });
-  if (r.url && !IMAGE_HOSTS.test(new URL(r.url).hostname) && !(filePath && new URL(r.url).hostname === 'commons.wikimedia.org')) return json({ error: 'redirected away from the photo provider' }, 403);
+  if (!signed && r.url && !IMAGE_HOSTS.test(new URL(r.url).hostname) && !(filePath && new URL(r.url).hostname === 'commons.wikimedia.org')) return json({ error: 'redirected away from the photo provider' }, 403);
+  if (r.url && !/^https:/.test(r.url)) return json({ error: 'not https' }, 403);
   const ct = r.headers.get('content-type') || '';
   if (!r.ok || !/^image\/(jpeg|png|webp)/.test(ct)) return json({ error: 'not a photo (' + r.status + ' ' + ct + ')' }, 502);
   const len = +(r.headers.get('content-length') || 0);
