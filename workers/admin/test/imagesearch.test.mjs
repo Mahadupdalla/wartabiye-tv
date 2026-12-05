@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { checkLicence } from '../src/imagesearch/licence.js';
 import { PEOPLE, peopleIn, captionNames } from '../src/imagesearch/entities.js';
 import { analyze, buildQueries } from '../src/imagesearch/analyze.js';
+import { verify } from '../src/imagesearch/verify.js';
 import { dedupe, findImages, _resetLimits, providerStatus, signUrl } from '../src/imagesearch/engine.js';
 import { imageFind, imageFetch } from '../src/images.js';
 
@@ -153,4 +154,12 @@ test('download: a signed file from the search is allowed, an unsigned unknown ho
   assert.equal((await imageFetch(new Request('https://admin.test/api/images/fetch?url=' + encodeURIComponent(url) + '&sig=forgedforgedforged'), env)).status, 403);
   const sig = await signUrl(env, url);
   assert.equal((await imageFetch(new Request('https://admin.test/api/images/fetch?url=' + encodeURIComponent(url) + '&sig=' + sig), env)).status, 200);
+});
+
+test('two-country story: a photo must show both countries; a photo naming another country is not verified', () => {
+  const A = analyze({ title: 'Soomaaliya iyo Turkiga oo heshiis saxiixay', en: { title: 'Somalia and Turkey sign agreement' } });
+  const base = { provider: 'commons', source: 'Wikimedia Commons', license: 'Public domain', author: 'X', pageUrl: 'https://commons.wikimedia.org/wiki/File:A.jpg', directUrl: 'https://upload.wikimedia.org/a.jpg', width: 2000, height: 1300 };
+  assert.equal(verify({ ...base, title: 'Somali and Turkish foreign ministers sign agreement in Ankara' }, A).status, 'VERIFIED');
+  assert.notEqual(verify({ ...base, title: 'Somali community association meeting in Germany' }, A).status, 'VERIFIED');
+  assert.notEqual(verify({ ...base, title: 'Ethiopia consulate meeting with Somali officials' }, A).status, 'VERIFIED');
 });

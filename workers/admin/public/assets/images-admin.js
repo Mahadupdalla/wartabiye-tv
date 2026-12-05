@@ -146,7 +146,7 @@
     el.append(srcCard);
     Promise.all([providers().catch(function () { return []; }), fetch(C().site() + 'data/image-source-registry.json?cb=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })]).then(function (r) {
       srcCard.lastChild.remove();
-      srcCard.append(h('div', { class: 'fni-ck' }, r[0].map(function (p) { return h('span', { class: 'chip ' + (p.ready ? 'ok' : 'warn'), title: p.ready ? '' : 'Worker secret ' + p.needs.join(', ') + (p.keyHelp ? ' — ' + p.keyHelp : ''), text: p.name + (p.ready ? ': ready' : ': needs key') }); })));
+      srcCard.append(h('div', { class: 'fni-ck' }, r[0].map(function (p) { return h('span', { class: 'chip ' + (p.ready ? 'ok' : 'warn'), title: p.ready ? '' : p.down ? p.down : 'Worker secret ' + p.needs.join(', ') + (p.keyHelp ? ' — ' + p.keyHelp : ''), text: p.name + (p.ready ? ': ready' : p.down ? ': not answering' : ': needs key') }); })));
       var reg = r[1] && r[1].sources;
       if (!reg) return;
       var tb = h('table', { class: 'kv' }); tb.append(h('tr', null, ['#', 'Source', 'API', 'Commercial use', 'Licence', 'Status', 'In the engine'].map(function (t) { return h('th', { text: t }); })));
@@ -326,7 +326,7 @@
       srcBox.append(h('b', { text: 'Sources: ' }));
       list.forEach(function (p) {
         var cb = h('input', { type: 'checkbox' }); cb.checked = p.ready && p.kind !== 'museum'; cb.disabled = !p.ready; boxes[p.id] = cb;
-        srcBox.append(h('label', { class: 'fni-cb' + (p.ready ? '' : ' off'), title: p.ready ? p.kind : 'Needs the Worker secret ' + p.needs.join(', ') + (p.keyHelp ? '. ' + p.keyHelp : '') }, cb, ' ' + p.name + (p.ready ? '' : ' (needs key)')));
+        srcBox.append(h('label', { class: 'fni-cb' + (p.ready ? '' : ' off'), title: p.ready ? p.kind : p.down ? p.down : 'Needs the Worker secret ' + p.needs.join(', ') + (p.keyHelp ? '. ' + p.keyHelp : '') }, cb, ' ' + p.name + (p.ready ? '' : p.down ? ' (not answering)' : ' (needs key)')));
       });
     }).catch(function () { srcBox.textContent = 'Could not load the source list.'; });
     function chosen() { return Object.keys(boxes).filter(function (k) { return boxes[k].checked; }); }

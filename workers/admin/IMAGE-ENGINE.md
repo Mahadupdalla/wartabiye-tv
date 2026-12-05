@@ -62,8 +62,8 @@ of Congress).
 | Wikimedia Commons | yes | – | Best for named Somali politicians. Licence/author read from the file page. |
 | Openverse | yes | optional `OPENVERSE_TOKEN` | Flickr + Wikimedia + other CC collections; anonymous use has low limits. |
 | NASA Image Library | yes | – | Satellite/Earth images (drought, floods), space. |
-| Library of Congress | yes | – | Only items marked "no known restrictions". Mostly historical US material. |
-| The Met Open Access | yes | – | Public-domain **photographs** only; history/culture stories. |
+| Library of Congress | yes (slow) | – | Only items marked "no known restrictions". Mostly historical US material. Often slower than 9 s (timeout 20 s). |
+| The Met Open Access | **not answering** | – | Its search API answered HTTP 410 (Gone) to every request in the live check of 5 Dec 2026, so it is switched off (code kept). |
 | Art Institute of Chicago | yes | – | Public-domain **photographs** only; history/culture stories. |
 | Flickr (CC / public domain / Commons) | no | `FLICKR_API_KEY` | Only Flickr **Pro** accounts can request a key; ask for a commercial key. Flickr CC photos are also reachable through Openverse without a key. |
 | Smithsonian Open Access | no | `SMITHSONIAN_API_KEY` | Free key: https://api.data.gov/signup/ (CC0 items only). |

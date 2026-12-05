@@ -8,6 +8,7 @@ const clean = (v, n = 400) => String(v == null ? '' : v).replace(/<[^>]+>/g, ' '
 const first = v => Array.isArray(v) ? v[0] : v;
 
 async function getJSON(url, headers = {}, timeout = 9000) {
+  // (Library of Congress often needs 10–20 s)
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeout);
   try {
     const r = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/json', ...headers }, signal: ctl.signal });
@@ -117,7 +118,7 @@ async function nasa(q) {
 
 // ---- Library of Congress (no key; only items whose rights say there are no known restrictions)
 async function loc(q) {
-  const d = await getJSON('https://www.loc.gov/photos/?' + new URLSearchParams({ q, fo: 'json', c: '20', fa: 'online-format:image' }));
+  const d = await getJSON('https://www.loc.gov/photos/?' + new URLSearchParams({ q, fo: 'json', c: '20', fa: 'online-format:image' }), {}, 20000);
   return (d.results || []).map(x => {
     const imgs = x.image_url || [], big = imgs[imgs.length - 1] || '', rights = clean(x.rights_advisory || x.rights || (x.item && (x.item.rights_advisory || x.item.rights)), 200);
     const free = /no known restrictions|public domain|no known copyright/i.test(rights || '');
@@ -158,7 +159,8 @@ export const PROVIDERS = {
   loc: { name: 'Library of Congress', kind: 'archive', keys: [], trust: 0.95, perMinute: 20, ttl: 86400, store: 'download', search: loc },
   smithsonian: { name: 'Smithsonian Open Access', kind: 'museum', keys: ['SMITHSONIAN_API_KEY'], trust: 0.95, perMinute: 15, ttl: 86400, store: 'download', search: smithsonian, keyHelp: 'Free key from https://api.data.gov/signup/' },
   europeana: { name: 'Europeana', kind: 'archive', keys: ['EUROPEANA_API_KEY'], trust: 0.85, perMinute: 30, ttl: 86400, store: 'download', search: europeana, keyHelp: 'Free key from https://pro.europeana.eu/pages/get-api' },
-  met: { name: 'The Met Open Access', kind: 'museum', keys: [], trust: 0.95, perMinute: 60, ttl: 86400, store: 'download', search: met },
+  // The Met's search answered HTTP 410 (Gone) to every request in the live check of 5 Dec 2026: kept, but off
+  met: { name: 'The Met Open Access', kind: 'museum', keys: [], trust: 0.95, perMinute: 60, ttl: 86400, store: 'download', search: met, down: 'answered HTTP 410 (Gone) in the live check of 5 Dec 2026' },
   aic: { name: 'Art Institute of Chicago', kind: 'museum', keys: [], trust: 0.95, perMinute: 50, ttl: 86400, store: 'download', search: aic },
   unsplash: { name: 'Unsplash', kind: 'stock', keys: ['UNSPLASH_ACCESS_KEY'], trust: 0.6, perMinute: 40, ttl: 3600, store: 'hotlink-preferred', search: unsplash, keyHelp: 'Free key from https://unsplash.com/developers (demo: 50 searches/hour).' },
   pexels: { name: 'Pexels', kind: 'stock', keys: ['PEXELS_API_KEY'], trust: 0.6, perMinute: 50, ttl: 3600, store: 'download', search: pexels, keyHelp: 'Free key from https://www.pexels.com/api/' },

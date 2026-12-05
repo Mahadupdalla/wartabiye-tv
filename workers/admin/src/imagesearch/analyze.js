@@ -27,7 +27,10 @@ export function analyze(article = {}) {
   // the main subject: people named in the headline come first
   const headPeople = peopleIn(head);
   const mainPeople = (headPeople.length ? headPeople : people).slice(0, 2);
-  const mainPlace = placesIn(head)[0] || places.find(p => p.en !== 'Somalia') || places[0] || null;
+  // the most precise place: a city/region in the headline, then in the text, then the headline's country
+  const specific = p => p.en !== p.country;
+  const hp = placesIn(head);
+  const mainPlace = hp.find(specific) || places.find(specific) || hp[0] || places[0] || null;
   const extraNames = namesIn(enTitle + '\n' + (en.summary || '')).filter(n => !peopleIn(n).length && !placesIn(n).length && !orgsIn(n).length && !people.some(p => norm(p.en).includes(norm(n))));
   const date = String(article.publishedAt || article.date || '').slice(0, 10) || null;
   const somali = article.section === 'somalia' || places.some(p => p.country === 'Somalia') || people.length > 0 || /soomaali|somali/i.test(all);

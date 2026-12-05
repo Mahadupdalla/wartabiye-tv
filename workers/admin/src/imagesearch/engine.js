@@ -30,7 +30,7 @@ async function cached(id, q, ttl, fn) {
 export function providerStatus(env) {
   return Object.entries(PROVIDERS).map(([id, p]) => {
     const missing = p.keys.filter(k => !env[k]);
-    return { id, name: p.name, kind: p.kind, ready: !missing.length, needs: missing, keyHelp: missing.length ? p.keyHelp || null : null, perMinute: p.perMinute, store: p.store,
+    return { id, name: p.name, kind: p.kind, ready: !missing.length && !p.down, down: p.down || null, needs: missing, keyHelp: missing.length ? p.keyHelp || null : null, perMinute: p.perMinute, store: p.store,
       paused: (pausedUntil.get(id) || 0) > Date.now() };
   });
 }
@@ -69,6 +69,7 @@ export async function findImages(env, p = {}, log = console) {
     const P = PROVIDERS[id];
     const missing = P.keys.filter(k => !env[k]);
     if (missing.length) { stat[id] = { state: 'needs-key', needs: missing }; continue; }
+    if (P.down && !(p.providers && p.providers.includes(id) && p.tryDown)) { stat[id] = { state: 'down', why: P.down }; continue; }
     // stock providers are not asked for stories about named people (their photos cannot show them)
     if (P.kind === 'stock' && A.namedPersonStory && !p.forceStock) { stat[id] = { state: 'skipped', why: 'stock photos are not used for named people' }; continue; }
     // museum collections only for history/culture stories unless chosen by hand

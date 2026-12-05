@@ -54,7 +54,11 @@ export function verify(c, A, opts = {}) {
   if (wanted.length) {
     const hit = wanted.filter(p => named.includes(p));
     const others = named.filter(p => !wanted.includes(p) && !A.people.includes(p));
-    if (hit.length) { score += 45; checks.person = 'confirmed'; if (others.length) notes.push('also names ' + others.map(p => p.en).join(', ')); }
+    if (hit.length) {
+      score += 45; checks.person = 'confirmed';
+      if (hit.some(p => captionNames(c.title || '', p))) score += 6; // named in the photo's own title
+      if (others.length) { notes.push('also names ' + others.map(p => p.en).join(', ')); score -= 6; }
+    }
     else if (others.length) reasons.push('shows a different person (' + others.map(p => p.en).join(', ') + '), not ' + wanted.map(p => p.en).join(' / '));
     else reasons.push('caption does not name ' + wanted.map(p => p.en).join(' / '));
     if (P.kind === 'stock') reasons.push('stock photo for a story about a named person');
@@ -72,13 +76,21 @@ export function verify(c, A, opts = {}) {
 
   // place / country
   const cp = placesIn(caption);
+  const storyC = [...new Set(A.places.map(p => p.country))], capC = [...new Set(cp.map(p => p.country))];
   checks.place = 'n/a';
   if (A.mainPlace) {
     if (cp.some(p => p.en === A.mainPlace.en)) { score += 20; checks.place = 'confirmed'; }
-    else if (cp.some(p => p.country === A.mainPlace.country)) { score += 12; checks.place = 'same country'; }
-    else if (cp.length && !cp.some(p => p.country === A.mainPlace.country) && !wanted.length) { reasons.push('different country (' + cp.map(p => p.en).slice(0, 2).join(', ') + ')'); checks.place = 'wrong'; }
+    else if (cp.some(p => storyC.includes(p.country))) { score += 12; checks.place = 'same country'; }
+    else if (cp.length && !cp.some(p => storyC.includes(p.country)) && !wanted.length) { reasons.push('different country (' + cp.map(p => p.en).slice(0, 2).join(', ') + ')'); checks.place = 'wrong'; }
     else { checks.place = 'not stated'; if (!wanted.length) score -= 5; }
   }
+
+  // a story about two or more countries (e.g. Somalia and Turkey) needs a photo that names at least two of them;
+  // a photo that names only other countries is not this story
+  const both = storyC.length >= 2 ? storyC.filter(x => capC.includes(x)).length >= 2 : true;
+  const foreign = capC.filter(x => !storyC.includes(x));
+  if (storyC.length >= 2 && !wanted.length && !both) notes.push('does not show both ' + storyC.slice(0, 2).join(' and '));
+  if (foreign.length && storyC.length) { notes.push('also names ' + foreign.slice(0, 2).join(', ')); score -= 8; }
 
   // event / topic words and institutions
   const ev = A.topics[0];
@@ -101,10 +113,11 @@ export function verify(c, A, opts = {}) {
   // source trust
   score += Math.round((P.trust || 0.5) * 8);
   // the highest possible sum is about 123: scale to 0–100
-  score = Math.max(0, Math.min(100, Math.round(score * 100 / 123)));
+  score = Math.max(0, Math.min(100, Math.round(score * 100 / 129)));
   const usable = !reasons.length;
-  const confirmed = wanted.length || (A.otherPersons || []).length ? checks.person === 'confirmed' : (checks.place === 'confirmed' || checks.place === 'same country') && (checks.event === 'topic matches' || kwHits >= 2);
-  const status = !usable ? 'REJECTED' : confirmed && score >= 45 ? 'VERIFIED' : 'CHECK';
+  const confirmed = wanted.length || (A.otherPersons || []).length ? checks.person === 'confirmed'
+    : both && !foreign.length && (checks.place === 'confirmed' ? (checks.event === 'topic matches' || kwHits >= 2) : checks.place === 'same country' && checks.event === 'topic matches' && kwHits >= 1);
+  const status = !usable ? 'REJECTED' : confirmed && score >= 35 ? 'VERIFIED' : 'CHECK';
   // a photo from another date is never presented as the event itself
   const eventPhoto = checks.date === 'same event dates' && (wanted.length ? checks.person === 'confirmed' : true) && checks.place !== 'not stated';
   return { score, status, reasons, notes, checks, licence: L, imageKind: eventPhoto ? 'actual' : 'illustrative' };
