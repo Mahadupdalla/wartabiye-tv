@@ -96,7 +96,9 @@ export function verify(c, A, opts = {}) {
   const ev = A.topics[0];
   if (ev && ev.words.concat(ev.q.join(' ').split(' ')).some(x => x.length > 3 && capN.includes(norm(x)))) { score += 10; checks.event = 'topic matches'; } else checks.event = ev ? 'not confirmed' : 'n/a';
   if (A.orgs.some(o => [o.en, ...o.aka].some(n => n.length > 3 && capN.includes(norm(n))))) score += 6;
-  const kw = norm(A.enTitle).split(' ').filter(x => x.length > 4);
+  // headline words other than the place names (a street photo of the right city is not the event)
+  const placeWords = new Set(A.places.flatMap(p => [p.en, ...p.aka]).flatMap(n => norm(n).split(' ')));
+  const kw = norm(A.enTitle).split(' ').filter(x => x.length > 4 && !placeWords.has(x));
   const kwHits = kw.filter(x => capN.includes(x)).length;
   score += Math.min(10, kwHits * 3);
   if (!wanted.length && !checks.place.startsWith('confirmed') && checks.place !== 'same country' && !kwHits && checks.event !== 'topic matches') reasons.push('nothing in the caption links it to this story');
