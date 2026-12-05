@@ -25,7 +25,7 @@ async function commons(q) {
     const ii = (p.imageinfo || [])[0] || {}, m = ii.extmetadata || {}, g = k => m[k] && m[k].value;
     if (!/^image\/(jpeg|png|webp)$/.test(ii.mime || '')) return null;
     return { provider: 'commons', source: 'Wikimedia Commons', ref: p.title, title: clean(g('ObjectName') || p.title.replace(/^File:/, '').replace(/\.[^.]+$/, '')),
-      description: clean(g('ImageDescription'), 600), tags: String(g('Categories') || '').split('|').filter(Boolean).slice(0, 25), date: clean(g('DateTimeOriginal') || g('DateTime'), 40),
+      description: clean(g('ImageDescription'), 600), tags: String(g('Categories') || '').split('|').filter(Boolean).slice(0, 25), date: clean(g('DateTimeOriginal'), 40), // only the date the photo was taken (DateTime is the upload date)
       author: clean(g('Artist'), 120), license: g('NonFree') === 'true' ? 'non-free' : clean(g('LicenseShortName'), 60), licenseUrl: g('LicenseUrl') || null, restrictions: clean(g('Restrictions'), 200),
       pageUrl: ii.descriptionurl, directUrl: ii.thumburl || ii.url, originalUrl: ii.url, thumb: ii.thumburl ? ii.thumburl.replace(/\/\d+px-/, '/480px-') : ii.url, width: ii.width, height: ii.height, mediaType: 'photo-or-file' };
   }).filter(Boolean);
@@ -49,7 +49,7 @@ async function unsplash(q, env) {
   const d = await getJSON('https://api.unsplash.com/search/photos?' + new URLSearchParams({ query: q, per_page: '15', orientation: 'landscape', content_filter: 'high' }), { authorization: 'Client-ID ' + env.UNSPLASH_ACCESS_KEY, 'accept-version': 'v1' });
   return (d.results || []).map(x => ({ provider: 'unsplash', source: 'Unsplash', ref: 'unsplash:' + x.id, title: clean(x.alt_description), description: clean(x.description),
     tags: (x.tags || []).map(t => t.title).filter(Boolean), author: x.user && x.user.name, license: 'Unsplash License', licenseUrl: 'https://unsplash.com/license',
-    pageUrl: x.links && x.links.html, directUrl: x.urls && x.urls.regular, thumb: x.urls && x.urls.small, width: x.width, height: x.height, date: x.created_at, mediaType: 'photo',
+    pageUrl: x.links && x.links.html, directUrl: x.urls && x.urls.regular, thumb: x.urls && x.urls.small, width: x.width, height: x.height, date: null, uploaded: x.created_at, mediaType: 'photo',
     trackUrl: x.links && x.links.download_location }));
 }
 async function pexels(q, env) {
@@ -160,7 +160,7 @@ export const PROVIDERS = {
   smithsonian: { name: 'Smithsonian Open Access', kind: 'museum', keys: ['SMITHSONIAN_API_KEY'], trust: 0.95, perMinute: 15, ttl: 86400, store: 'download', search: smithsonian, keyHelp: 'Free key from https://api.data.gov/signup/' },
   europeana: { name: 'Europeana', kind: 'archive', keys: ['EUROPEANA_API_KEY'], trust: 0.85, perMinute: 30, ttl: 86400, store: 'download', search: europeana, keyHelp: 'Free key from https://pro.europeana.eu/pages/get-api' },
   // The Met's search answered HTTP 410 (Gone) to every request in the live check of 5 Dec 2026: kept, but off
-  met: { name: 'The Met Open Access', kind: 'museum', keys: [], trust: 0.95, perMinute: 60, ttl: 86400, store: 'download', search: met, down: 'answered HTTP 410 (Gone) in the live check of 5 Dec 2026' },
+  met: { name: 'The Met Open Access', kind: 'museum', keys: [], trust: 0.95, perMinute: 60, ttl: 86400, store: 'download', search: met, cost: 9, down: 'answered HTTP 410 (Gone) in the live check of 5 Dec 2026' },
   aic: { name: 'Art Institute of Chicago', kind: 'museum', keys: [], trust: 0.95, perMinute: 50, ttl: 86400, store: 'download', search: aic },
   unsplash: { name: 'Unsplash', kind: 'stock', keys: ['UNSPLASH_ACCESS_KEY'], trust: 0.6, perMinute: 40, ttl: 3600, store: 'hotlink-preferred', search: unsplash, keyHelp: 'Free key from https://unsplash.com/developers (demo: 50 searches/hour).' },
   pexels: { name: 'Pexels', kind: 'stock', keys: ['PEXELS_API_KEY'], trust: 0.6, perMinute: 50, ttl: 3600, store: 'download', search: pexels, keyHelp: 'Free key from https://www.pexels.com/api/' },

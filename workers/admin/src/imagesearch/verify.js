@@ -121,6 +121,9 @@ export function verify(c, A, opts = {}) {
     : both && !foreign.length && (checks.place === 'confirmed' ? (checks.event === 'topic matches' || kwHits >= 2) : checks.place === 'same country' && checks.event === 'topic matches' && kwHits >= 1);
   const status = !usable ? 'REJECTED' : confirmed && score >= 35 ? 'VERIFIED' : 'CHECK';
   // a photo from another date is never presented as the event itself
-  const eventPhoto = checks.date === 'same event dates' && (wanted.length ? checks.person === 'confirmed' : true) && checks.place !== 'not stated';
+  // stock photos and photos without the date they were taken are always shown as earlier/illustrative photos
+  const eventPhoto = P.kind !== 'stock' && checks.date === 'same event dates' && (wanted.length ? checks.person === 'confirmed' : checks.place === 'confirmed') && checks.place !== 'not stated';
+  if (!c.date) notes.push('date taken not stated: treat as an earlier photo');
+  else if (!eventPhoto && y) notes.push('earlier photo (' + y + '): will be labelled on the site, never shown as this event');
   return { score, status, reasons, notes, checks, licence: L, imageKind: eventPhoto ? 'actual' : 'illustrative' };
 }

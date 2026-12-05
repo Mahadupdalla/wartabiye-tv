@@ -62,9 +62,14 @@ export async function findImages(env, p = {}, log = console) {
   const t0 = Date.now();
   const A = analyze(p.article || {});
   const queries = buildQueries(A, p.mode || 'headline', String(p.q || '').trim().slice(0, 120));
-  const want = (p.providers && p.providers.length ? p.providers : Object.keys(PROVIDERS)).filter(id => PROVIDERS[id]);
+  const ORDER = ['commons', 'openverse', 'flickr', 'nasa', 'europeana', 'smithsonian', 'loc', 'pexels', 'pixabay', 'unsplash', 'aic', 'met'];
+  const want = (p.providers && p.providers.length ? p.providers : Object.keys(PROVIDERS)).filter(id => PROVIDERS[id]).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   const stat = {};
   const jobs = [];
+  // Cloudflare free plan: at most 50 subrequests (fetch + Cache API) per request. Each search costs its provider calls
+  // plus 2 cache operations; searches that do not fit are not sent and the provider says so.
+  let budget = +(env.SUBREQUEST_BUDGET || 44);
+  const active = [];
   for (const id of want) {
     const P = PROVIDERS[id];
     const missing = P.keys.filter(k => !env[k]);
@@ -75,8 +80,18 @@ export async function findImages(env, p = {}, log = console) {
     // museum collections only for history/culture stories unless chosen by hand
     if (P.kind === 'museum' && !(p.providers && p.providers.includes(id)) && !/taariikh|dhaqan|history|culture/i.test(String(A.category || '') + A.title)) { stat[id] = { state: 'skipped', why: 'art/museum collection: only for history or culture stories' }; continue; }
     stat[id] = { state: 'ok', queries: 0, results: 0, cached: 0, ms: 0 };
-    const qs = queries.slice(0, P.perMinute <= 5 ? 2 : 4);
-    for (const q of qs) jobs.push((async () => {
+    active.push(id);
+  }
+  // share the budget: with many sources each one gets fewer searches (best searches first), never fewer than one
+  const per = Math.max(1, Math.floor(budget / 3 / Math.max(1, active.length)));
+  for (const id of active) {
+    const P = PROVIDERS[id];
+    const qs = queries.slice(0, Math.min(per, P.perMinute <= 5 ? 2 : 4));
+    for (const q of qs) {
+      const cost = (P.cost || 1) + 2;
+      if (budget < cost) { stat[id].overBudget = (stat[id].overBudget || 0) + 1; continue; }
+      budget -= cost;
+      jobs.push((async () => {
       const s = stat[id], t = Date.now();
       if (!allow(id, P.perMinute)) { s.limited = (s.limited || 0) + 1; return []; }
       try {
@@ -89,6 +104,8 @@ export async function findImages(env, p = {}, log = console) {
         return [];
       }
     })());
+    }
+    if (stat[id].overBudget === qs.length) { stat[id].state = 'skipped'; stat[id].why = 'request limit reached (Cloudflare free plan): untick some sources'; }
   }
   const raw = (await Promise.all(jobs)).flat();
   for (const s of Object.values(stat)) if (s.state === 'ok' && !s.queries && s.errors) s.state = 'error';

@@ -163,3 +163,24 @@ test('two-country story: a photo must show both countries; a photo naming anothe
   assert.notEqual(verify({ ...base, title: 'Somali community association meeting in Germany' }, A).status, 'VERIFIED');
   assert.notEqual(verify({ ...base, title: 'Ethiopia consulate meeting with Somali officials' }, A).status, 'VERIFIED');
 });
+
+test('Cloudflare free plan: never more than 50 subrequests, even with every source switched on', async () => {
+  _resetLimits();
+  let n = 0; const real = globalThis.fetch;
+  globalThis.fetch = async (...a) => { n++; return real(...a).catch(() => new Response('{}', { headers: { 'content-type': 'application/json' } })); };
+  const all = { SESSION_SECRET: 'x', UNSPLASH_ACCESS_KEY: 'k', PEXELS_API_KEY: 'k', PIXABAY_API_KEY: 'k', FLICKR_API_KEY: 'k', SMITHSONIAN_API_KEY: 'k', EUROPEANA_API_KEY: 'k' };
+  const r = await findImages(all, { article: { title: 'Muqdisho', en: { title: 'Somali security forces patrol Mogadishu' } }, providers: ['commons', 'openverse', 'flickr', 'nasa', 'loc', 'smithsonian', 'europeana', 'aic', 'unsplash', 'pexels', 'pixabay'] }, quiet);
+  globalThis.fetch = real;
+  // fetches made + 2 cache operations per search (no Cache API in Node, so counted from the plan)
+  const searches = Object.values(r.providers).reduce((a, s) => a + (s.queries || 0) + (s.errors ? s.errors.length : 0), 0);
+  assert.ok(n + 2 * searches <= 50, 'subrequests ' + (n + 2 * searches));
+  assert.ok(Object.values(r.providers).every(s => s.state === 'ok'), 'every source gets at least one search');
+  assert.equal(r.providers.commons.state, 'ok');
+});
+test('dates: the upload date is not the date taken; an undated or old photo is never shown as the event', async () => {
+  const r = await find({ title: 'Xasan Sheekh', en: { title: 'Hassan Sheikh Mohamud meets diplomats at Villa Somalia' }, publishedAt: '2026-12-05' });
+  assert.ok(r.candidates.length);
+  for (const c of r.candidates) assert.equal(c.imageKind, 'illustrative', c.title);
+  const same = await find({ title: 'Xasan Sheekh', en: { title: 'Hassan Sheikh Mohamud meets diplomats at Villa Somalia' }, publishedAt: '2024-03-03' });
+  assert.equal(same.candidates[0].imageKind, 'actual');
+});

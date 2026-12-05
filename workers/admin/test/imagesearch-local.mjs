@@ -57,7 +57,7 @@ http.createServer(async (req, res) => {
     return send(200, { data: { repository: { ref: { target: { oid: 'localhead' } }, news: tree('data/news', true), trash: tree('data/trash/news', true), site: { oid: sha(s), text: s.toString() }, imgs: tree('img/news', false) } } });
   }
   if (req.method !== 'GET') {
-    writes.push(req.method + ' ' + u.pathname + ' ' + body.toString().slice(0, 300));
+    writes.push(req.method + ' ' + u.pathname + ' ' + body.toString().slice(0, 200000));
     if (u.pathname.endsWith('/git/blobs')) return send(201, { sha: 'b' + writes.length });
     if (u.pathname.endsWith('/git/trees')) return send(201, { sha: 't' + writes.length });
     if (u.pathname.endsWith('/git/commits')) return send(201, { sha: 'c' + writes.length });
@@ -92,7 +92,7 @@ async function routes(ctx) {
   const FX = JSON.parse(readFileSync(process.env.FIND_FIXTURE, 'utf8'));
   const swap = c => ({ ...c, thumb: SITE + 'img/category/w480/' + ['soomaaliya', 'amniga', 'adduunka', 'siyaasadda', 'bulshada'][c.title.length % 5] + '.webp', directUrl: SITE + 'img/category/soomaaliya.jpg' });
   let n = 0;
-  await ctx.route('**/api/images/find', r => { const j = n++ % 2 === 0 ? FX.a : FX.b; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...j, candidates: j.candidates.map(swap) }) }); });
+  await ctx.route('**/api/images/find', r => { n++; const j = JSON.parse(r.request().postData() || '{}').mode === 'person' ? FX.b : FX.a; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...j, candidates: j.candidates.map(swap) }) }); });
   await ctx.route('**/api/images/providers', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ providers: FX.p }) }));
   await ctx.route('**/api/images/fetch?**', r => r.fulfill({ contentType: 'image/jpeg', body: pic }));
 }
@@ -123,9 +123,34 @@ try {
   await p.click('.modal .seg button:text-is("Search by person")'); await p.waitForSelector('.banner.bad'); await sleep(600);
   await p.screenshot({ path: join(OUT, 'f4-no-verified.png') });
   await p.click('.modal .seg button:text-is("Search by headline")'); await p.waitForSelector('.modal .fni-card'); await sleep(600);
+  // reject: the card goes away
+  const n0 = await p.locator('.fni-card').count();
+  await p.locator('.fni-card button:text-is("Reject")').last().click(); await sleep(300);
+  console.log('REJECT', n0, '->', await p.locator('.fni-card').count());
   const before = writes.length;
   await p.locator('.fni-card button:text-is("Select")').first().click(); await sleep(3000);
-  console.log('select writes:', writes.slice(before).map(w => w.slice(0, 900)).join('\n  '));
+  const sw = writes.slice(before);
+  const tree = sw.find(w => /git\/trees/.test(w)) || '';
+  console.log('SELECT commits:', sw.filter(w => /git\/commits/.test(w)).length, '| new photo in tree:', /img\/news\/[^"]+-[0-9a-f]{8}\.jpg/.test(tree), '| old photo removed (sha null):', /"sha":null/.test(tree));
+  const blob = sw.find(w => /git\/blobs/.test(w) && /content/.test(w)) || '';
+  console.log('SELECT published flag:', (blob.match(/\\"published\\": (true|false)/) || [])[1], 'imagePending:', /imagePending/.test(blob), 'kind:', (blob.match(/\\"imageKind\\": \\"(\w+)/) || [])[1]);
+  // replacement: an article that already has a photo
+  await p.goto(W + '/#images'); await p.waitForSelector('.ir'); await p.click('.seg button:has-text("Verified (")'); await sleep(500);
+  await p.locator('.ir .btn.primary').first().click(); await p.waitForSelector('.modal .idet');
+  await p.click('.modal button:text-is("Search for another")'); await p.waitForSelector('.modal .fni-card'); await sleep(500);
+  const b2 = writes.length; await p.locator('.fni-card button:text-is("Select")').first().click(); await sleep(3500);
+  const t2 = writes.slice(b2).find(w => /git\/trees/.test(w)) || '';
+  console.log('REPLACE commits:', writes.slice(b2).filter(w => /git\/commits/.test(w)).length, '| old photo removed:', /"sha":null/.test(t2), '| published kept:', (writes.slice(b2).find(w => /blobs/.test(w) && /published/.test(w)) || '').match(/\\"published\\": (true|false)/)?.[1] ?? 'not set (published)');
+  // upload your own photo from the same window
+  await p.goto(W + '/#images'); await p.waitForSelector('.ir'); await p.locator('.ir .btn.primary').nth(1).click(); await p.waitForSelector('.modal .idet');
+  await p.click('.modal button:text-is("Search for another")'); await p.waitForSelector('.modal .fni-card, .modal .banner.bad'); await sleep(500);
+  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.modal button:text-is("Upload your own photo")')]);
+  await fc.setFiles(join(ROOT, 'img', 'category', 'soomaaliya.jpg')); await p.waitForSelector('.crop-cv'); await sleep(500);
+  await p.locator('.modal input[type=checkbox]').last().check(); const b3 = writes.length;
+  await p.click('.modal button:text-is("Use this photo")'); await sleep(3500);
+  const ub = writes.slice(b3).find(w => /blobs/.test(w) && /imageAlt/.test(w)) || '';
+  console.log('UPLOAD alt saved:', /imageAlt\\": \\"[^\\]/.test(ub), '| status:', (ub.match(/EDITOR_UPLOAD/) || ['?'])[0]);
+  console.log('UPLOAD commits:', writes.slice(b3).filter(w => /git\/commits/.test(w)).length, writes.slice(b3).filter(w => /git\/commits/.test(w)).map(w => w.slice(0, 160)).join(' '));
   const m = await browser.newContext({ ...devices['iPhone 13'] }); await routes(m); await m.addCookies(await ctx.cookies());
   const mp = await m.newPage(); await mp.goto(W + '/#images'); await mp.waitForSelector('.ir'); await sleep(600);
   await mp.locator('.ir .btn.primary').first().click(); await mp.waitForSelector('.modal .idet');
