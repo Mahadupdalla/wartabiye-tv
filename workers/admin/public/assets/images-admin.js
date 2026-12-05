@@ -21,7 +21,7 @@
     if (!s) return null;
     if (/(by-nc|by nc|noncommercial|non-commercial|\bnc\b)/.test(s)) return { free: false, attribution: true, commercial: false, modify: null, note: 'non-commercial only (Wartabiye TV carries adverts)' };
     if (/(by-nd|by nd|noderiv|\bnd\b)/.test(s)) return { free: false, attribution: true, commercial: true, modify: false, note: 'no changes allowed (no cropping)' };
-    if (/^(cc0|cc-zero|publicdomain\/zero|pdm|public domain|pd\b|pd-|us gov)/.test(s)) return { free: true, attribution: false, commercial: true, modify: true };
+    if (/^(cc0|cc-zero|publicdomain\/zero|pdm|public domain|pd\b|pd-|us gov|no known (copyright )?restrictions)/.test(s)) return { free: true, attribution: false, commercial: true, modify: true };
     if (/^(cc[- ]?by|by\b|attribution)/.test(s)) return { free: true, attribution: true, commercial: true, modify: true, shareAlike: /sa/.test(s) };
     if (/^(unsplash|pexels|pixabay)/.test(s)) return { free: true, attribution: false, commercial: true, modify: true };
     if (/^(wartabiye|own photo)/.test(s)) return { free: true, attribution: false, commercial: true, modify: true, own: true };
@@ -141,6 +141,18 @@
     var provLine = Object.keys(prov).map(function (p) { return p + ': ' + (prov[p] === 'ready' ? 'ready' : prov[p]); }).join(' · ') || 'commons: ready · openverse: ready';
     el.append(h('div', { class: 'hero' }, h('div', null, h('h2', { text: 'Image sources' }),
       h('p', { text: 'Every article photo with its source, photographer, licence and status. Status comes from the facts only: a photo is never marked Verified by hand. ' + (REPORT.updatedAt ? 'Report from ' + C().fmtDate(REPORT.updatedAt) + '. ' : '') + 'Photo sources: ' + provLine + '.' }))));
+    // the image engine's sources (live state from the Worker) and the directory of 100 checked sources
+    var srcCard = h('div', { class: 'card' }, h('h3', { text: 'News image engine: sources' }), h('p', { class: 'sub', text: 'Loading…' }));
+    el.append(srcCard);
+    Promise.all([providers().catch(function () { return []; }), fetch(C().site() + 'data/image-source-registry.json?cb=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })]).then(function (r) {
+      srcCard.lastChild.remove();
+      srcCard.append(h('div', { class: 'fni-ck' }, r[0].map(function (p) { return h('span', { class: 'chip ' + (p.ready ? 'ok' : 'warn'), title: p.ready ? '' : p.down ? p.down : 'Worker secret ' + p.needs.join(', ') + (p.keyHelp ? ' — ' + p.keyHelp : ''), text: p.name + (p.ready ? ': ready' : p.down ? ': not answering' : ': needs key') }); })));
+      var reg = r[1] && r[1].sources;
+      if (!reg) return;
+      var tb = h('table', { class: 'kv' }); tb.append(h('tr', null, ['#', 'Source', 'API', 'Commercial use', 'Licence', 'Status', 'In the engine'].map(function (t) { return h('th', { text: t }); })));
+      reg.forEach(function (x) { tb.append(h('tr', null, h('td', { text: String(x.n) }), h('td', null, link(x.name, x.url)), h('td', { text: x.api ? 'yes' : 'no' }), h('td', { text: x.commercialUse }), h('td', { text: x.license }), h('td', { text: x.status }), h('td', { text: x.integration }))); });
+      srcCard.append(h('details', null, h('summary', { text: 'Directory of ' + reg.length + ' image sources (checked ' + r[1].checked + ')' }), h('div', { style: 'overflow:auto;max-height:420px' }, tb)));
+    });
     // setting: no accurate photo
     // owner's rule of 21 Nov 2026: no image, no publication (the category-graphic option was removed)
     var mode = C().sel('hold', [['hold', 'Keep the story as a draft (Sugaya sawir) until a photo is uploaded']]);
@@ -291,36 +303,101 @@
       .then(function () { if (el) draw(el); }).catch(function (e) { C().toast(e.message, true); });
   }
 
-  // ------------------------------------------------------------------ search the photo providers
+  // ------------------------------------------------------------------ Find News Image (the news image engine)
+  // The Worker reads the article, searches the chosen sources in parallel, removes duplicates, checks licence and
+  // subject, and returns the best 3–5. Nothing is saved until the editor selects a photo; the article is still
+  // published only by the editor (no image, no publication).
+  var VLABEL = { VERIFIED: 'Verified match', CHECK: 'Manual review needed', REJECTED: 'Refused' }, VTONE = { VERIFIED: 'ok', CHECK: 'warn', REJECTED: 'bad' };
+  var CHECKNAME = { person: 'Person', place: 'Place', event: 'Event', date: 'Date', licence: 'Licence', photograph: 'Real photo', quality: 'Quality' };
+  var PROV = null, HIDDEN = {};
+  function providers() { return PROV ? Promise.resolve(PROV) : fetch('/api/images/providers', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { PROV = j.providers || []; return PROV; }); }
   function searchModal(a, done) {
-    var q = C().inp(String((a.en && a.en.title) || a.title || '').replace(/[“”"']/g, '').split(/\s+/).slice(0, 6).join(' '), { type: 'search' });
-    var prov = C().sel('commons', [['commons', 'Wikimedia Commons'], ['openverse', 'Openverse (Flickr and other CC collections)'], ['unsplash', 'Unsplash'], ['pexels', 'Pexels'], ['pixabay', 'Pixabay']]);
-    var kind = C().sel('illustrative', [['illustrative', 'Earlier / illustrative photo (labelled on the site)'], ['actual', 'Photo taken at this event']]);
-    var grid = h('div', { class: 'mgrid big' }), note = h('p', { class: 'sub', text: 'Reuters, AP, AFP, Getty, BBC and Al Jazeera photos are all rights reserved and are never offered here.' });
+    var F2 = { mode: 'headline', licence: 'any', picked: null };
+    var q = C().inp('', { type: 'search', placeholder: 'Optional: your own search words (English names work best)' });
+    var lic = C().sel('any', [['any', 'Any usable licence'], ['pd', 'Public domain / CC0 only'], ['cc', 'Public domain + CC BY / BY-SA'], ['stock', 'Stock licences (Unsplash, Pexels, Pixabay)']]);
+    var kind = C().sel('auto', [['auto', 'Decide from the photo date (recommended)'], ['illustrative', 'Earlier / illustrative photo (labelled on the site)'], ['actual', 'Photo taken at this event']]);
+    var seg = h('div', { class: 'seg' }), srcBox = h('div', { class: 'fni-src' }), info = h('div', { class: 'fni-info' }), grid = h('div', { class: 'fni-grid' }), rej = h('div');
+    [['headline', 'Search by headline'], ['person', 'Search by person'], ['location', 'Search by location'], ['event', 'Search by event']].forEach(function (t) {
+      seg.append(h('button', { type: 'button', 'aria-pressed': String(F2.mode === t[0]), text: t[1], onclick: function (e) { F2.mode = t[0]; [].forEach.call(seg.children, function (b) { b.setAttribute('aria-pressed', String(b === e.target)); }); run(); } }));
+    });
+    var boxes = {};
+    providers().then(function (list) {
+      srcBox.innerHTML = '';
+      srcBox.append(h('b', { text: 'Sources: ' }));
+      list.forEach(function (p) {
+        var cb = h('input', { type: 'checkbox' }); cb.checked = p.ready && p.kind !== 'museum'; cb.disabled = !p.ready; boxes[p.id] = cb;
+        srcBox.append(h('label', { class: 'fni-cb' + (p.ready ? '' : ' off'), title: p.ready ? p.kind : p.down ? p.down : 'Needs the Worker secret ' + p.needs.join(', ') + (p.keyHelp ? '. ' + p.keyHelp : '') }, cb, ' ' + p.name + (p.ready ? '' : p.down ? ' (not answering)' : ' (needs key)')));
+      });
+    }).catch(function () { srcBox.textContent = 'Could not load the source list.'; });
+    function chosen() { return Object.keys(boxes).filter(function (k) { return boxes[k].checked; }); }
     function run() {
-      grid.innerHTML = ''; grid.append(h('div', { class: 'skel', style: 'height:120px;grid-column:1/-1' }));
-      fetch('/api/images/search?' + new URLSearchParams({ q: q.value, provider: prov.value }), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
-        grid.innerHTML = '';
-        if (j.needsKey) return grid.append(h('div', { class: 'empty', text: 'This source needs its free API key: add the Worker secret ' + j.needsKey + ' (see workers/admin/README.md).' }));
-        if (j.error) grid.append(h('div', { class: 'banner bad', text: 'The provider answered: ' + j.error }));
-        if (!(j.results || []).length) return grid.append(h('div', { class: 'empty', text: 'No photos found. Try other words: the person’s full name, the place, the institution.' }));
-        j.results.forEach(function (c) {
-          c.sourceType = c.sourceType || 'web';
-          var st = statusOf({ sourceType: c.sourceType, pageUrl: c.pageUrl, photographer: c.author, license: c.license, licenseUrl: c.licenseUrl });
-          var cf = conflicts(a.id, null, null, [c.pageUrl, c.directUrl]);
-          var usable = (st === 'VERIFIED' || st === 'ATTRIBUTION_REQUIRED') && !cf.length;
-          grid.append(h('div', { class: 'mcard' + (usable ? '' : ' used') }, h('img', { src: c.thumb || c.directUrl, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }),
-            h('div', { class: 'mc-b' }, h('small', { text: (c.title || '').slice(0, 90) }), chipFor(st),
-              h('small', null, link(c.source || 'source', c.pageUrl), c.author ? ' · ' + c.author : '', c.license ? ' · ' + c.license : ' · licence unknown'),
-              cf.length ? h('small', { class: 'hint warnt', text: 'Already used by: ' + (cf[0].title || cf[0].article) }) : null,
-              h('button', { class: 'btn small' + (usable ? ' primary' : ''), type: 'button', disabled: usable ? null : '', text: usable ? 'Use this photo' : 'Cannot be used', onclick: function () { pick(c, st); } }))));
-        });
-      }).catch(function (e) { grid.innerHTML = ''; grid.append(W().errBox(e)); });
+      grid.innerHTML = ''; rej.innerHTML = ''; info.innerHTML = '';
+      grid.append(h('div', { class: 'skel', style: 'height:180px;grid-column:1/-1' }));
+      var art = { title: a.title, summary: a.summary, body: a.body, category: a.category, section: a.section, publishedAt: a.publishedAt, tags: a.tags, en: a.en };
+      providers().then(function () {
+        return fetch('/api/images/find', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ article: art, mode: F2.mode, q: q.value, providers: chosen(), licence: lic.value, max: 5 }) });
+      }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'search failed'); return j; }); }).then(function (j) { draw(j); })
+        .catch(function (e) { grid.innerHTML = ''; grid.append(W().errBox(e)); });
     }
-    function pick(c, st) {
+    function draw(j) {
+      grid.innerHTML = '';
+      var A = j.analysis || {};
+      info.append(h('div', { class: 'fni-an' },
+        h('span', null, h('b', { text: 'Who: ' }), (A.people || []).map(function (p) { return p.name; }).concat(A.otherPeople || []).join(', ') || '—'),
+        h('span', null, h('b', { text: 'Where: ' }), A.place || '—'), h('span', null, h('b', { text: 'What: ' }), (A.topics || []).join(', ') || '—'),
+        h('span', null, h('b', { text: 'Searches: ' }), (j.queries || []).join(' · '))));
+      var pl = Object.keys(j.providers || {}).map(function (k) { var s = j.providers[k]; return k + ': ' + (s.state === 'ok' ? (s.results || 0) + ' found' + (s.errors ? ' (' + s.errors[0] + ')' : '') : s.state === 'needs-key' ? 'needs key' : s.state === 'skipped' ? 'skipped (' + s.why + ')' : 'error ' + ((s.errors || [])[0] || '')); });
+      info.append(h('small', { class: 'sub', text: pl.join(' · ') }));
+      if (j.verdict === 'NO_VERIFIED_IMAGE') info.append(h('div', { class: 'banner bad' }, h('span', null, h('b', { text: 'NO VERIFIED IMAGE' }), 'No photo with a usable licence could be confirmed for this story. It stays in Waiting for photo (Sugaya sawir) until you upload your own photo or search again with other words.')));
+      else if (j.verdict === 'NEEDS_EDITOR_CHECK') info.append(h('div', { class: 'banner warn' }, h('span', null, h('b', { text: 'Manual review needed' }), 'The photos below have usable licences but their captions do not prove they show this story’s person, place or event. Open the original page and check before you select one.')));
+      var shown = (j.candidates || []).filter(function (c) { return !HIDDEN[c.pageUrl]; });
+      if (!shown.length && j.verdict !== 'NO_VERIFIED_IMAGE') grid.append(h('div', { class: 'empty', text: 'All candidates were rejected. Search again with other words.' }));
+      shown.forEach(function (c) { grid.append(card(c)); });
+      if ((j.rejected || []).length) {
+        var ul = h('ul', { class: 'fni-rej' });
+        j.rejected.forEach(function (x) { ul.append(h('li', null, link((x.title || 'photo').slice(0, 70), x.pageUrl), ' · ' + x.source + ' · ', h('span', { class: 'warnt', text: x.reasons.join('; ') }))); });
+        rej.append(h('details', null, h('summary', { text: j.counts.rejected + ' photos were refused (why)' }), ul));
+      }
+    }
+    function card(c) {
+      var cf = conflicts(a.id, null, null, [c.pageUrl, c.directUrl]);
+      var ck = h('div', { class: 'fni-ck' });
+      Object.keys(c.checks || {}).forEach(function (k) {
+        var v = c.checks[k], good = v === true || /confirmed|same event|topic matches|same country/.test(String(v)), bad = v === false || /wrong|none/.test(String(v));
+        if (v === 'n/a') return;
+        ck.append(h('span', { class: 'chip ' + (good ? 'ok' : bad ? 'bad' : 'info'), text: (CHECKNAME[k] || k) + ': ' + (v === true ? 'OK' : v === false ? 'no' : v) }));
+      });
+      var big = h('img', { src: c.thumb || c.directUrl, alt: c.title || '', loading: 'lazy', referrerpolicy: 'no-referrer', onerror: function () { if (this.src !== c.directUrl) this.src = c.directUrl; } });
+      var bar = h('div', { class: 'fni-score', title: 'Relevance score' }, h('i', { style: 'width:' + c.score + '%' }), h('span', { text: c.score + ' / 100' }));
+      return h('div', { class: 'fni-card ' + (c.status === 'VERIFIED' ? 'v' : 'c') },
+        h('button', { class: 'fni-img', type: 'button', 'aria-label': 'Preview', onclick: function () { preview(c); } }, big),
+        h('div', { class: 'fni-b' },
+          h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('span', { class: 'chip ' + VTONE[c.status], text: VLABEL[c.status] }), bar),
+          h('span', { class: 'chip ' + (c.imageKind === 'actual' ? 'ok' : 'info'), style: 'align-self:flex-start', title: 'Decided from the date the photo was taken', text: c.imageKind === 'actual' ? 'Photo of this event (dates match)' : 'Earlier photo: labelled “illustrative” on the site' }),
+          h('b', { text: (c.title || '').slice(0, 120) }),
+          h('small', null, 'Source: ', link(c.source, c.pageUrl), c.via ? ' (via ' + c.via + ')' : ''),
+          h('small', { text: 'Creator: ' + (c.author || 'not stated') + (c.date ? ' · Date: ' + String(c.date).slice(0, 10) : '') + (c.width ? ' · ' + c.width + '×' + c.height + ' px' : '') }),
+          h('small', null, 'Licence: ', link(c.licence.name || '—', c.licence.url), c.licence.attribution ? ' · credit required' : ' · no credit required'),
+          h('small', { class: 'sub', text: 'Credit line: ' + c.attributionText }),
+          c.licence.restrictions ? h('small', { class: 'hint', text: 'Restrictions: ' + c.licence.restrictions }) : null,
+          ck, (c.notes || []).length ? h('small', { class: 'hint', text: c.notes.join(' · ') }) : null,
+          cf.length ? h('small', { class: 'hint warnt', text: 'Already used by: ' + (cf[0].title || cf[0].article) }) : null,
+          h('div', { class: 'row', style: 'gap:6px;margin-top:4px' },
+            h('button', { class: 'btn small', type: 'button', text: 'Preview', onclick: function () { preview(c); } }),
+            h('a', { class: 'btn small', href: c.pageUrl, target: '_blank', rel: 'noopener', text: 'Original page' }),
+            h('button', { class: 'btn small danger', type: 'button', text: 'Reject', onclick: function (e) { HIDDEN[c.pageUrl] = 1; e.target.closest('.fni-card').remove(); } }),
+            h('button', { class: 'btn small primary', type: 'button', disabled: cf.length ? '' : null, text: 'Select', onclick: function () { pick(c); } }))));
+    }
+    function preview(c) {
+      var pm = C().modal('Preview: ' + (c.title || '').slice(0, 80), h('div', null, h('img', { src: c.directUrl, alt: c.title || '', referrerpolicy: 'no-referrer', style: 'width:100%;max-height:70vh;object-fit:contain;background:#000;border-radius:10px' }),
+        h('p', { class: 'sub' }, link('Open the original page', c.pageUrl), ' · ', c.attributionText)), [h('button', { class: 'btn', type: 'button', text: 'Close', onclick: function () { pm.remove(); } }), h('button', { class: 'btn primary', type: 'button', text: 'Select this photo', onclick: function () { pm.remove(); pick(c); } })]);
+    }
+    function pick(c) {
+      if (c.status !== 'VERIFIED' && !confirm('This photo is not a verified match. Confirm that you opened the original page and it really shows this story (' + (a.title || '') + '), the right person and place.')) return;
       var alt = prompt('Describe the photo in Somali (what it shows, who, where). For an earlier photo say so, e.g. "… sawir hore (2024)".', '');
       if (!alt) return;
-      fetch('/api/images/fetch?url=' + encodeURIComponent(c.directUrl), { credentials: 'same-origin' }).then(function (r) { if (!r.ok) return r.json().then(function (j) { throw new Error(j.error || 'download failed'); }); return r.blob(); }).then(function (blob) {
+      if (c.trackUrl) fetch('/api/images/track', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: c.trackUrl }) }).catch(function () {});
+      fetch('/api/images/fetch?url=' + encodeURIComponent(c.directUrl) + '&sig=' + encodeURIComponent(c.sig || ''), { credentials: 'same-origin' }).then(function (r) { if (!r.ok) return r.json().then(function (j) { throw new Error(j.error || 'download failed'); }); return r.blob(); }).then(function (blob) {
         return blob.arrayBuffer().then(function (buf) {
           var bytes = new Uint8Array(buf), url = URL.createObjectURL(blob);
           return sha256(bytes).then(function (sh) {
@@ -329,11 +406,15 @@
               if (cf.length) throw new Error('This picture is already used by “' + (cf[0].title || cf[0].article) + '” (' + cf[0].why + '). Every story needs its own photo.');
               var ext = /png/.test(blob.type) ? 'png' : /webp/.test(blob.type) ? 'webp' : 'jpg';
               var path = 'img/news/' + a.id + '-' + sh.slice(0, 8) + '.' + ext;
-              var L = licence(c.license, c.licenseUrl) || {};
-              var rights = clean({ source: c.source, sourceType: c.sourceType, provider: c.provider, directUrl: c.directUrl, pageUrl: c.pageUrl, photographer: c.author, license: c.license, licenseUrl: c.licenseUrl,
-                retrievedAt: C().nowMogadishu(), imageDate: c.date ? String(c.date).slice(0, 20) : null, searchQuery: q.value, selectedBy: 'admin', sha256: sh, dhash: dh, status: st,
-                attributionRequired: L.attribution, commercialUse: L.commercial, modification: L.modify, approval: 'approved', approvedAt: C().nowMogadishu(), approvedBy: (W().me() || {}).login || 'owner' });
-              var fields = { image: path, imageAlt: alt, imageCredit: c.author ? c.author + ' / ' + c.source : c.source, imageLicense: c.license, imageSourceUrl: c.pageUrl, imageKind: kind.value };
+              var who = (W().me() || {}).login || 'owner', st = statusOf({ sourceType: c.provider, pageUrl: c.pageUrl, photographer: c.author, license: c.licence.name, licenseUrl: c.licence.url });
+              var rights = clean({ source: c.source, sourceType: c.provider, provider: c.provider, imageId: c.ref, directUrl: c.originalUrl || c.directUrl, pageUrl: c.pageUrl, photographer: c.author,
+                license: c.licence.name, licenseUrl: c.licence.url, attributionText: c.attributionText, restrictions: c.licence.restrictions, retrievedAt: C().nowMogadishu(), imageDate: c.date ? String(c.date).slice(0, 20) : null,
+                searchQuery: c.query, matchScore: c.score / 100, verification: { status: c.status, score: c.score, checks: c.checks, notes: c.notes, editorConfirmed: c.status !== 'VERIFIED' ? who : null, engine: 'admin-image-engine-2' },
+                selectedBy: 'admin', sha256: sh, dhash: dh, status: st, attributionRequired: c.licence.attribution, commercialUse: c.licence.commercial, modification: c.licence.modify,
+                storage: c.store === 'hotlink-preferred' ? 'copy kept on the site; provider prefers hotlinking' : null, approval: 'approved', approvedAt: C().nowMogadishu(), approvedBy: who });
+              var k = kind.value === 'auto' ? c.imageKind || 'illustrative' : kind.value;
+              if (k === 'actual' && c.imageKind !== 'actual' && !confirm('The date this photo was taken does not match the story. Mark it as a photo of THIS event anyway? (Choose Cancel to label it as an earlier photo.)')) k = 'illustrative';
+              var fields = { image: path, imageAlt: alt, imageCredit: c.author ? c.author + ' / ' + c.source : c.source, imageLicense: c.licence.name, imageSourceUrl: c.pageUrl, imageKind: k };
               m.remove();
               done({ bytes: bytes, path: path, url: url, rights: rights, fields: fields });
             });
@@ -341,9 +422,24 @@
         });
       }).catch(function (e) { C().toast(e.message, true); });
     }
-    var go = h('button', { class: 'btn primary', type: 'button', text: 'Search', onclick: run });
+    function upload() {
+      C().pickFile(function (f) { C().cropDialog(f, a.id, function (res) {
+        var alt = prompt('Describe the photo in Somali (what it shows, who, where):', '');
+        if (!alt) return C().toast('A photo description is required.', true);
+        sha256(res.bytes).then(function (sh) { return dhashOf(res.url).then(function (dh) {
+          var path = res.path.replace(/(\.[a-z]+)$/, '-' + sh.slice(0, 8) + '$1');
+          m.remove();
+          done({ bytes: res.bytes, path: path, url: res.url, rights: clean({ source: 'Wartabiye TV', sourceType: 'editor', status: 'EDITOR_UPLOAD', approval: 'pending', retrievedAt: C().nowMogadishu(), uploadedBy: (W().me() || {}).login || 'owner', sha256: sh, dhash: dh }),
+            fields: { image: path, imageAlt: alt, imageCredit: 'Wartabiye TV', imageLicense: '', imageSourceUrl: '', imageKind: 'actual' } });
+        }); }).catch(function (e) { C().toast(e.message, true); });
+      }); });
+    }
+    var go = h('button', { class: 'btn primary', type: 'button', text: 'Search again', onclick: run });
     q.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
-    var m = C().modal('Find a photo for: ' + (a.title || a.id), h('div', null, h('div', { class: 'three' }, C().field('Search words (English names work best)', q), C().field('Source', prov), C().field('What it shows', kind)), h('div', { class: 'row' }, go), note, grid));
+    var m = C().modal('Find News Image: ' + (a.title || a.id), h('div', { class: 'fni' }, seg, h('div', { class: 'three' }, C().field('Search words', q), C().field('Licence filter', lic), C().field('What the photo shows', kind)), srcBox,
+      h('div', { class: 'row' }, go, h('button', { class: 'btn', type: 'button', text: 'Upload your own photo', onclick: upload })),
+      h('p', { class: 'sub', text: 'Reuters, AP, AFP, Getty and other news-agency photos are never offered. Stock photos are never used for named people. Verification reads the photo’s own caption, date and licence; it cannot recognise faces, so always open the original page before selecting.' }),
+      info, grid, rej));
     run();
   }
   // a library photo that belonged to another (earlier or deleted) story: refused in "Choose from library"
