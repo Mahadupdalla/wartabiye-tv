@@ -1,0 +1,31 @@
+name: Photo hunt (temporary, branch only)
+on:
+  push:
+    branches: [claude/project-thread-hffxnl]
+    paths: ['.github/photo-hunt/**']
+permissions:
+  contents: write
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pillow
+      - name: Search
+        if: hashFiles('.github/photo-hunt/queries.txt') != ''
+        run: |
+          while IFS= read -r q; do
+            [ -z "$q" ] && continue
+            echo "=== $q"
+            python3 tools/image_system.py search "$q" --provider commons || true
+            sleep 4
+          done < .github/photo-hunt/queries.txt
+      - name: Attach
+        if: hashFiles('.github/photo-hunt/attach.sh') != ''
+        run: |
+          bash .github/photo-hunt/attach.sh 2>&1 | tee /tmp/attach.txt
+          git config user.name "wartabiye-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/news img/news
+          git commit -m "Sawirro: sawirrada warar sugayay sawir (photo hunt)" || true
+          git push origin HEAD:claude/project-thread-hffxnl
