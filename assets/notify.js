@@ -101,7 +101,10 @@
   function clock(t){try{return new Intl.DateTimeFormat(L()==='ar'?'ar-u-nu-latn':(L()==='so'?'en-GB':L()),{timeZone:'Africa/Nairobi',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(ms(t)))+' EAT'}catch(e){return ''}}
   function txt(it){var x=it.t&&it.t[L()];return x&&x.title?{title:x.title,summary:x.summary||'',so:false}:{title:it.title,summary:it.summary||'',so:L()!=='so'}}
   function added(it){var a=ms(it.addedAt||it.time);return isNaN(a)?0:a}
-  function visible(it){return added(it)>(S.cleared||0)}
+  // a story not yet translated into the reader's language is left out of the bell, the count and the banner (as in every
+  // list of the site), so a reader in English never gets Somali headlines mixed in (7 Dec 2026). LIVE TV is always shown.
+  function inLang(it){var l=L();return l==='so'||!!it.live||!!(it.t&&it.t[l]&&it.t[l].title)}
+  function visible(it){return added(it)>(S.cleared||0)&&inLang(it)}
   function unread(it){return visible(it)&&S.read.indexOf(it.id)<0&&added(it)>S.first-FIRST_WINDOW}
   function href(u){try{return new URL(u,document.baseURI).href}catch(e){return u}}
 
