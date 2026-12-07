@@ -10,6 +10,10 @@ translation is a missing imageAlt (photo description), when the Somali article h
 
   python3 tools/translations.py missing            list articles that lack a translation, or whose translation lacks the photo
                                                    description (imageAlt) the Somali has (JSON, Somali text included)
+  python3 tools/translations.py owner              the same list, ONLY for the owner's own published articles ("by": "admin", posted in
+                                                   /admin/ or published for Mahad) of the last 7 days that lack a whole language;
+                                                   these are hidden in that language until translated (PR 261), so every news run
+                                                   translates ALL of them first (tools/news_task_prompt.md STEP 7b)
   python3 tools/translations.py add <file.json>    add translations: {"<id>": {"en": {...}, "ar": {...}, "fr": {...}, "nl": {...}, "it": {...}, "de": {...}, "tr": {...}, "es": {...}}}
   python3 tools/translations.py verify [<ref>]     check that existing article files only GAINED translations since <ref> (default HEAD),
                                                    or were completed by tools/article_quality.py expand (unprotected articles only)
@@ -52,18 +56,31 @@ def save(path, n):
         json.dump(n, f, ensure_ascii=False, indent=2)
 
 
-def missing():
+def is_owner(n):
+    return n.get('by') == 'admin'
+
+
+def missing(owner_only=False):
     out = []
-    for f in sorted(glob.glob(os.path.join(NEWS, '*.json'))):
+    files = sorted(glob.glob(os.path.join(NEWS, '*.json')))
+    if owner_only:
+        import datetime
+        since = (datetime.date.today() - datetime.timedelta(days=7)).isoformat()
+        files = [f for f in files if os.path.basename(f)[:10] >= since]
+    for f in files:
         n = load(f)
+        if owner_only and not (is_owner(n) and n.get('published') is not False and [l for l in LANGS if not has(n, l)]):
+            continue
         need = [l for l in LANGS if not has(n, l)]
         alt = [l for l in LANGS if needs_alt(n, l)]
         if need:
             out.append({'id': os.path.basename(f)[:-5], 'missing': need, **{k: n[k] for k in FIELDS if n.get(k)}})
         elif alt:
             out.append({'id': os.path.basename(f)[:-5], 'missingImageAlt': alt, 'imageAlt': n['imageAlt']})
+    # the owner's own articles first (newest first): untranslated, they are hidden in the other 8 languages
+    out.sort(key=lambda x: 0 if is_owner(load(os.path.join(NEWS, x['id'] + '.json'))) and x.get('missing') else 1)
     print(json.dumps(out, ensure_ascii=False, indent=1))
-    print(f'{len(out)} article(s) need translations or photo descriptions', file=sys.stderr)
+    print(f"{len(out)} {'owner ' if owner_only else ''}article(s) need translations or photo descriptions", file=sys.stderr)
 
 
 def add(src):
@@ -154,6 +171,8 @@ if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == 'missing':
         missing()
+    elif cmd == 'owner':
+        missing(owner_only=True)
     elif cmd == 'add' and len(sys.argv) > 2:
         sys.exit(add(sys.argv[2]))
     elif cmd == 'verify':
