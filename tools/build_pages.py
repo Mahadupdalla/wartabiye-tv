@@ -248,9 +248,11 @@ art_href = lambda n: f'war/{n["id"]}.html'
 
 def ph(n, big=False, hero=False, lang='so'):
     full, small = n.get('image') or '', n.get('thumb') or ''
+    large = '' if n.get('imageAnimated') else (n.get('large') or '')   # the 960px copy of a heavy photo (tools/make_thumbs.py)
+    full = large or full
     li = (n.get(lang) or {}).get('image') if lang != 'so' and isinstance(n.get(lang), dict) else None
     if li:
-        full, small = li, ''
+        full, small, large = li, '', ''
     elif big and n.get('imageAnimated'):
         small = ''   # a moving graphic: the full file on every screen size (the 480px card copy is a still)
     src = full if big else (small or full)
@@ -264,7 +266,7 @@ def ph(n, big=False, hero=False, lang='so'):
     srcset = ''
     if small and full and small != full:
         sizes = '(max-width:1000px) 100vw, 860px' if big else '(max-width:640px) 92vw, (max-width:1000px) 46vw, 320px'
-        srcset = f' srcset="{esc(small)} 480w, {esc(full)} 1200w" sizes="{sizes}"'
+        srcset = f' srcset="{esc(small)} 480w, {esc(full)} {"960w" if large else "1200w"}" sizes="{sizes}"'
     return (f'<span class="ph s-{section(n)}{" hero" if hero else ""}"><img src="{esc(src)}"{srcset} alt="{esc(alt)}"{wh}'
             f' decoding="async"{extra}>' + ({'illustrative': f'<span class="illus">{esc(T("illus", lang))}</span>',
                                             'category': f'<span class="illus">{esc(T("catGraphic", lang))} · {esc(cat_name(n.get("category"), lang) or "")}</span>',
@@ -515,7 +517,7 @@ for n in public:
                 doc_html = '<section class="docproof">' + ''.join(parts) + '</section>'
         lede = f'<p class="lede">{esc(summary)}</p>' if body and summary else ''
         text = inner if body else f'<p>{esc(summary or title)}</p>'
-        pre = (cr + cat_tag(n, lang) + f'<h1>{esc(title)}</h1>{lede}<div class="byline"><img src="img/logo.png" alt="" width="36" height="36">'
+        pre = (cr + cat_tag(n, lang) + f'<h1>{esc(title)}</h1>{lede}<div class="byline"><img src="img/logo-160.webp" alt="" width="36" height="36">'
                f'<div class="meta">{by_html}{when}</div></div>{fig}<div class="body">{text}</div>{doc_html}{based}{rel_html}'
                f'<a class="back" href="./">{esc(T("back", lang))}</a>')
         if lang == 'so':

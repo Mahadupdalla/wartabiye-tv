@@ -154,7 +154,8 @@ def check_article(path, n, lang, seen_titles, seen_desc):
     for im in p.imgs:
         if im.get('alt') is None:
             err(where, f'image without alt attribute: {im.get("src")}')
-    if n.get('image') and not any(n['image'] in (im.get('src') or '') for im in p.imgs):
+    # the page may show the lighter 960px copy of a heavy photo ("large", tools/make_thumbs.py) instead of the original
+    if n.get('image') and not any(x in (im.get('src') or '') for im in p.imgs for x in (n['image'], n.get('large') or n['image'])):
         err(where, 'the article photo is not in the HTML')
     objs = jsonld(p, where)
     art = [o for o in objs if o.get('@type') in ('NewsArticle', 'AdvertiserContentArticle')]

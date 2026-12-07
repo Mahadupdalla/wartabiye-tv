@@ -115,6 +115,10 @@ for f in sorted(glob.glob(os.path.join(root, 'data', 'news', '*.json'))):
         t = os.path.join(os.path.dirname(n['image']), 'w480', os.path.splitext(os.path.basename(n['image']))[0] + '.webp')
         if os.path.isfile(os.path.join(root, t)):
             n['thumb'] = t
+        # the lighter 960px copy of a heavy photo (tools/make_thumbs.py) for the big pictures (top story, article photo)
+        t = os.path.join(os.path.dirname(n['image']), 'w960', os.path.splitext(os.path.basename(n['image']))[0] + '.webp')
+        if os.path.isfile(os.path.join(root, t)):
+            n['large'] = t
     # image record (tools/image_system.py): readers get only the credit facts (source, photographer, licence, link,
     # status); the internal record (match score, history, approval) and the editors' photo notes stay in /admin/
     rec = image_system.record(n)
@@ -253,7 +257,16 @@ def compact(o):
 
 lite_news = [lite_item(o) for o in news]
 ver = hashlib.sha1(compact(lite_news).encode('utf-8')).hexdigest()[:10]
-put(os.path.join(root, 'data', 'lite', 'so.json'), compact({**{k: out[k] for k in out if k != 'news'}, 'ver': ver, 'news': [{k: v for k, v in o.items() if k not in LANGS} for o in lite_news]}))
+# Lighter pages on phones (7 Dec 2026): the list file data/lite/so.json leaves out what only an opened article shows
+# (the source credit, photo licence and credit, and the editors' bookkeeping); the article loads those from
+# data/story/<id>.json. That made the file loaded on every page about 40% smaller.
+LIST_DROP = ('credit', 'sources', 'sourceUrl', 'sourceRights', 'lengthNote', 'discoveredAt', 'verifiedAt', 'imageLicense',
+             'imageCredit', 'worldSource', 'attribution', 'attributionRequired')
+put(os.path.join(root, 'data', 'lite', 'so.json'), compact({**{k: out[k] for k in out if k != 'news'}, 'ver': ver, 'news': [{k: v for k, v in o.items() if k not in LANGS and k not in LIST_DROP} for o in lite_news]}))
+# data/lite/ver.json: the publication's "ver" only (a few bytes). The page asks for it fresh every time, then loads
+# data/lite/so.json?v=<ver>, which the browser keeps until the next publication instead of downloading it again on
+# every page a reader opens.
+put(os.path.join(root, 'data', 'lite', 'ver.json'), compact({'ver': ver}))
 for lang in LANGS:
     put(os.path.join(root, 'data', 'lite', lang + '.json'), compact({'ver': ver, 't': {o['id']: o[lang] for o in lite_news if o.get('id') and isinstance(o.get(lang), dict)}}))
 story_dir = os.path.join(root, 'data', 'story')
