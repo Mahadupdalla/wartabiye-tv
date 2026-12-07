@@ -1108,12 +1108,21 @@
     if(!loaded){if(l!==PAGE_L){wait();setTimeout(unwait,60000)}else unwait()}
     if(PARAMS.has('lang')){PARAMS.delete('lang');var qs=PARAMS.toString();try{history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash)}catch(e){}}
     pendL=l;
-    function go(){if(pendL!==l)return;pendL=null;langBtnShow(l,false);if(l===L&&loaded)return;L=l;syncItems();applyLang();applySite();renderAll()}
+    // (7 Dec 2026, owner's phone recording): while the chosen language's titles were loading, the button already showed
+    // the new language over the old language's stories, then the page re-drew and jumped. Now the stories are covered by
+    // the loading spinner at once (html.wt-wait keeps their space, so nothing moves), the whole page changes in one go,
+    // and the reader stays at the same place on the same page.
+    var y0=window.scrollY;
+    function go(){if(pendL!==l)return;pendL=null;langBtnShow(l,false);if(l===L&&loaded){unwait();return}
+      L=l;syncItems();applyLang();applySite();renderAll();
+      if(loaded){unwait();var ty=y0;if(Math.abs(window.scrollY-ty)>2)window.scrollTo(0,ty);requestAnimationFrame(function(){if(Math.abs(window.scrollY-ty)>2)window.scrollTo(0,ty)})}}
     if(!loaded||langReady(l)){langBtnShow(l,false);setTimeout(go,0);return}
-    langBtnShow(l,true);needLang(l).then(go,go)}
+    wait();langBtnShow(l,true);needLang(l).then(go,go)}
   var lb=$('langBtn'),lm=$('langMenu');
   function langMenu(open){lm.hidden=!open;lb.setAttribute('aria-expanded',String(open));if(open){var c=lm.querySelector('[aria-checked=true]');if(c)c.focus()}}
   lb.addEventListener('click',function(e){e.stopPropagation();langMenu(lm.hidden)});
+  // the chosen language's file starts loading as soon as the finger touches it (before the tap ends)
+  lm.addEventListener('pointerdown',function(e){var b=e.target.closest('[data-lang]');if(b&&loaded&&!langReady(b.dataset.lang))needLang(b.dataset.lang).catch(function(){})});
   lm.addEventListener('click',function(e){var b=e.target.closest('[data-lang]');if(!b)return;langMenu(false);lb.focus();setLang(b.dataset.lang)});
   lm.addEventListener('keydown',function(e){var bs=[].slice.call(lm.querySelectorAll('[data-lang]')),i=bs.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();bs[(i+(e.key==='ArrowDown'?1:bs.length-1))%bs.length].focus()}});
   document.addEventListener('click',function(e){if(!lm.hidden&&!e.target.closest('#lang'))langMenu(false)});
