@@ -196,11 +196,12 @@
     return fc}
   function ph(it,cls,big,sizes){
     var s=el('span','ph s-'+section(it)+(cls?' '+cls:''));var cn=catName(it.category)||tr('news');
-    var LI=L!=='so'&&it[L]&&imgUrl(it[L].image);var full=LI||imgUrl(it.image),small=LI||(big&&it.imageAnimated)?null:imgUrl(it.thumb);var iu=big?full:(small||full);var has=false;
+    // a heavy photo has a lighter 960px copy ("large", tools/make_thumbs.py): the big pictures use it instead of the original
+    var LI=L!=='so'&&it[L]&&imgUrl(it[L].image);var big0=!LI&&!it.imageAnimated&&imgUrl(it.large);var full=LI||big0||imgUrl(it.image),small=LI||(big&&it.imageAnimated)?null:imgUrl(it.thumb);var iu=big?full:(small||full);var has=false;
     if(iu&&!broken[it._id]){
       var im=document.createElement('img');var hero=cls==='hero';im.loading=hero?'eager':'lazy';im.decoding='async';if(hero)im.setAttribute('fetchpriority','high');im.alt=F(it,'imageAlt')||F(it,'title');
       // the browser picks the 480px version or the full photo for the size it is shown at, so cards stay sharp on phones
-      if(small&&full&&small!==full){im.srcset=small+' 480w, '+full+' 1200w';im.sizes=sizes||(big?'(max-width:1000px) 100vw, 860px':'(max-width:640px) 92vw, (max-width:1000px) 46vw, 320px')}
+      if(small&&full&&small!==full){im.srcset=small+' 480w, '+full+(big0?' 960w':' 1200w');im.sizes=sizes||(big?'(max-width:1000px) 100vw, 860px':'(max-width:640px) 92vw, (max-width:1000px) 46vw, 320px')}
       var FOC={top:'50% 15%',bottom:'50% 85%',left:'20% 50%',right:'80% 50%'};if(FOC[it.imageFocus])im.style.objectPosition=FOC[it.imageFocus];
       im.addEventListener('error',function(){im.remove();s.classList.add('none');var ill=s.querySelector('.illus');if(ill)ill.remove();s.querySelector('.phc').hidden=false;s.append(el('span','illus phtag',tr('phTag')));if(!broken[it._id]){broken[it._id]=1}});
       im.src=iu;s.append(im);has=true;if(it.imageKind==='illustrative')s.append(el('span','illus',tr('illus')));
@@ -681,9 +682,13 @@
   // ---------- STATIC PAGES (data/pages.json, editable in /admin/) ----------
   var PAGE_ROUTES={'nagu-saabsan':'about',asturnaanta:'privacy',anshaxa:'editorial','siyaasadda-xayeysiiska':'adpolicy',saxitaannada:'corrections',shuruudaha:'terms'};
   function pageText(p){if(!p)return null;var t=p[L]&&p[L].title?p[L]:p.so;return t?{t:t,so:t===p.so&&L!=='so'}:null}
+  // (7 Dec 2026) these texts are loaded only when one of these pages is opened, not on every page
+  var pagesP=null;
+  function needPages(){if(pagesP)return pagesP;pagesP=getJSON('data/pages.json').then(function(j){PAGES=j;route()},function(e){pagesP=null;PAGES=PAGES||{};console.error('Wartabiye: pages.json load failed',e);route()});return pagesP}
   function renderStatic(key){
     var V=$('pageView');V.innerHTML='';var w=el('div','wrap page');var d=el('article','doc');w.append(d);V.append(w);
-    var x=pageText(PAGES&&PAGES[key]);if(!x){d.append(el('p','empty',loaded?tr('notFound'):tr('loadingStory')));return}
+    if(!PAGES&&!pagesP){needPages()}
+    var x=pageText(PAGES&&PAGES[key]);if(!x){d.append(el('p','empty',loaded&&PAGES?tr('notFound'):tr('loadingStory')));return}
     var t=x.t;soAttr(d,x.so);setTitle(t.title);d.append(el('h1',null,t.title));if(t.intro)d.append(el('p','intro',t.intro));
     (t.sections||[]).forEach(function(s){if(s.h)d.append(el('h2',null,s.h));String(s.p||'').split(/\n+/).forEach(function(line){line=line.trim();if(!line)return;
       if(/^[-•] /.test(line)){var ul=d.lastChild&&d.lastChild.tagName==='UL'?d.lastChild:d.appendChild(el('ul'));ul.append(el('li',null,line.slice(2)))}else d.append(el('p',null,line))})});
@@ -854,7 +859,7 @@
     var post='<article class="d-post"><div class="pimg">'+ART.cafe+adTag()+'</div><div class="bd">'+
       '<span class="spon">'+escapeXml(tr('sponsoredBy'))+' <b>'+ad('spBrand')+'</b></span><strong>'+ad('spHead')+'</strong><p>'+ad('spText')+'</p>'+
       '<span class="pmore">'+ad('spMore')+ADI.arr+'</span></div></article>';
-    var mob='<div class="d-mob"><div class="scr"><div class="mh"><img src="img/logo.png" alt="" width="18" height="18"><b dir="ltr">WARTABIYE<span>TV</span></b></div>'+
+    var mob='<div class="d-mob"><div class="scr"><div class="mh"><img src="img/logo-160.webp" alt="" width="18" height="18"><b dir="ltr">WARTABIYE<span>TV</span></b></div>'+
       '<div class="ml"><span class="mlab">'+ad('news')+'</span><s></s><s class="sh"></s><u></u><s></s><s class="sh"></s></div>'+
       '<div class="mad">'+adTag()+'<div class="mart">'+ART.food+'</div><div class="mtx"><b>'+ad('mbBrand')+'</b><strong>'+ad('mbHead')+'</strong><small>'+ad('mbText')+'</small></div><span class="cta">'+ad('mbCta')+'</span></div></div></div>';
     var spot='<div class="d-spot">'+adTag()+'<span class="rib">'+ADI.star+ad('slTag')+'</span><div class="sprow"><span class="slogo">'+ART.bread+'</span>'+
@@ -891,7 +896,7 @@
     var box=el('div','adshow');box.setAttribute('role','region');box.setAttribute('aria-roledescription','carousel');box.setAttribute('aria-label',D.promoTitle||'Wartabiye TV');
     var screen=el('div','pscreen');
     txt.forEach(function(t,n){var sc=el('div','ps s'+(n+1));sc.innerHTML='<div class="part">'+promoArt(n,D)+'</div>'+(n<5?'<p class="ptx">'+words(t)+'</p>':'');screen.append(sc)});
-    var brand=el('div','pbrand');brand.innerHTML='<img src="img/logo.png" alt="" width="22" height="22"><b dir="ltr">WARTABIYE<span>TV</span></b>';screen.append(brand);
+    var brand=el('div','pbrand');brand.innerHTML='<img src="img/logo-160.webp" alt="" width="22" height="22"><b dir="ltr">WARTABIYE<span>TV</span></b>';screen.append(brand);
     var cc=el('p','pcc');cc.setAttribute('aria-live','polite');screen.append(cc);
     var bar=el('div','pbar');var segs=[];for(var n=0;n<SCN_N;n++){var g=el('span');g.append(el('i'));segs.push(g);bar.append(g)}
     var ctl=el('div','pctl');
@@ -1176,7 +1181,14 @@
   function getJSON(u){return fetch(u+(u.indexOf('?')<0?'?':'&')+'v='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+' '+u);return r.json()})}
   function newsList(j){var lite=!!(j&&j._lite);return addLangs((Array.isArray(j)?j:j.news||[]).map(function(o){o=Object.assign({},o);o._id=o._id||o.id;if(lite)o._lite=true;return o}).filter(function(o){return typeof o.title==='string'&&o.title}).sort(function(a,b){return a.publishedAt<b.publishedAt?1:-1}))}
   // the small list first; the full file only if the small one is missing (an older publication)
-  function getNews(){return getJSON('data/lite/so.json').then(function(j){if(!j||!j.ver||!Array.isArray(j.news))throw new Error('no data/lite');j._lite=true;SPLIT=true;if(VER!==j.ver){VER=j.ver;LT={};ltP={}}lsSet('wartabiye-ver',j.ver);return j})
+  // Lighter pages (7 Dec 2026): the list (data/lite/so.json, the biggest file) was downloaded again on every page a reader
+  // opened. Now the page first asks for the tiny data/lite/ver.json (always fresh), then for so.json?v=<ver>: the same
+  // publication comes from the browser's cache, a new one is downloaded at once. If the two do not match (GitHub Pages
+  // still busy publishing), or ver.json is missing (an older publication), the list is downloaded fresh as before.
+  function listFile(){return getJSON('data/lite/ver.json').then(function(v){if(!v||!v.ver)throw new Error('no ver');
+      return fetch('data/lite/so.json?v='+encodeURIComponent(v.ver)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(!j||j.ver!==v.ver)throw new Error('ver mismatch');return j})})
+    .catch(function(){return getJSON('data/lite/so.json')})}
+  function getNews(){return listFile().then(function(j){if(!j||!j.ver||!Array.isArray(j.news))throw new Error('no data/lite');j._lite=true;SPLIT=true;if(VER!==j.ver){VER=j.ver;LT={};ltP={}}lsSet('wartabiye-ver',j.ver);return j})
     .catch(function(){SPLIT=false;return getJSON('data/news-lite.json').then(function(j){if(j&&!Array.isArray(j))j._lite=true;return j},function(){return getJSON('data/news.json')})})}
   // one language's titles and summaries for the lists (data/lite/<lang>.json), joined to the Somali list
   function langReady(l){return l==='so'||!SPLIT||!!LT[l]}
@@ -1205,11 +1217,10 @@
     ALL=full.concat(ALL.filter(function(x){return !seen[x._id]&&!x._lite})).sort(function(a,b){return a.publishedAt<b.publishedAt?1:-1});FULL=true;syncItems();
     var h=location.hash.slice(1);if(/^war-/.test(h)||(!h&&window.WARTABIYE_STORY))route()},function(e){fullP=null;console.error('Wartabiye: news.json load failed',e)});return fullP}
   (async function(){
-    var res=await Promise.allSettled([getNews(),getJSON('data/site.json'),getJSON('data/pages.json'),getJSON('data/ads.json')]);
+    var res=await Promise.allSettled([getNews(),getJSON('data/site.json'),Promise.resolve(null),getJSON('data/ads.json')]);
     if(res[0].status==='fulfilled'){var j=res[0].value;ALL=newsList(j);if(j.lastRunAt)window.WARTABIYE_LAST_RUN=j.lastRunAt;window.WARTABIYE_LAST_OK=j.lastSuccessAt||j.lastRunAt||null}
     else{console.error('Wartabiye: news.json load failed',res[0].reason);loadError=String(res[0].reason&&res[0].reason.message||res[0].reason)}
     if(res[1].status==='fulfilled'){SITE=res[1].value}else console.error('Wartabiye: site.json load failed',res[1].reason);
-    if(res[2].status==='fulfilled')PAGES=res[2].value;
     if(res[3].status==='fulfilled'){var ad=res[3].value;ADS=Array.isArray(ad)?ad:(ad&&ad.ads)||[]}
     // admin preview link (?preview=<article id>): shows that article, even a draft, straight from data/news/<id>.json
     var pv=(PARAMS.get('preview')||'').replace(/\.json$/,'');
