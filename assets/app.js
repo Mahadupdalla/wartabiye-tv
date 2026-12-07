@@ -98,7 +98,11 @@
   if(L!=='so')EARLY[L]=early('data/lite/'+L+'.json');
   if(window.WARTABIYE_STORY&&L!==PAGE_L&&EV)EARLY.story=early('data/story/'+encodeURIComponent(window.WARTABIYE_STORY)+'.json');
   function unwait(){document.documentElement.classList.remove('wt-wait')}
-  if(L===PAGE_L)unwait();else setTimeout(unwait,15000);
+  // (7 Dec 2026, readers on phones: "the news gets mixed"): on a slow connection the stories used to be shown after 15 s
+  // in the page's own language (Somali) under menus already in the reader's language. They now stay hidden (spinner)
+  // until they are shown in the reader's language; the 60 s timer is only a safety net if the page cannot finish loading.
+  function wait(){document.documentElement.classList.add('wt-wait')}
+  if(L===PAGE_L)unwait();else setTimeout(unwait,60000);
   // which hub an article belongs to: explicit "section" or derived from the category (old articles have no section)
   // In a language other than Somali, only articles that have a real translation in that language are listed.
   // Untranslated articles are never mixed into the lists in Somali; a notice says how many are waiting and offers to switch.
@@ -632,7 +636,7 @@
       var ok=true;Promise.all([reloadNews().catch(function(){ok=false;return []}),loadLU()]).then(function(r){if(ok)lastOk=Date.now();draw(r[0].concat(r[1]))})},30000);
   }
   // reload data/news.json (LIVE News page): returns the ids of stories that were not there before; refreshes the ticker
-  function reloadNews(){return getNews().then(function(j){var before={};ALL.forEach(function(x){before[x._id]=1});
+  function reloadNews(){return getNews().then(function(j){return needLang(L).then(function(){return j},function(){return j})}).then(function(j){var before={};ALL.forEach(function(x){before[x._id]=1});
     ALL=keepTexts(newsList(j));
     if(j.lastRunAt)window.WARTABIYE_LAST_RUN=j.lastRunAt;window.WARTABIYE_LAST_OK=j.lastSuccessAt||j.lastRunAt||null;syncItems();renderTicker();
     return items.filter(function(x){return !before[x._id]}).map(function(x){return x._id})})}
@@ -993,14 +997,37 @@
     var key=story?'s:'+story:page?'p:'+base:'h:'+(cat||'');
     if(story)renderStory(story);
     else if(page==='muuqaal')mediaPage('renderVideos',h);else if(page==='toos')mediaPage('renderLive',h);else if(page==='ciyaaraha-toos')mediaPage('renderSports',h);else if(page==='ciyaaraha')renderHub('sports',h);else if(page==='caalamka')renderHub('world',h);else if(page==='bariga-afrika')renderHub('somalia',h);else if(page==='soomaaliya')renderHub('soomaaliya',h);else if(page==='wararka-tooska')renderLiveNews();else if(page==='ilaha-xaaladda'){if(window.WT_MEDIA&&WT_MEDIA.sourceHealth)WT_MEDIA.sourceHealth($('pageView'))}
-    else if(page==='kaydka'){setTitle(document.title.split(' | ')[0])}
+    else if(page==='kaydka'){setTitle(document.title.split(' | ')[0]);archiveLang()}
     else if(page==='raadi')renderSearch(h);else if(page==='kaydsan')renderSaved();else if(page==='xiriir')renderContact();else if(page==='xayeysiimaha')renderAdsPage();
     else if(page)renderStatic(PAGE_ROUTES[page]);
     else{setTitle(cat?catName(CATS.find(function(k){return slug(k)===cat})||cat):'');renderHome(cat);var target=h&&!cat&&h!=='hoyga'?document.getElementById(h):null;if(target)target.scrollIntoView();else if(cat||h==='hoyga')window.scrollTo(0,0)}
     if(key!==lastKey&&(story||page)){window.scrollTo(0,0)}lastKey=key;
     progress();
   }
+  // the archive (kaydka/) is written in Somali for search engines; a reader in another language sees the titles that are
+  // translated into that language and the day headings in that language, and the untranslated ones are left out (as in
+  // every other list), with the usual "not translated yet" notice
+  var ARCH=null;
+  function archiveLang(){var V=$('pageView');if(!loaded)return;
+    if(!ARCH){ARCH=[];V.querySelectorAll('ul.archive a[href^="war/"]').forEach(function(a){var m=/^war\/([\w-]+)\.html$/.exec(a.getAttribute('href')||'');if(m)ARCH.push({a:a,id:m[1],so:a.textContent})});
+      V.querySelectorAll('.secblock .blockhead h2').forEach(function(h){h.dataset.so=h.textContent})}
+    var by={};ALL.forEach(function(x){by[x._id]=x});var hidden=0;
+    ARCH.forEach(function(o){var it=by[o.id],li=o.a.parentNode,x=it&&trOf(it);
+      if(L==='so'||!it){o.a.textContent=it&&L==='so'?it.title:o.so;soAttr(o.a,false);li.hidden=false;return}
+      if(x){o.a.textContent=x.title;soAttr(o.a,false);li.hidden=false}else{li.hidden=true;hidden++}});
+    V.querySelectorAll('.secblock').forEach(function(sb){var lis=[].slice.call(sb.querySelectorAll('ul.archive li'));sb.hidden=lis.length>0&&lis.every(function(li){return li.hidden});
+      var h=sb.querySelector('.blockhead h2'),f=sb.querySelector('ul.archive a'),it=f&&by[(/war\/([\w-]+)\.html/.exec(f.getAttribute('href'))||[])[1]];
+      if(h)h.textContent=L==='so'||!it?h.dataset.so:fullDate(new Date(it.publishedAt))});
+    var hh=V.querySelector('.hubhead h1');if(hh){if(!hh.dataset.so)hh.dataset.so=hh.textContent;hh.textContent=L==='so'?hh.dataset.so:tr('archive')}
+    var hp=V.querySelector('.hubhead p');if(hp){if(!hp.dataset.so)hp.dataset.so=hp.textContent;hp.hidden=L!=='so'}
+    var g=V.querySelector('.trgap');if(g)g.remove();if(L!=='so'&&hidden){var nt=trGap();if(nt){var w=V.querySelector('.hubhead+.wrap');if(w)w.prepend(nt)}}}
   window.addEventListener('hashchange',route);
+  // a page brought back by the phone's Back button (kept in memory) or a tab left open while the language was changed in
+  // another tab: switch it to the language the reader chose last, so two languages are never shown side by side
+  function syncSaved(){var s=lsGet(LS.lang);if(LANGS[s]&&s!==(pendL||L))setLang(s)}
+  window.addEventListener('pageshow',function(e){if(e.persisted)syncSaved()});
+  window.addEventListener('storage',function(e){if(e.key===LS.lang)syncSaved()});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')syncSaved()});
   // a click on a real address of this site opens it in place (#route), like before; new tab, ctrl/cmd-click and the
   // archive keep the normal link
   function realNav(e){
@@ -1075,6 +1102,10 @@
   function langBtnShow(l,busy){var lb=$('langBtn');$('langFlag').src=LANGS[l].flag;$('langName').textContent=LANGS[l].name;$('langCode').textContent=LANGS[l].code;$('langName').lang=l;
     lb.classList.toggle('busy',!!busy);if(busy)lb.setAttribute('aria-busy','true');else lb.removeAttribute('aria-busy')}
   function setLang(l){if(!LANGS[l])return;lsSet(LS.lang,l);
+    // before the news has loaded the page still shows the stories of its own HTML (Somali): hide them until the same
+    // stories can be shown in the chosen language (the loader below reveals the page), so a quick tap on a phone never
+    // leaves English menus over Somali stories
+    if(!loaded){if(l!==PAGE_L){wait();setTimeout(unwait,60000)}else unwait()}
     if(PARAMS.has('lang')){PARAMS.delete('lang');var qs=PARAMS.toString();try{history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash)}catch(e){}}
     pendL=l;
     function go(){if(pendL!==l)return;pendL=null;langBtnShow(l,false);if(l===L&&loaded)return;L=l;syncItems();applyLang();applySite();renderAll()}
