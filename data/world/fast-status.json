@@ -2,36 +2,56 @@
  "status": {
   "health": "healthy",
   "healthRule": "healthy = a completed check in the last 20 min; 0 new stories is healthy; stopped = no check for that long; failing = every source failed in the last check",
-  "lastSourceCheckAt": "2026-12-08T00:10:29+03:00",
-  "nextExpectedCheckAt": "2026-12-08T00:15:29+03:00",
+  "lastSourceCheckAt": "2026-12-08T00:15:29+03:00",
+  "nextExpectedCheckAt": "2026-12-08T00:20:29+03:00",
   "checks24h": 243,
   "freshRule": "source age <= 5 min when first seen = priority 1 (fresh); up to 2 h = priority 2 (fallback, never breaking); older = rejected; no trustworthy publisher time = timestamp_unverified, not passed on",
-  "newFound24h": 1794,
-  "fresh5min24h": 670,
-  "published24h": 51,
+  "newFound24h": 1798,
+  "fresh5min24h": 672,
+  "published24h": 52,
   "duplicatesSkipped24h": 33,
   "oldSkipped24h": 286,
   "missingTimestampSkipped24h": 6,
   "missingImageHeld24h": 108,
   "records": {
-   "lastSuccessfulSourceCheckAt": "2026-12-08T00:10:29+03:00",
+   "lastSuccessfulSourceCheckAt": "2026-12-08T00:15:29+03:00",
    "lastArticlePublicationAt": "2026-12-07T22:03:41+03:00",
-   "lastWebsiteDeploymentAt": "2026-12-07T23:38:32+03:00",
-   "websiteCheckedAt": "2026-12-08T00:10:29+03:00",
+   "lastWebsiteDeploymentAt": "2026-12-08T00:10:13+03:00",
+   "websiteCheckedAt": "2026-12-08T00:15:29+03:00",
    "newestLiveArticle": "2026-12-07-chargers-shaqada-ka-eryay-mike-mcdaniel-1-11-shane-day",
-   "lastNewArticleDiscoveredAt": "2026-12-08T00:10:29+03:00",
+   "lastNewArticleDiscoveredAt": "2026-12-08T00:15:29+03:00",
    "lastNewArticle": {
-    "source": "nilepost",
-    "title": "Kampala Traders Struggle as Inflation, Changing Consumer Habits Hit Festive Sales",
-    "url": "https://nilepost.co.ug/business/393396/kampala-traders-struggle-as-inflation-changing-consumer-habits-hit-festive-sales",
-    "publishedAt": "2026-12-07T23:59:02+03:00"
+    "source": "turkiyetoday",
+    "title": "Trump refuses Netanyahu call, has no immediate Iran strike plans: Report",
+    "url": "https://www.turkiyetoday.com/region/trump-refuses-netanyahu-call-has-no-immediate-iran-strike-plans-report-3234052",
+    "publishedAt": "2026-12-08T00:11:30+03:00"
    },
-   "lastArticleLiveAt": "2026-12-07T23:45:21+03:00",
-   "lastArticleLive": "2026-12-07-jaguars-saxiixay-jk-dobbins-broncos-tuten-dhaawac"
+   "lastArticleLiveAt": "2026-12-08T00:15:29+03:00",
+   "lastArticleLive": "2026-12-07-bayern-neuer-urbig-tababarka-seegay-ulreich-slavia-prague"
   },
   "activeCollectors": 69
  },
  "runLog": [
+  {
+   "check_started_at": "2026-12-08T00:15:29+03:00",
+   "check_finished_at": "2026-12-08T00:16:49+03:00",
+   "seconds": 80.3,
+   "sources_checked": 70,
+   "sources_failed": 2,
+   "stories_seen": 1598,
+   "stories_new": 6,
+   "stories_fresh_5min": 3,
+   "stories_rejected_old": 0,
+   "stories_rejected_duplicate": 0,
+   "stories_rejected_no_timestamp": 0,
+   "stories_excluded": 0,
+   "stories_rejected_no_image": 0,
+   "stories_published": 1,
+   "failed": [
+    "thecitizen-tz",
+    "newtimes-rw"
+   ]
+  },
   {
    "check_started_at": "2026-12-08T00:10:29+03:00",
    "check_finished_at": "2026-12-08T00:12:18+03:00",
@@ -737,26 +757,6 @@
     "newtimes-rw",
     "fifa"
    ]
-  },
-  {
-   "check_started_at": "2026-12-07T20:30:21+03:00",
-   "check_finished_at": "2026-12-07T20:31:41+03:00",
-   "seconds": 79.7,
-   "sources_checked": 70,
-   "sources_failed": 2,
-   "stories_seen": 1710,
-   "stories_new": 7,
-   "stories_fresh_5min": 5,
-   "stories_rejected_old": 0,
-   "stories_rejected_duplicate": 0,
-   "stories_rejected_no_timestamp": 0,
-   "stories_excluded": 0,
-   "stories_rejected_no_image": 0,
-   "stories_published": 0,
-   "failed": [
-    "thecitizen-tz",
-    "newtimes-rw"
-   ]
   }
  ],
  "lastRunSources": [
@@ -948,7 +948,7 @@
    "new": 0,
    "fresh": 0,
    "rejectedOld": 0,
-   "rejectedNoTimestamp": 1,
+   "rejectedNoTimestamp": 0,
    "excluded": 0,
    "rejectedDuplicate": 0,
    "ok": true,
@@ -1023,7 +1023,7 @@
   {
    "source": "nilepost",
    "seen": 300,
-   "new": 4,
+   "new": 0,
    "fresh": 0,
    "rejectedOld": 0,
    "rejectedNoTimestamp": 0,
@@ -1126,9 +1126,9 @@
   },
   {
    "source": "turkiyetoday",
-   "seen": 75,
-   "new": 0,
-   "fresh": 0,
+   "seen": 76,
+   "new": 1,
+   "fresh": 1,
    "rejectedOld": 0,
    "rejectedNoTimestamp": 0,
    "excluded": 0,
@@ -1140,7 +1140,7 @@
   {
    "source": "dailysabah",
    "seen": 49,
-   "new": 0,
+   "new": 1,
    "fresh": 0,
    "rejectedOld": 0,
    "rejectedNoTimestamp": 0,
@@ -1153,8 +1153,8 @@
   {
    "source": "cnn",
    "seen": 50,
-   "new": 0,
-   "fresh": 0,
+   "new": 1,
+   "fresh": 1,
    "rejectedOld": 0,
    "rejectedNoTimestamp": 0,
    "excluded": 0,
@@ -1230,8 +1230,8 @@
   },
   {
    "source": "aljazeera",
-   "seen": 19,
-   "new": 2,
+   "seen": 0,
+   "new": 0,
    "fresh": 0,
    "rejectedOld": 0,
    "rejectedNoTimestamp": 0,
@@ -1257,9 +1257,9 @@
   {
    "source": "france24",
    "seen": 11,
-   "new": 1,
+   "new": 2,
    "fresh": 0,
-   "rejectedOld": 1,
+   "rejectedOld": 0,
    "rejectedNoTimestamp": 0,
    "excluded": 0,
    "rejectedDuplicate": 0,
@@ -1282,7 +1282,7 @@
   },
   {
    "source": "bundesliga-official",
-   "seen": 26,
+   "seen": 0,
    "new": 0,
    "fresh": 0,
    "rejectedOld": 0,
@@ -1295,7 +1295,7 @@
   },
   {
    "source": "guardian-football",
-   "seen": 22,
+   "seen": 0,
    "new": 0,
    "fresh": 0,
    "rejectedOld": 0,
@@ -1418,7 +1418,7 @@
    "rejectedOld": 0,
    "rejectedNoTimestamp": 0,
    "excluded": 0,
-   "rejectedDuplicate": 1,
+   "rejectedDuplicate": 0,
    "ok": true,
    "published": 0,
    "heldNoImage": 0
@@ -1452,8 +1452,8 @@
   {
    "source": "swedenherald",
    "seen": 25,
-   "new": 1,
-   "fresh": 1,
+   "new": 0,
+   "fresh": 0,
    "rejectedOld": 0,
    "rejectedNoTimestamp": 0,
    "excluded": 0,
@@ -1518,7 +1518,7 @@
    "source": "gazzetta",
    "seen": 30,
    "new": 1,
-   "fresh": 0,
+   "fresh": 1,
    "rejectedOld": 0,
    "rejectedNoTimestamp": 0,
    "excluded": 0,
@@ -1556,19 +1556,19 @@
   {
    "source": "kicker",
    "seen": 20,
-   "new": 3,
-   "fresh": 1,
+   "new": 0,
+   "fresh": 0,
    "rejectedOld": 0,
    "rejectedNoTimestamp": 0,
    "excluded": 0,
    "rejectedDuplicate": 0,
    "ok": true,
-   "published": 0,
+   "published": 1,
    "heldNoImage": 0
   },
   {
    "source": "lequipe",
-   "seen": 0,
+   "seen": 50,
    "new": 0,
    "fresh": 0,
    "rejectedOld": 0,
@@ -1582,8 +1582,8 @@
   {
    "source": "rmcsport",
    "seen": 30,
-   "new": 1,
-   "fresh": 1,
+   "new": 0,
+   "fresh": 0,
    "rejectedOld": 0,
    "rejectedNoTimestamp": 0,
    "excluded": 0,
@@ -1621,9 +1621,9 @@
   {
    "source": "fifa",
    "seen": 115,
-   "new": 1,
+   "new": 0,
    "fresh": 0,
-   "rejectedOld": 2,
+   "rejectedOld": 0,
    "rejectedNoTimestamp": 0,
    "excluded": 0,
    "rejectedDuplicate": 0,
@@ -1671,8 +1671,8 @@
    "heldNoImage": 0
   }
  ],
- "updatedAt": "2026-12-08T00:10:29+03:00",
- "lastCheckAt": "2026-12-08T00:10:29+03:00",
+ "updatedAt": "2026-12-08T00:15:29+03:00",
+ "lastCheckAt": "2026-12-08T00:15:29+03:00",
  "skippedOutsideHours": false,
  "operatingHours": "24/7",
  "timezone": "Africa/Nairobi",
@@ -1685,13 +1685,12 @@
  },
  "delays24h": {
   "medianDiscoveryMin": 7.4,
-  "medianLiveMin": 193.1,
-  "medianDiscoveryToLiveMin": 180.0
+  "medianLiveMin": 193.4,
+  "medianDiscoveryToLiveMin": 182.4
  },
  "alerts": [
   "The Citizen (Tanzania): unavailable since 2026-12-02T15:25:20+03:00 (feed https://www.thecitizen.co.tz/tanzania does not answer)",
-  "The New Times (Rwanda): unavailable since 2026-12-03T13:25:18+03:00 (feed https://www.newtimes.co.rw/ does not answer)",
-  "2026-12-07-bayern-neuer-urbig-tababarka-seegay-ulreich-slavia-prague: saved on main at 2026-12-07T22:05:20+03:00 but not live on the website after 40 minutes (GitHub Pages)"
+  "The New Times (Rwanda): unavailable since 2026-12-03T13:25:18+03:00 (feed https://www.newtimes.co.rw/ does not answer)"
  ],
  "sources": [
   {
@@ -1704,8 +1703,8 @@
    "permissionNote": "© Radio Muqdisho, no syndication licence. Wartabiye TV writes its OWN Somali report from the facts; the publisher's text and photos are never copied, translated sentence by sentence or republished. The article page may be opened (robots.txt allows it) only to verify the facts and the publication time.",
    "pollMinutes": 5,
    "feedUrl": "https://radiomuqdisho.so/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T23:56:46+03:00",
    "lastDiscoveredAt": "2026-12-08T00:00:23+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:56:46+03:00",
@@ -1733,8 +1732,8 @@
    "permissionNote": "BBC Somali's own public RSS feed (feeds.bbci.co.uk/somali/rss.xml). BBC content and photos are all rights reserved and Wartabiye TV has no syndication licence: only the feed's headline, link and publication time are used to discover a story. The article page is never scraped; Wartabiye TV writes its own Somali report from facts it verified, names BBC Somali as the source and links to the original. BBC text and photos are never copied, translated or republished, and a headline is never attributed to BBC unless it is in BBC's own feed.",
    "pollMinutes": 5,
    "feedUrl": "https://feeds.bbci.co.uk/somali/rss.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T20:44:41+03:00",
    "lastDiscoveredAt": "2026-12-07T20:50:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T20:44:41+03:00",
@@ -1750,7 +1749,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.5
+   "fetchSeconds": 0.2
   },
   {
    "id": "goobjoog",
@@ -1762,8 +1761,8 @@
    "permissionNote": "All rights reserved. Wartabiye TV writes its OWN Somali report from the facts; the publisher's text and photos are never copied, translated sentence by sentence or republished. The article page may be opened (robots.txt allows it) only to verify the facts and the publication time.",
    "pollMinutes": 5,
    "feedUrl": "https://goobjoog.com/news-sitemap.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T22:31:58+03:00",
    "lastDiscoveredAt": "2026-12-07T22:40:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T22:31:58+03:00",
@@ -1779,7 +1778,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://goobjoog.com/news-sitemap.xml: ValueError: feed has no items",
    "lastErrorAt": "2026-11-30T20:40:18+03:00",
-   "fetchSeconds": 0.6
+   "fetchSeconds": 0.4
   },
   {
    "id": "hiiraan",
@@ -1791,8 +1790,8 @@
    "permissionNote": "All rights reserved. Wartabiye TV writes its OWN Somali report from the facts; the publisher's text and photos are never copied, translated sentence by sentence or republished. The article page may be opened (robots.txt allows it) only to verify the facts and the publication time.",
    "pollMinutes": 5,
    "feedUrl": "https://www.hiiraan.com/wararkamaanta.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T19:29:05+03:00",
    "lastDiscoveredAt": "2026-12-07T19:30:22+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T19:29:05+03:00",
@@ -1808,7 +1807,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.hiiraan.com/wararkamaanta.xml: ParseError: no element found: line 169, column 3",
    "lastErrorAt": "2026-12-06T18:00:17+03:00",
-   "fetchSeconds": 0.4
+   "fetchSeconds": 0.3
   },
   {
    "id": "garoweonline",
@@ -1820,8 +1819,8 @@
    "permissionNote": "All rights reserved. Wartabiye TV writes its OWN Somali report from the facts; the publisher's text and photos are never copied, translated sentence by sentence or republished. The article page may be opened (robots.txt allows it) only to verify the facts and the publication time.",
    "pollMinutes": 5,
    "feedUrl": "https://www.garoweonline.com/en/news",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": null,
    "lastDiscoveredAt": "2026-12-07T18:45:23+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T18:35:41+03:00",
@@ -1849,8 +1848,8 @@
    "permissionNote": "No licence for reuse. Wartabiye TV writes its OWN Somali report from the facts; the publisher's text and photos are never copied, translated sentence by sentence or republished. The article page may be opened (robots.txt allows it) only to verify the facts and the publication time.",
    "pollMinutes": 5,
    "feedUrl": "https://puntlandpost.net/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T17:52:37+03:00",
    "lastDiscoveredAt": "2026-12-07T18:40:23+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T16:38:00+03:00",
@@ -1878,8 +1877,8 @@
    "permissionNote": "Terms: \"All intellectual property rights are reserved\"; you must not republish, reproduce, duplicate, copy or redistribute material. Only the feed's headline, link and publication time are used to discover a story; the article page, text and photos are never read or kept. Wartabiye TV publishes it only after confirming the facts in another reliable source and writes its own report.",
    "pollMinutes": 5,
    "feedUrl": "https://shabellemedia.com/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T16:48:02+03:00",
    "lastDiscoveredAt": "2026-12-07T16:55:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T16:48:02+03:00",
@@ -1907,8 +1906,8 @@
    "permissionNote": "All rights reserved; robots.txt disallows ClaudeBot. Only the feed's headline, link and publication time are used to discover a story; the article page, text and photos are never read or kept. Wartabiye TV publishes it only after confirming the facts in another reliable source and writes its own report.",
    "pollMinutes": 5,
    "feedUrl": "https://www.caasimada.net/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T22:30:11+03:00",
    "lastDiscoveredAt": "2026-12-07T22:50:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T22:30:11+03:00",
@@ -1924,7 +1923,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.caasimada.net/feed/: HTTPError: HTTP Error 415: Unsupported Media Type",
    "lastErrorAt": "2026-11-29T14:00:19+03:00",
-   "fetchSeconds": 0.5
+   "fetchSeconds": 0.4
   },
   {
    "id": "daljir",
@@ -1936,8 +1935,8 @@
    "permissionNote": "No licence for reuse. Wartabiye TV writes its OWN Somali report from the facts; the publisher's text and photos are never copied, translated sentence by sentence or republished. The article page may be opened (robots.txt allows it) only to verify the facts and the publication time.",
    "pollMinutes": 5,
    "feedUrl": "https://www.daljir.com/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T15:03:19+03:00",
    "lastDiscoveredAt": "2026-12-07T15:10:28+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T15:03:19+03:00",
@@ -1965,8 +1964,8 @@
    "permissionNote": "No licence for reuse; robots.txt disallows ClaudeBot. Only the feed's headline, link and publication time are used to discover a story; the article page, text and photos are never read or kept. Wartabiye TV publishes it only after confirming the facts in another reliable source and writes its own report.",
    "pollMinutes": 5,
    "feedUrl": "https://horseedmedia.net/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T21:56:59+03:00",
    "lastDiscoveredAt": "2026-12-07T22:00:25+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T21:56:59+03:00",
@@ -1994,8 +1993,8 @@
    "permissionNote": "Terms not published; treated as all rights reserved. Only the feed's headline, link and publication time are used to discover a story; the article page, text and photos are never read or kept. Wartabiye TV publishes it only after confirming the facts in another reliable source and writes its own report.",
    "pollMinutes": 5,
    "feedUrl": "https://www.somaliguardian.com/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T22:23:25+03:00",
    "lastDiscoveredAt": "2026-12-07T22:25:22+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T22:23:25+03:00",
@@ -2023,8 +2022,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://feeds.bbci.co.uk/news/world/africa/rss.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T20:16:57+03:00",
    "lastDiscoveredAt": "2026-12-07T08:10:18+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T08:00:10+03:00",
@@ -2040,7 +2039,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.2
+   "fetchSeconds": 0.1
   },
   {
    "id": "africanews",
@@ -2052,8 +2051,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.africanews.com/feed/rss",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T22:25:14+03:00",
    "lastDiscoveredAt": "2026-12-04T19:45:17+03:00",
    "lastDiscoveredPublishedAt": "2026-12-04T17:55:45+03:00",
@@ -2081,8 +2080,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.capitalfm.co.ke/news/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T21:45:00+03:00",
    "lastDiscoveredAt": "2026-12-07T21:45:24+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T21:45:00+03:00",
@@ -2098,7 +2097,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.capitalfm.co.ke/news/feed/: URLError: <urlopen error timed out>",
    "lastErrorAt": "2026-11-21T05:25:19+03:00",
-   "fetchSeconds": 2.0
+   "fetchSeconds": 2.8
   },
   {
    "id": "standard-ke",
@@ -2110,8 +2109,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.standardmedia.co.ke/rss/headlines.php",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-08T00:00:00+03:00",
    "lastDiscoveredAt": "2026-12-07T16:40:20+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T16:01:41+03:00",
@@ -2127,7 +2126,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.standardmedia.co.ke/rss/headlines.php: TimeoutError: The read operation timed out",
    "lastErrorAt": "2026-12-07T11:15:17+03:00",
-   "fetchSeconds": 0.8
+   "fetchSeconds": 0.6
   },
   {
    "id": "kbc",
@@ -2139,8 +2138,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.kbc.co.ke/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T20:51:31+03:00",
    "lastDiscoveredAt": "2026-12-07T20:55:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T20:51:31+03:00",
@@ -2156,7 +2155,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.kbc.co.ke/feed/: URLError: <urlopen error [Errno -5] No address associated with hostname>",
    "lastErrorAt": "2026-12-07T16:15:22+03:00",
-   "fetchSeconds": 4.7
+   "fetchSeconds": 3.1
   },
   {
    "id": "fanabc",
@@ -2168,8 +2167,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.fanabc.com/english/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T15:48:22+03:00",
    "lastDiscoveredAt": "2026-12-07T15:50:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T15:48:22+03:00",
@@ -2185,7 +2184,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.fanabc.com/english/feed/: URLError: <urlopen error [Errno 104] Connection reset by peer>",
    "lastErrorAt": "2026-12-05T21:45:21+03:00",
-   "fetchSeconds": 5.4
+   "fetchSeconds": 5.6
   },
   {
    "id": "thereporter-et",
@@ -2197,8 +2196,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.thereporterethiopia.com/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T18:25:35+03:00",
    "lastDiscoveredAt": "2026-12-07T18:40:23+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T18:25:35+03:00",
@@ -2214,7 +2213,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.thereporterethiopia.com/feed/: ValueError: not a feed (the address answers with a web page)",
    "lastErrorAt": "2026-12-06T05:00:20+03:00",
-   "fetchSeconds": 0.4
+   "fetchSeconds": 0.2
   },
   {
    "id": "dailynews-tz",
@@ -2226,8 +2225,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://dailynews.co.tz/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T21:07:09+03:00",
    "lastDiscoveredAt": "2026-12-07T21:10:29+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T21:07:09+03:00",
@@ -2243,7 +2242,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://dailynews.co.tz/feed/: HTTPError: HTTP Error 500: Internal Server Error",
    "lastErrorAt": "2026-12-07T23:45:21+03:00",
-   "fetchSeconds": 4.2
+   "fetchSeconds": 3.8
   },
   {
    "id": "thecitizen-tz",
@@ -2255,7 +2254,7 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.thecitizen.co.tz/tanzania",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
    "lastSuccessAt": "2026-12-02T15:25:20+03:00",
    "latestOriginalPublishedAt": null,
    "lastDiscoveredAt": "2026-12-02T14:55:21+03:00",
@@ -2269,10 +2268,10 @@
    "oldIgnored": 32,
    "medianDiscoveryDelayMin": null,
    "medianLiveDelayMin": null,
-   "consecutiveErrors": 1325,
+   "consecutiveErrors": 1326,
    "lastError": "https://www.thecitizen.co.tz/tanzania: PermissionError: robots.txt does not allow https://www.thecitizen.co.tz/tanzania",
-   "lastErrorAt": "2026-12-08T00:10:29+03:00",
-   "fetchSeconds": 0.4
+   "lastErrorAt": "2026-12-08T00:15:29+03:00",
+   "fetchSeconds": 0.1
   },
   {
    "id": "nilepost",
@@ -2284,8 +2283,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://nilepost.co.ug/feed",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T23:59:02+03:00",
    "lastDiscoveredAt": "2026-12-08T00:10:29+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:59:02+03:00",
@@ -2313,7 +2312,7 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.newtimes.co.rw/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
    "lastSuccessAt": "2026-12-03T13:25:18+03:00",
    "latestOriginalPublishedAt": null,
    "lastDiscoveredAt": "2026-12-01T11:45:20+03:00",
@@ -2327,10 +2326,10 @@
    "oldIgnored": 0,
    "medianDiscoveryDelayMin": null,
    "medianLiveDelayMin": null,
-   "consecutiveErrors": 1103,
+   "consecutiveErrors": 1104,
    "lastError": "https://www.newtimes.co.rw/rss: ValueError: not a feed (the address answers with a web page); https://www.newtimes.co.rw/: ValueError: feed has no items",
-   "lastErrorAt": "2026-12-08T00:10:29+03:00",
-   "fetchSeconds": 2.2
+   "lastErrorAt": "2026-12-08T00:15:29+03:00",
+   "fetchSeconds": 1.0
   },
   {
    "id": "ktpress",
@@ -2342,8 +2341,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.ktpress.rw/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-06T23:49:32+03:00",
    "lastDiscoveredAt": "2026-12-06T23:15:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-06T23:12:57+03:00",
@@ -2359,7 +2358,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.ktpress.rw/feed/: URLError: <urlopen error timed out>",
    "lastErrorAt": "2026-11-24T08:45:17+03:00",
-   "fetchSeconds": 1.2
+   "fetchSeconds": 1.0
   },
   {
    "id": "iwacu",
@@ -2371,8 +2370,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.iwacu-burundi.org/englishnews/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2022-11-02T13:57:56+03:00",
    "lastDiscoveredAt": null,
    "lastDiscoveredPublishedAt": null,
@@ -2400,8 +2399,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.eyeradio.org/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T22:26:13+03:00",
    "lastDiscoveredAt": "2026-12-07T22:30:22+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T22:26:13+03:00",
@@ -2417,7 +2416,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.eyeradio.org/feed/: URLError: <urlopen error _ssl.c:1063: The handshake operation timed out>",
    "lastErrorAt": "2026-11-27T12:30:20+03:00",
-   "fetchSeconds": 1.1
+   "fetchSeconds": 1.2
   },
   {
    "id": "radiotamazuj",
@@ -2429,8 +2428,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.radiotamazuj.org/en/rss",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T23:05:38+03:00",
    "lastDiscoveredAt": "2026-12-07T23:10:30+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:05:38+03:00",
@@ -2446,7 +2445,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.radiotamazuj.org/en/rss: HTTPError: HTTP Error 500: Internal Server Error; https://www.radiotamazuj.org/en/: HTTPError: HTTP Error 500: Internal Server Error",
    "lastErrorAt": "2026-12-02T17:50:19+03:00",
-   "fetchSeconds": 2.5
+   "fetchSeconds": 2.2
   },
   {
    "id": "lanation-dj",
@@ -2458,8 +2457,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.lanation.dj/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T13:12:47+03:00",
    "lastDiscoveredAt": "2026-12-07T13:15:17+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T13:12:47+03:00",
@@ -2475,7 +2474,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.lanation.dj/feed/: URLError: <urlopen error _ssl.c:1063: The handshake operation timed out>",
    "lastErrorAt": "2026-12-06T15:45:21+03:00",
-   "fetchSeconds": 3.8
+   "fetchSeconds": 3.2
   },
   {
    "id": "shabait",
@@ -2487,8 +2486,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://shabait.com/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T19:28:25+03:00",
    "lastDiscoveredAt": "2026-12-07T19:30:22+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T19:28:25+03:00",
@@ -2504,7 +2503,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://shabait.com/feed/: ValueError: not a feed (the address answers with a web page)",
    "lastErrorAt": "2026-12-06T05:00:20+03:00",
-   "fetchSeconds": 0.7
+   "fetchSeconds": 0.8
   },
   {
    "id": "turkiyetoday",
@@ -2516,14 +2515,14 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.turkiyetoday.com/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": null,
-   "lastDiscoveredAt": "2026-12-08T00:00:23+03:00",
-   "lastDiscoveredPublishedAt": "2026-12-08T00:00:23+03:00",
+   "lastDiscoveredAt": "2026-12-08T00:15:29+03:00",
+   "lastDiscoveredPublishedAt": "2026-12-08T00:11:30+03:00",
    "lastSitePublishedAt": "2026-12-07T10:40:22+03:00",
-   "newTotal": 2017,
-   "new24h": 70,
+   "newTotal": 2018,
+   "new24h": 71,
    "published24h": 1,
    "held24h": 1,
    "notChosen24h": 0,
@@ -2532,8 +2531,8 @@
    "medianLiveDelayMin": 167.1,
    "consecutiveErrors": 0,
    "lastError": "https://www.turkiyetoday.com/rss: ValueError: not a feed (the address answers with a web page)",
-   "lastErrorAt": "2026-12-08T00:10:29+03:00",
-   "fetchSeconds": 1.5
+   "lastErrorAt": "2026-12-08T00:15:29+03:00",
+   "fetchSeconds": 2.2
   },
   {
    "id": "dailysabah",
@@ -2545,24 +2544,24 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.dailysabah.com/rss/world",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
-   "latestOriginalPublishedAt": "2026-12-07T21:34:00+03:00",
-   "lastDiscoveredAt": "2026-12-07T21:50:22+03:00",
-   "lastDiscoveredPublishedAt": "2026-12-07T21:34:00+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
+   "latestOriginalPublishedAt": "2026-12-08T00:01:00+03:00",
+   "lastDiscoveredAt": "2026-12-08T00:15:29+03:00",
+   "lastDiscoveredPublishedAt": "2026-12-08T00:01:00+03:00",
    "lastSitePublishedAt": "2026-12-05T00:50:20+03:00",
-   "newTotal": 247,
-   "new24h": 9,
+   "newTotal": 248,
+   "new24h": 10,
    "published24h": 0,
    "held24h": 0,
    "notChosen24h": 0,
    "oldIgnored": 228,
-   "medianDiscoveryDelayMin": 45.3,
+   "medianDiscoveryDelayMin": 35.8,
    "medianLiveDelayMin": 168.3,
    "consecutiveErrors": 0,
    "lastError": "https://www.dailysabah.com/rss/world: TimeoutError: The read operation timed out",
    "lastErrorAt": "2026-12-07T19:20:24+03:00",
-   "fetchSeconds": 0.4
+   "fetchSeconds": 0.5
   },
   {
    "id": "cnn",
@@ -2574,24 +2573,24 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://edition.cnn.com/sitemap/news.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
-   "latestOriginalPublishedAt": "2026-12-07T23:49:37+03:00",
-   "lastDiscoveredAt": "2026-12-07T23:50:21+03:00",
-   "lastDiscoveredPublishedAt": "2026-12-07T23:49:37+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
+   "latestOriginalPublishedAt": "2026-12-08T00:14:22+03:00",
+   "lastDiscoveredAt": "2026-12-08T00:15:29+03:00",
+   "lastDiscoveredPublishedAt": "2026-12-08T00:14:22+03:00",
    "lastSitePublishedAt": "2026-12-06T20:45:18+03:00",
-   "newTotal": 719,
-   "new24h": 20,
+   "newTotal": 720,
+   "new24h": 21,
    "published24h": 0,
    "held24h": 0,
    "notChosen24h": 0,
    "oldIgnored": 21,
-   "medianDiscoveryDelayMin": 0.5,
+   "medianDiscoveryDelayMin": 0.7,
    "medianLiveDelayMin": 223.6,
    "consecutiveErrors": 0,
    "lastError": "http://rss.cnn.com/rss/edition_world.rss: ValueError: feed is stale (newest item 2023-09-18)",
-   "lastErrorAt": "2026-12-08T00:10:29+03:00",
-   "fetchSeconds": 0.6
+   "lastErrorAt": "2026-12-08T00:15:29+03:00",
+   "fetchSeconds": 0.4
   },
   {
    "id": "euronews",
@@ -2603,8 +2602,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.euronews.com/rss?level=theme&name=news",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T23:39:01+03:00",
    "lastDiscoveredAt": "2026-12-07T23:40:22+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:39:01+03:00",
@@ -2620,7 +2619,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.3
+   "fetchSeconds": 0.1
   },
   {
    "id": "igad",
@@ -2632,8 +2631,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://igad.int/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T08:46:11+03:00",
    "lastDiscoveredAt": "2026-12-07T08:50:17+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T08:46:11+03:00",
@@ -2661,8 +2660,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://t.me/s/AddisstandardEng",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T18:14:34+03:00",
    "lastDiscoveredAt": "2026-12-07T18:15:23+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T18:14:34+03:00",
@@ -2677,8 +2676,8 @@
    "medianLiveDelayMin": null,
    "consecutiveErrors": 0,
    "lastError": "https://addisstandard.com/feed/: HTTPError: HTTP Error 403: Forbidden",
-   "lastErrorAt": "2026-12-08T00:10:29+03:00",
-   "fetchSeconds": 1.5
+   "lastErrorAt": "2026-12-08T00:15:29+03:00",
+   "fetchSeconds": 1.4
   },
   {
    "id": "un-news",
@@ -2690,8 +2689,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://news.un.org/feed/subscribe/en/news/region/africa/feed/rss.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T15:00:00+03:00",
    "lastDiscoveredAt": "2026-12-03T16:50:20+03:00",
    "lastDiscoveredPublishedAt": "2026-12-03T15:00:00+03:00",
@@ -2719,8 +2718,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://feeds.bbci.co.uk/news/world/rss.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T23:59:09+03:00",
    "lastDiscoveredAt": "2026-12-07T20:45:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T20:20:25+03:00",
@@ -2736,7 +2735,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.1
+   "fetchSeconds": 0.0
   },
   {
    "id": "aljazeera",
@@ -2748,8 +2747,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.aljazeera.com/xml/rss/all.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T23:57:40+03:00",
    "lastDiscoveredAt": "2026-12-08T00:10:29+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:57:40+03:00",
@@ -2765,7 +2764,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.aljazeera.com/xml/rss/all.xml: HTTPError: HTTP Error 403: Forbidden",
    "lastErrorAt": "2026-12-04T14:16:53+03:00",
-   "fetchSeconds": 0.2
+   "fetchSeconds": 0.1
   },
   {
    "id": "dw",
@@ -2777,8 +2776,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://rss.dw.com/xml/rss-en-world",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T18:54:00+03:00",
    "lastDiscoveredAt": "2026-12-07T19:00:28+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T18:54:00+03:00",
@@ -2806,24 +2805,24 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.france24.com/en/rss",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
-   "latestOriginalPublishedAt": "2026-12-07T22:49:39+03:00",
-   "lastDiscoveredAt": "2026-12-08T00:10:29+03:00",
-   "lastDiscoveredPublishedAt": "2026-12-07T22:49:39+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
+   "latestOriginalPublishedAt": "2026-12-07T23:59:32+03:00",
+   "lastDiscoveredAt": "2026-12-08T00:15:29+03:00",
+   "lastDiscoveredPublishedAt": "2026-12-07T23:59:32+03:00",
    "lastSitePublishedAt": "2026-12-07T07:15:19+03:00",
-   "newTotal": 960,
-   "new24h": 21,
+   "newTotal": 962,
+   "new24h": 23,
    "published24h": 1,
    "held24h": 0,
    "notChosen24h": 0,
    "oldIgnored": 55,
-   "medianDiscoveryDelayMin": 5.6,
+   "medianDiscoveryDelayMin": 6.7,
    "medianLiveDelayMin": 168.6,
    "consecutiveErrors": 0,
    "lastError": "https://www.france24.com/en/rss: HTTPError: HTTP Error 403: Forbidden",
    "lastErrorAt": "2026-12-07T18:25:23+03:00",
-   "fetchSeconds": 0.1
+   "fetchSeconds": 0.3
   },
   {
    "id": "bbc-sport",
@@ -2835,8 +2834,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://feeds.bbci.co.uk/sport/rss.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T22:31:34+03:00",
    "lastDiscoveredAt": "2026-12-07T22:30:22+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T22:26:12+03:00",
@@ -2852,7 +2851,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.0
+   "fetchSeconds": 0.1
   },
   {
    "id": "bundesliga-official",
@@ -2864,8 +2863,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.bundesliga.com/en/bundesliga/news/rss",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T17:43:56+03:00",
    "lastDiscoveredAt": "2026-12-07T18:20:23+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T17:43:56+03:00",
@@ -2881,7 +2880,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.bundesliga.com/en/bundesliga/news/rss: ConnectionResetError: [Errno 104] Connection reset by peer",
    "lastErrorAt": "2026-11-21T12:25:17+03:00",
-   "fetchSeconds": 1.0
+   "fetchSeconds": 0.1
   },
   {
    "id": "guardian-football",
@@ -2893,8 +2892,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.theguardian.com/sport/rss",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T23:00:39+03:00",
    "lastDiscoveredAt": "2026-12-07T23:40:22+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:00:39+03:00",
@@ -2910,7 +2909,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.4
+   "fetchSeconds": 0.3
   },
   {
    "id": "skysports",
@@ -2922,8 +2921,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.skysports.com/rss/11095",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-08T00:00:00+03:00",
    "lastDiscoveredAt": "2026-12-07T22:20:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T22:10:00+03:00",
@@ -2939,7 +2938,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.5
+   "fetchSeconds": 0.2
   },
   {
    "id": "dw-sports",
@@ -2951,8 +2950,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://rss.dw.com/rdf/rss-en-sports",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T18:49:00+03:00",
    "lastDiscoveredAt": "2026-12-07T19:00:28+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T18:49:00+03:00",
@@ -2980,8 +2979,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.france24.com/en/sport/rss",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T09:46:11+03:00",
    "lastDiscoveredAt": null,
    "lastDiscoveredPublishedAt": null,
@@ -3009,8 +3008,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.capitalfm.co.ke/sports/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T16:49:31+03:00",
    "lastDiscoveredAt": "2026-12-07T16:50:22+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T16:49:31+03:00",
@@ -3026,7 +3025,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.capitalfm.co.ke/sports/feed/: URLError: <urlopen error timed out>",
    "lastErrorAt": "2026-11-21T05:25:19+03:00",
-   "fetchSeconds": 3.1
+   "fetchSeconds": 0.6
   },
   {
    "id": "moscowtimes",
@@ -3038,8 +3037,8 @@
    "permissionNote": "Official RSS feed listed on the publisher's own RSS page. Footer: '© The Moscow Times, all rights reserved'. No syndication licence: only the feed's headline and link are used to discover stories; Wartabiye TV writes its own Somali report with attribution and a direct link. Text and photos are never copied.",
    "pollMinutes": 5,
    "feedUrl": "https://www.themoscowtimes.com/rss/news",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T20:20:46+03:00",
    "lastDiscoveredAt": "2026-12-07T20:20:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T20:20:46+03:00",
@@ -3067,8 +3066,8 @@
    "permissionNote": "Terms of use: 'You may not copy, modify, reproduce, republish ... any material from this site'; personal non-commercial use only. Headline and link are used only to discover the story; Wartabiye TV writes its own report from verified facts with attribution and a link. Nothing is copied or translated from the article. Many articles are for members only (paywall): never bypassed.",
    "pollMinutes": 5,
    "feedUrl": "https://feeds.thelocal.com/rss/it",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T17:34:07+03:00",
    "lastDiscoveredAt": "2026-12-07T17:40:22+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T17:34:07+03:00",
@@ -3084,7 +3083,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://feeds.thelocal.com/rss/it: HTTPError: HTTP Error 500: Internal Server Error",
    "lastErrorAt": "2026-12-04T11:50:19+03:00",
-   "fetchSeconds": 1.5
+   "fetchSeconds": 1.0
   },
   {
    "id": "dutchnews",
@@ -3096,8 +3095,8 @@
    "permissionNote": "DutchNews terms: commercial websites must contact editor@dutchnews.nl before using or syndicating its content; unauthorised use is invoiced. Wartabiye TV is advertising-supported, so NO headlines, links or text are collected or published until the owner has written permission. The 5-minute monitor only checks that the feed is reachable and how recent it is.",
    "pollMinutes": 5,
    "feedUrl": "https://www.dutchnews.nl/feed/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T18:21:45+03:00",
    "lastDiscoveredAt": null,
    "lastDiscoveredPublishedAt": null,
@@ -3113,7 +3112,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.dutchnews.nl/feed/: TimeoutError: The read operation timed out",
    "lastErrorAt": "2026-11-14T05:30:26+03:00",
-   "fetchSeconds": 3.3
+   "fetchSeconds": 1.5
   },
   {
    "id": "abcnews",
@@ -3125,8 +3124,8 @@
    "permissionNote": "US ABC News (American Broadcasting Company, Disney), the official feeds listed on abcnews.go.com. ABC says it offers headlines by RSS 'to facilitate reading our stories via news aggregators'; content is under the Disney terms of use (all rights reserved). Only headline and link are used to discover the story; Wartabiye TV writes its own report with attribution and a link. Not the Australian ABC (abc.net.au).",
    "pollMinutes": 5,
    "feedUrl": "https://feeds.abcnews.com/abcnews/internationalheadlines",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T22:15:59+03:00",
    "lastDiscoveredAt": "2026-12-07T22:20:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T22:15:22+03:00",
@@ -3142,7 +3141,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.6
+   "fetchSeconds": 0.4
   },
   {
    "id": "pbs-newshour",
@@ -3154,8 +3153,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.pbs.org/newshour/feeds/rss/world",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-08T00:01:43+03:00",
    "lastDiscoveredAt": "2026-12-07T20:55:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T20:52:57+03:00",
@@ -3171,7 +3170,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.pbs.org/newshour/feeds/rss/world: TimeoutError: The read operation timed out",
    "lastErrorAt": "2026-11-17T18:45:21+03:00",
-   "fetchSeconds": 0.3
+   "fetchSeconds": 0.5
   },
   {
    "id": "cbs-news",
@@ -3183,8 +3182,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.cbsnews.com/latest/rss/world",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T22:17:28+03:00",
    "lastDiscoveredAt": "2026-12-07T19:15:23+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T19:09:18+03:00",
@@ -3200,7 +3199,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.3
+   "fetchSeconds": 0.2
   },
   {
    "id": "anadolu",
@@ -3212,8 +3211,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.aa.com.tr/en/rss/default?cat=world",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T23:17:06+03:00",
    "lastDiscoveredAt": "2026-12-07T23:20:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:17:06+03:00",
@@ -3229,7 +3228,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 5.2
+   "fetchSeconds": 3.4
   },
   {
    "id": "swedenherald",
@@ -3241,8 +3240,8 @@
    "permissionNote": "'© 2026 Sweden Herald'; no syndication terms published. Part of its copy is translated from the Swedish news agency TT. Only headline and link are used to discover stories; Wartabiye TV writes its own report with attribution and a link. Photos (including CC-licensed Wikimedia ones on its pages) are not taken from the site.",
    "pollMinutes": 5,
    "feedUrl": "https://swedenherald.com/rss.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-08T00:06:37+03:00",
    "lastDiscoveredAt": "2026-12-08T00:10:29+03:00",
    "lastDiscoveredPublishedAt": "2026-12-08T00:06:37+03:00",
@@ -3258,7 +3257,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://swedenherald.com/rss.xml: TimeoutError: The read operation timed out",
    "lastErrorAt": "2026-11-20T17:50:25+03:00",
-   "fetchSeconds": 0.6
+   "fetchSeconds": 0.5
   },
   {
    "id": "sky-it",
@@ -3270,8 +3269,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://sport.sky.it/rss/sport.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-01T02:30:00+03:00",
    "lastDiscoveredAt": "2026-12-07T23:50:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:04:28+03:00",
@@ -3287,7 +3286,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://sport.sky.it/rss/sport.xml: ValueError: not a feed (the address answers with a web page)",
    "lastErrorAt": "2026-12-07T00:25:20+03:00",
-   "fetchSeconds": 0.5
+   "fetchSeconds": 0.1
   },
   {
    "id": "marca",
@@ -3299,8 +3298,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://e00-marca.uecdn.es/rss/futbol/primera-division.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-11-07T10:34:55+03:00",
    "lastDiscoveredAt": null,
    "lastDiscoveredPublishedAt": null,
@@ -3316,7 +3315,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.3
+   "fetchSeconds": 1.4
   },
   {
    "id": "as",
@@ -3328,9 +3327,9 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://feeds.as.com/mrss-s/pages/as/site/as.com/portada/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
-   "latestOriginalPublishedAt": "2026-12-08T00:09:57+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
+   "latestOriginalPublishedAt": "2026-12-08T00:14:11+03:00",
    "lastDiscoveredAt": "2026-12-08T00:00:23+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:51:35+03:00",
    "lastSitePublishedAt": "2026-12-06T01:40:24+03:00",
@@ -3345,7 +3344,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://feeds.as.com/mrss-s/pages/as/site/as.com/portada/: TimeoutError: The read operation timed out",
    "lastErrorAt": "2026-11-10T03:50:21+03:00",
-   "fetchSeconds": 1.4
+   "fetchSeconds": 1.3
   },
   {
    "id": "mundodeportivo",
@@ -3357,8 +3356,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.mundodeportivo.com/rss/futbol.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T23:52:14+03:00",
    "lastDiscoveredAt": "2026-12-08T00:00:23+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:33:58+03:00",
@@ -3374,7 +3373,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.2
+   "fetchSeconds": 0.4
   },
   {
    "id": "gazzetta",
@@ -3386,13 +3385,13 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.gazzetta.it/dynamic-feed/rss/section/Calcio.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
-   "latestOriginalPublishedAt": "2026-12-07T23:57:41+03:00",
-   "lastDiscoveredAt": "2026-12-08T00:10:29+03:00",
-   "lastDiscoveredPublishedAt": "2026-12-07T23:57:41+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
+   "latestOriginalPublishedAt": "2026-12-08T00:12:19+03:00",
+   "lastDiscoveredAt": "2026-12-08T00:15:29+03:00",
+   "lastDiscoveredPublishedAt": "2026-12-08T00:12:19+03:00",
    "lastSitePublishedAt": "2026-12-07T16:20:22+03:00",
-   "newTotal": 1492,
+   "newTotal": 1493,
    "new24h": 46,
    "published24h": 1,
    "held24h": 0,
@@ -3403,7 +3402,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://www.gazzetta.it/dynamic-feed/rss/section/Calcio.xml: TimeoutError: The read operation timed out",
    "lastErrorAt": "2026-11-25T23:45:18+03:00",
-   "fetchSeconds": 1.4
+   "fetchSeconds": 1.0
   },
   {
    "id": "corrieredellosport",
@@ -3415,8 +3414,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.corrieredellosport.it/rss/calcio",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T23:21:32+03:00",
    "lastDiscoveredAt": "2026-12-07T23:30:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:21:32+03:00",
@@ -3432,7 +3431,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.6
+   "fetchSeconds": 0.8
   },
   {
    "id": "tuttosport",
@@ -3444,8 +3443,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.tuttosport.com/rss/calcio",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T23:43:37+03:00",
    "lastDiscoveredAt": "2026-12-07T23:50:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:43:37+03:00",
@@ -3473,24 +3472,24 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://newsfeed.kicker.de/news/aktuell",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-08T00:09:32+03:00",
    "lastDiscoveredAt": "2026-12-08T00:10:29+03:00",
    "lastDiscoveredPublishedAt": "2026-12-08T00:09:32+03:00",
-   "lastSitePublishedAt": "2026-12-07T14:15:20+03:00",
+   "lastSitePublishedAt": "2026-12-08T00:15:29+03:00",
    "newTotal": 3721,
    "new24h": 125,
-   "published24h": 8,
+   "published24h": 9,
    "held24h": 4,
    "notChosen24h": 0,
    "oldIgnored": 283,
    "medianDiscoveryDelayMin": 10.0,
-   "medianLiveDelayMin": 221.1,
+   "medianLiveDelayMin": 223.6,
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.3
+   "fetchSeconds": 0.1
   },
   {
    "id": "lequipe",
@@ -3502,8 +3501,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://dwh.lequipe.fr/api/edito/rss?path=/Football/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T23:21:31+03:00",
    "lastDiscoveredAt": "2026-12-07T23:40:22+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:21:31+03:00",
@@ -3519,7 +3518,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://dwh.lequipe.fr/api/edito/rss?path=/Football/: ValueError: feed has no items",
    "lastErrorAt": "2026-12-01T23:30:22+03:00",
-   "fetchSeconds": 0.9
+   "fetchSeconds": 0.3
   },
   {
    "id": "rmcsport",
@@ -3531,8 +3530,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://rmcsport.bfmtv.com/rss/fil-sport/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-08T00:05:44+03:00",
    "lastDiscoveredAt": "2026-12-08T00:10:29+03:00",
    "lastDiscoveredPublishedAt": "2026-12-08T00:05:44+03:00",
@@ -3548,7 +3547,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.6
+   "fetchSeconds": 0.7
   },
   {
    "id": "cbssports",
@@ -3560,9 +3559,9 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.cbssports.com/rss/headlines/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
-   "latestOriginalPublishedAt": "2026-12-07T23:59:06+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
+   "latestOriginalPublishedAt": "2026-12-07T23:46:26+03:00",
    "lastDiscoveredAt": "2026-12-08T00:00:23+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:45:42+03:00",
    "lastSitePublishedAt": "2026-12-07T23:45:21+03:00",
@@ -3589,14 +3588,14 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.nytimes.com/athletic/rss/news/",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
-   "latestOriginalPublishedAt": "2026-12-08T00:00:01+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
+   "latestOriginalPublishedAt": "2026-12-08T00:15:02+03:00",
    "lastDiscoveredAt": "2026-12-07T23:30:21+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:28:05+03:00",
    "lastSitePublishedAt": "2026-12-07T18:25:23+03:00",
    "newTotal": 5148,
-   "new24h": 206,
+   "new24h": 205,
    "published24h": 6,
    "held24h": 0,
    "notChosen24h": 0,
@@ -3606,7 +3605,7 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.4
+   "fetchSeconds": 0.6
   },
   {
    "id": "fifa",
@@ -3618,8 +3617,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://cxm-api.fifa.com/fifaplusweb/api/sitemaps/news/0",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T23:00:00+03:00",
    "lastDiscoveredAt": "2026-12-08T00:10:29+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T23:00:00+03:00",
@@ -3635,7 +3634,7 @@
    "consecutiveErrors": 0,
    "lastError": "https://cxm-api.fifa.com/fifaplusweb/api/sitemaps/news/0: TimeoutError: The read operation timed out",
    "lastErrorAt": "2026-12-07T20:40:23+03:00",
-   "fetchSeconds": 12.2
+   "fetchSeconds": 0.4
   },
   {
    "id": "uefa",
@@ -3647,8 +3646,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.uefa.com/sitemap/news/latest.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T17:54:49+03:00",
    "lastDiscoveredAt": "2026-12-07T19:10:32+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T17:54:49+03:00",
@@ -3676,8 +3675,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.liverpoolfc.com/sitemap-news.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T21:47:00+03:00",
    "lastDiscoveredAt": "2026-12-07T22:15:29+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T21:47:00+03:00",
@@ -3705,8 +3704,8 @@
    "permissionNote": "",
    "pollMinutes": 5,
    "feedUrl": "https://www.mancity.com/newssitemap.xml",
-   "lastCheckAt": "2026-12-08T00:10:29+03:00",
-   "lastSuccessAt": "2026-12-08T00:10:29+03:00",
+   "lastCheckAt": "2026-12-08T00:15:29+03:00",
+   "lastSuccessAt": "2026-12-08T00:15:29+03:00",
    "latestOriginalPublishedAt": "2026-12-07T15:00:00+03:00",
    "lastDiscoveredAt": "2026-12-07T16:45:19+03:00",
    "lastDiscoveredPublishedAt": "2026-12-07T15:00:00+03:00",
@@ -3722,10 +3721,24 @@
    "consecutiveErrors": 0,
    "lastError": "",
    "lastErrorAt": null,
-   "fetchSeconds": 0.9
+   "fetchSeconds": 1.4
   }
  ],
  "recentPublished": [
+  {
+   "articleId": "2026-12-07-bayern-neuer-urbig-tababarka-seegay-ulreich-slavia-prague",
+   "source": "kicker",
+   "title": "\"Bayern wird kein Risiko eingehen\": Urbig pausiert wohl erneut",
+   "url": "https://www.kicker.de/bayern-wird-kein-risiko-eingehen-urbig-pausiert-wohl-erneut-1278953/video#omrss",
+   "publishedAt": "2026-12-07T17:10:23+03:00",
+   "discoveredAt": "2026-12-07T17:30:22+03:00",
+   "verifiedAt": "2026-12-07T21:26:31+03:00",
+   "committedAt": "2026-12-07T22:05:20+03:00",
+   "liveAt": "2026-12-08T00:15:29+03:00",
+   "discoveryDelayMin": 20.0,
+   "liveDelayMin": 425.1,
+   "overnight": false
+  },
   {
    "articleId": "2026-12-07-jaguars-saxiixay-jk-dobbins-broncos-tuten-dhaawac",
    "source": "cbssports",
@@ -4131,23 +4144,87 @@
    "discoveryDelayMin": 4.7,
    "liveDelayMin": 129.7,
    "overnight": false
-  },
-  {
-   "articleId": "2026-12-06-uefa-garsoorayaal-champions-turpin-barcelona-city-zwayer-napoli",
-   "source": "corrieredellosport",
-   "title": "Designazioni arbitrali Champions: Roma-Sporting a Kovács. Napoli-Brugge, arbitra Zwayer",
-   "url": "https://www.corrieredellosport.it/news/calcio/champions-league/2026/12/06-153085812/designazioni_arbitrali_champions_roma-sporting_a_kovcs_napoli-brugge_arbitra_zwayer/",
-   "publishedAt": "2026-12-06T15:22:24+03:00",
-   "discoveredAt": "2026-12-06T15:25:20+03:00",
-   "verifiedAt": "2026-12-07T03:47:57+03:00",
-   "committedAt": "2026-12-07T04:08:24+03:00",
-   "liveAt": "2026-12-07T04:40:30+03:00",
-   "discoveryDelayMin": 2.9,
-   "liveDelayMin": 798.1,
-   "overnight": false
   }
  ],
  "recentDiscovered": [
+  {
+   "source": "turkiyetoday",
+   "title": "Trump refuses Netanyahu call, has no immediate Iran strike plans: Report",
+   "url": "https://www.turkiyetoday.com/region/trump-refuses-netanyahu-call-has-no-immediate-iran-strike-plans-report-3234052",
+   "publishedAt": "2026-12-08T00:11:30+03:00",
+   "discoveredAt": "2026-12-08T00:15:29+03:00",
+   "discoveryDelayMin": 4.0,
+   "sourceAgeMin": 4.0,
+   "intake": "fresh",
+   "state": "discovered",
+   "articleId": null,
+   "overnight": false
+  },
+  {
+   "source": "dailysabah",
+   "title": "Israel's incoming PM plans security, diplomatic shake-up",
+   "url": "https://www.dailysabah.com/world/mid-east/israels-incoming-pm-plans-security-diplomatic-shake-up",
+   "publishedAt": "2026-12-08T00:01:00+03:00",
+   "discoveredAt": "2026-12-08T00:15:29+03:00",
+   "discoveryDelayMin": 14.5,
+   "sourceAgeMin": 14.5,
+   "intake": "recent",
+   "state": "discovered",
+   "articleId": null,
+   "overnight": false
+  },
+  {
+   "source": "cnn",
+   "title": "Top US commander asks what ‘victory’ in Iran looks like, underscoring confusion over Trump’s strategy",
+   "url": "https://www.cnn.com/2026/12/07/politics/concerns-about-us-iran-strategy",
+   "publishedAt": "2026-12-08T00:14:22+03:00",
+   "discoveredAt": "2026-12-08T00:15:29+03:00",
+   "discoveryDelayMin": 1.1,
+   "sourceAgeMin": 1.1,
+   "intake": "fresh",
+   "state": "discovered",
+   "articleId": null,
+   "overnight": false
+  },
+  {
+   "source": "france24",
+   "title": "'An astonishing performance' - David Lisnard's surge in polls upends French presidential race",
+   "url": "https://www.france24.com/en/an-astonishing-performance-david-lisnard-s-surge-in-polls-upends-french-presidential-race",
+   "publishedAt": "2026-12-07T23:59:32+03:00",
+   "discoveredAt": "2026-12-08T00:15:29+03:00",
+   "discoveryDelayMin": 15.9,
+   "sourceAgeMin": 15.9,
+   "intake": "recent",
+   "state": "discovered",
+   "articleId": null,
+   "overnight": false
+  },
+  {
+   "source": "france24",
+   "title": "Did the Taliban really replace Afghan women's names with 'goats' and 'cows'?",
+   "url": "https://www.france24.com/en/tv-shows/truth-or-fake/20261207-did-the-taliban-really-replace-afghan-women-s-names-with-goats-and-cows",
+   "publishedAt": "2026-12-07T23:21:10+03:00",
+   "discoveredAt": "2026-12-08T00:15:29+03:00",
+   "discoveryDelayMin": 54.3,
+   "sourceAgeMin": 54.3,
+   "intake": "recent",
+   "state": "discovered",
+   "articleId": null,
+   "overnight": false
+  },
+  {
+   "source": "gazzetta",
+   "title": "\"Troppe critiche\", e se avesse ragione Chivu? Perché l'Inter di oggi batte quella dell'anno scorso",
+   "url": "https://www.gazzetta.it/Calcio/Serie-A/Inter/07-12-2026/paradosso-inter-piu-punti-di-un-anno-fa-ma-commenti-esagerati-per-chivu-ha-ragione.shtml",
+   "publishedAt": "2026-12-08T00:12:19+03:00",
+   "discoveredAt": "2026-12-08T00:15:29+03:00",
+   "discoveryDelayMin": 3.2,
+   "sourceAgeMin": 3.2,
+   "intake": "fresh",
+   "state": "discovered",
+   "articleId": null,
+   "overnight": false
+  },
   {
    "source": "nilepost",
    "title": "Kampala Traders Struggle as Inflation, Changing Consumer Habits Hit Festive Sales",
@@ -4585,84 +4662,6 @@
    "discoveredAt": "2026-12-07T23:45:21+03:00",
    "discoveryDelayMin": 6.1,
    "sourceAgeMin": 6.1,
-   "intake": "recent",
-   "state": "discovered",
-   "articleId": null,
-   "overnight": false
-  },
-  {
-   "source": "nilepost",
-   "title": "Bebe Cool Reflects on Chameleone Rivalry",
-   "url": "https://nilepost.co.ug/entertainment/393356/bebe-cool-reflects-on-chameleone-rivalry",
-   "publishedAt": "2026-12-07T23:38:18+03:00",
-   "discoveredAt": "2026-12-07T23:45:21+03:00",
-   "discoveryDelayMin": 7.0,
-   "sourceAgeMin": 7.0,
-   "intake": "recent",
-   "state": "discovered",
-   "articleId": null,
-   "overnight": false
-  },
-  {
-   "source": "swedenherald",
-   "title": "Frenchman stopped without a driver's license, after 57 years",
-   "url": "https://swedenherald.com/article/frenchman-stopped-without-a-drivers-license-after-57-years",
-   "publishedAt": "2026-12-07T23:43:57+03:00",
-   "discoveredAt": "2026-12-07T23:45:21+03:00",
-   "discoveryDelayMin": 1.4,
-   "sourceAgeMin": 1.4,
-   "intake": "fresh",
-   "state": "discovered",
-   "articleId": null,
-   "overnight": false
-  },
-  {
-   "source": "as",
-   "title": "Elena Herraiz, lingüista de ‘Cifras y Letras’: “La forma correcta no es ni aceituna ni oliva”",
-   "url": "https://as.com/tikitakas/virales/elena-herraiz-linguista-de-cifras-y-letras-la-forma-correcta-no-es-ni-aceituna-ni-oliva-f202612-n/",
-   "publishedAt": "2026-12-07T23:40:04+03:00",
-   "discoveredAt": "2026-12-07T23:45:21+03:00",
-   "discoveryDelayMin": 5.3,
-   "sourceAgeMin": 5.3,
-   "intake": "recent",
-   "state": "discovered",
-   "articleId": null,
-   "overnight": false
-  },
-  {
-   "source": "rmcsport",
-   "title": "Quel avenir pour Paul Seixas? Decathlon-CMA CGM espère une décision \"avant la fin du premier trimestre 2027\"",
-   "url": "https://rmcsport.bfmtv.com/cyclisme/paul-seixas/quel-avenir-pour-paul-seixas-decathlon-cma-cgm-espere-une-decision-avant-la-fin-du-premier-trimestre-2027_AV-202612070872.html",
-   "publishedAt": "2026-12-07T23:45:16+03:00",
-   "discoveredAt": "2026-12-07T23:45:21+03:00",
-   "discoveryDelayMin": 0.1,
-   "sourceAgeMin": 0.1,
-   "intake": "fresh",
-   "state": "discovered",
-   "articleId": null,
-   "overnight": false
-  },
-  {
-   "source": "cbssports",
-   "title": "Today's top games to watch, best bets, odds: Cowboys vs. Seahawks on MNF, Heat vs. Pacers and more",
-   "url": "https://www.cbssports.com/betting/news/todays-top-games-to-watch-best-bets-odds-cowboys-vs-seahawks-on-mnf-heat-vs-pacers-and-more/",
-   "publishedAt": "2026-12-07T23:30:49+03:00",
-   "discoveredAt": "2026-12-07T23:45:21+03:00",
-   "discoveryDelayMin": 14.5,
-   "sourceAgeMin": 14.5,
-   "intake": "recent",
-   "state": "discovered",
-   "articleId": null,
-   "overnight": false
-  },
-  {
-   "source": "cbssports",
-   "title": "NFL DFS, Cowboys vs. Seahawks: Top daily Fantasy picks, lineups for 'Monday Night Football'",
-   "url": "https://www.cbssports.com/betting/news/nfl-dfs-cowboys-seahawks-daily-fantasy-football-fanduel-draftkings-lineup-picks-monday-night-football-contest-strategy/",
-   "publishedAt": "2026-12-07T23:21:32+03:00",
-   "discoveredAt": "2026-12-07T23:45:21+03:00",
-   "discoveryDelayMin": 23.8,
-   "sourceAgeMin": 23.8,
    "intake": "recent",
    "state": "discovered",
    "articleId": null,
