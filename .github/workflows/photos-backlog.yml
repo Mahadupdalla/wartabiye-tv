@@ -26,7 +26,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
         run: |
-          BOT=(-c user.name=wartabiye-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com)
+          # the rebase before each push needs a committer too (first run, 8 Dec 2026: "empty ident name", nothing pushed)
+          git config user.name wartabiye-bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           end=$(( $(date +%s) + 95*60 )); total=0
           while [ "$(date +%s)" -lt "$end" ]; do
             git pull -q --rebase origin main || { git rebase --abort; git reset -q --hard origin/main; }
@@ -40,7 +41,7 @@ jobs:
               echo "::warning::these photos did not pass the site check: not published"; python3 tools/check_site.py | grep -v '^WARNING' | tail -5
               git checkout -q -- data/ img/; git clean -qf img/news; break
             fi
-            git "${BOT[@]}" commit -q -m "Sawirro: $new war oo sugayay sawir ayaa la helay sawir, waana la daabacay" || break
+            git commit -q -m "Sawirro: $new war oo sugayay sawir ayaa la helay sawir, waana la daabacay" || break
             git reset -q --hard HEAD; git clean -qf data/lite data/story 2>/dev/null || true
             ok=0; for d in 2 4 8 16; do git pull -q --rebase origin main && git push -q origin HEAD:main && { ok=1; break; }; git rebase --abort >/dev/null 2>&1 || true; sleep $d; done
             [ "$ok" = 1 ] || { echo "::warning::push failed"; break; }
