@@ -24,6 +24,51 @@ NOISE = re.compile(r'(?i)\b(live|en directo|en vivo|in diretta|en direct|livetic
 # big leagues and clubs (FOOTBALL PRIORITY in tools/news_task_prompt.md): these go first inside each group of the pool
 BIG = re.compile(r'(?i)(premier league|la ?liga|serie a|bundesliga|ligue 1|champions league|europa league|saudi pro|afcon|world cup|mundial|coupe du monde|weltmeister|real madrid|barcelona|bar[cç]a|atl[eé]tico|manchester|man (city|utd|united)|liverpool|arsenal|chelsea|tottenham|spurs|bayern|dortmund|juventus|juve|inter\b|milan|napoli|psg|paris saint|al[- ]nassr|al[- ]hilal|al[- ]ittihad|ronaldo|messi|mbapp|haaland|salah|yamal|kane|bellingham|vin[ií]cius|guardiola|ancelotti|xabi|flick|slot\b|arteta|maresca|amorim|transfer|fichaj|wechsel|mercato|injur|lesi[oó]n|verletz|blessure|infortun)')
 
+# FOOTBALL 80% (owner's decision of 8 December 2026: "football news should be 80%, other sports 20%"): every pool item is
+# tagged "sport": "football" | "other" | "unknown" from its headline and outlet, and football goes first inside each group,
+# so the news task fills its 12-of-15 football share before it ever reaches an other-sports item.
+OTHER = re.compile(r'(?i)(\bnba\b|\bnfl\b|\bnhl\b|\bmlb\b|\bwnba\b|euroleague|euroliga|basket|baloncesto|pallacanestro|\bacb\b|lakers|celtics|warriors|knicks|'
+                   r'cavaliers|pacers|thunder\b|nuggets|bucks|\bpívot|quarterback|\bqb\b|touchdown|super bowl|falcons|bears\b|ravens|chiefs|eagles|packers|'
+                   r'cowboys|patriots|steelers|49ers|chargers|buccaneers|texans|rams\b|red wings|canadiens|maple leafs|oilers|penguins|'
+                   r'tennis|tenis|\batp\b|\bwta\b|davis cup|copa davis|alcaraz|sinner|djokovic|sabalenka|swiatek|gauff|'
+                   r'formula ?1|fórmula 1|formule 1|\bf1\b|grand prix|gran premio|motogp|verstappen|hamilton|leclerc|norris|piastri|'
+                   r'boxing|boxeo|boxe\b|\bboxen|\bufc\b|\bmma\b|fury|joshua|usyk|canelo|'
+                   r'cricket|\bipl\b|golf|\bpga\b|ryder cup|rugby|six nations|cycling|ciclismo|cyclisme|radsport|tour de france|vuelta|giro d|'
+                   r'athletics|atletismo|atletica|leichtathletik|marathon|maratón|ski\b|skiing|esqu[ií]|biathlon|swimming|nataci[oó]n|nuoto|'
+                   r'volley|pallavolo|handball|balonmano|darts|snooker|chess|ajedrez|hockey|olympi|olímpic|olimpic|esports|baseball|béisbol)')
+FOOTBALL = re.compile(r'(?i)(football|soccer|f[uú]tbol|calcio|fu[sß]ball|foot\b|\bgoal|\bgol\b|\btor\b|striker|midfielder|defender|goalkeeper|'
+                      r'delantero|centrocampista|portero|attaccante|portiere|torwart|st[uü]rmer|gardien|attaquant|penalt|rigore|elfmeter|'
+                      r'premier league|la ?liga|primera|segunda|serie a|serie b|bundesliga|ligue 1|ligue 2|eredivisie|champions|europa league|'
+                      r'conference league|fa cup|carabao|copa del rey|coppa italia|dfb|coupe de france|saudi pro|mls\b|afcon|caf\b|cecafa|'
+                      r'world cup|mundial|coupe du monde|weltmeister|euro 20|nations league|fifa|uefa|ballon d|derby|derbi|transfer|fichaj|'
+                      r'mercato|wechsel|\bonce\b|formazion|aufstellung|\bxi\b|manager|entrenador|allenatore|trainer|entra[iî]neur)')
+CLUBS = re.compile(r'(?i)(premier league|la ?liga|serie a|bundesliga|ligue 1|champions league|europa league|saudi pro|afcon|world cup|'
+                   r'real madrid|barcelona|bar[cç]a|atl[eé]tico|manchester|man (city|utd|united)|liverpool|arsenal|chelsea|tottenham|spurs|'
+                   r'bayern|dortmund|juventus|juve\b|inter\b|milan|napoli|psg|paris saint|freiburg|leverkusen|stuttgart|leipzig|frankfurt|'
+                   r'wolfsburg|gladbach|union berlin|hoffenheim|bremen|sevilla|valencia|villarreal|betis|athletic club|osasuna|espanyol|'
+                   r'girona|celta|roma\b|lazio|fiorentina|atalanta|torino|bologna|genoa|como\b|marseille|\bom\b|lyon|\bol\b|monaco|lille|'
+                   r'\blens\b|rennes|porto|benfica|sporting|ajax|psv|feyenoord|celtic|galatasaray|fenerbah|newcastle|aston villa|everton|'
+                   r'west ham|brighton|crystal palace|fulham|bournemouth|brentford|wolves|nottingham|leeds|sunderland|burnley|al[- ]nassr|'
+                   r'al[- ]hilal|al[- ]ittihad|inter miami|ronaldo|messi|mbapp|haaland|salah|yamal|kane|bellingham|vin[ií]cius|guardiola|'
+                   r'ancelotti|xabi|flick|arteta|maresca|amorim|allegri|spalletti|conte|simeone|luis enrique|terzic|kompany|emery|'
+                   r'postecoglou|mourinho|gasperini)')
+FOOTBALL_ONLY = {'The Guardian – Football', 'FIFA (official)', 'UEFA (official)', 'CAF (official)', 'Bundesliga.com (official)',
+                 'Liverpool FC (official)', 'Manchester City (official)', 'SSC Napoli (official)', 'OneFootball', '90min', 'GOAL',
+                 'Football Italia', 'Football España', 'Get French Football News', 'Get German Football News',
+                 'The Independent – Football', 'Football365', 'football.london'}
+
+
+def sport_of(i):
+    t = ' '.join(filter(None, [i.get('title'), (i.get('description') or '')[:200]]))
+    if OTHER.search(i.get('title') or '') and not CLUBS.search(i.get('title') or ''):
+        return 'other'
+    if (i.get('sourceName') or i.get('source')) in FOOTBALL_ONLY or CLUBS.search(t) or FOOTBALL.search(t):
+        return 'football'
+    if OTHER.search(t):
+        return 'other'
+    return 'unknown'
+
+
 def norm(u):
     return (u or '').split('?')[0].split('#')[0].rstrip('/').lower()
 
@@ -126,8 +171,11 @@ def build_pool(cand, pool, hours):
                 if len(got) == 3: break
         if got: i['pairCandidates'] = got
     paired = sum(1 for i in items if i.get('pairCandidates'))
+    for i in items:
+        i['sport'] = sport_of(i)
     items.sort(key=lambda i: i.get('publishedAt') or '', reverse=True)
     items.sort(key=lambda i: 0 if BIG.search(i.get('title') or '') else 1)
+    items.sort(key=lambda i: {'football': 0, 'unknown': 1}.get(i['sport'], 2))  # FOOTBALL 80%: football first inside each group
     # an official club, league or federation page is itself a second source (OFFICIAL BODY = SECOND SOURCE in the news task):
     # put it right after the stories two outlets already report (25 Nov 2026: UEFA, Liverpool FC and Bundesliga.com items sat
     # below betting promos and the 09:08 run wrote 0 football stories)
@@ -135,11 +183,29 @@ def build_pool(cand, pool, hours):
     items.sort(key=lambda i: 0 if i.get('alsoReportedBy') else 1 if official(i) else 2 if i.get('pairCandidates') else 3)
     items.sort(key=lambda i: 1 if i.get('likelyOnSite') else 0)  # same names as a recent site article: last, check the event first
     two = sum(1 for i in items if i.get('alsoReportedBy'))
+    fb = sum(1 for i in items if i['sport'] == 'football'); ot = sum(1 for i in items if i['sport'] == 'other')
     json.dump({'builtAt': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), 'hours': float(hours),
-               'dedupSeconds': round(time.time() - t0), 'twoSource': two, 'pairCandidates': paired, 'likelyOnSite': onsite, 'items': items},
+               'dedupSeconds': round(time.time() - t0), 'twoSource': two, 'pairCandidates': paired, 'likelyOnSite': onsite,
+               'football': fb, 'otherSports': ot, 'items': items},
               open(pool, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print(f'sports pool: {len(items)} checked stories ({two} already reported by two or more outlets, {paired} with a likely second outlet to compare, {onsite} with the same names as a recent site article, put last) in {time.time() - t0:.0f} s -> {pool}')
+    print(f'sports pool: {len(items)} checked stories ({fb} football, {ot} other sports, {two} already reported by two or more outlets, {paired} with a likely second outlet to compare, {onsite} with the same names as a recent site article, put last) in {time.time() - t0:.0f} s -> {pool}')
     return 0
 
+def self_test():
+    cases = {'football': ['Flick schwärmt von Haaland: "Unglaublicher Spieler"', 'Allegri, vincere non basta: Max non si dimette',
+                          'Man Utd fan group rules out protest before Leipzig game', 'El posible once del Manchester City',
+                          'Leihabbruch: Freiburg holt Ben Farhat vom KSC "zurück"', 'Declan Rice signs new Arsenal contract until 2031'],
+             'other': ['El fin de una era en los Lakers', 'Schulterverletzung: Falcons müssen auf Penix Jr. verzichten',
+                       'Next Gen Atp Finals, tutto quello che c\'è da sapere', 'Fury and Joshua agree terms for April fight',
+                       'The Montreal Canadiens\' offense has dried up', 'Verstappen wins Abu Dhabi Grand Prix']}
+    bad = [(want, t, sport_of({'title': t})) for want, ts in cases.items() for t in ts if sport_of({'title': t}) != want]
+    assert sport_of({'title': 'Allegri : « mon avenir ? »', 'sourceName': 'The Guardian – Football'}) == 'football'
+    if bad:
+        print('FAIL', bad); return 1
+    print('sports_catchup self-test OK'); return 0
+
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['test']:
+        sys.exit(self_test())
     sys.exit(main(sys.argv[1:]))
