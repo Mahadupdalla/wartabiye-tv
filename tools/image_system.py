@@ -1267,7 +1267,7 @@ def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=True):
         if old:
             st[nid] = now   # a younger draft is tried again at the next pass (10 minutes), then gets its card
         try:
-            pick = _pick_certain(n)
+            pick = _pick_real(n)
             if pick:
                 c, name = pick
                 out = attach(nid, c, f'{name}, sawir hore', {'en': f'{name}, file photo'}, 'illustrative', by='image-rescue')
@@ -1288,6 +1288,28 @@ def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=True):
                 print(f'rescued {nid}: {out.get("image")} (Wartabiye TV card)')
             except Exception as e:  # noqa: BLE001
                 print(f'{nid}: card not made: {e}')
+    # a story published with its Wartabiye TV card keeps looking for a real photo for CARD_SWAP_DAYS; the card is
+    # replaced as soon as a certain photo of its person or subject is found
+    for n in pool:
+        if tried >= limit or time.time() - t0 > budget:
+            break
+        if n.get('imageKind') != 'story-card' or n.get('published') is False or _age_minutes(n) > CARD_SWAP_DAYS * 1440:
+            continue
+        nid, key = n['id'], 'swap:' + n['id']
+        if now - float(st.get(key) or 0) < retry_hours * 3600:
+            continue
+        tried += 1
+        st[key] = now
+        try:
+            pick = _pick_real(n)
+            if pick:
+                c, name = pick
+                out = attach(nid, c, f'{name}, sawir hore', {'en': f'{name}, file photo'}, 'illustrative', by='image-rescue')
+                if not image_problem(out):
+                    done.append(nid)
+                    print(f'rescued {nid}: {out.get("image")} (card replaced by a real photo)')
+        except Exception as e:  # noqa: BLE001
+            print(f'{nid}: {e}')
     if state:
         cut = now - 2 * AUTO_PUBLISH_HOURS * 3600
         json.dump({k: v for k, v in st.items() if float(v or 0) > cut}, open(state, 'w', encoding='utf-8'))
@@ -1296,7 +1318,8 @@ def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=True):
 
 
 # ------------------------------------------------------------------------------------------------ Wartabiye TV story card
-CARD_AFTER_MIN = 30   # minutes a fresh draft gets to find a verified photo before its card is used
+CARD_AFTER_MIN = 30
+CARD_SWAP_DAYS = 7   # minutes a fresh draft gets to find a verified photo before its card is used
 CARD_FONT = os.path.join(root, 'mobile', 'assets', 'fonts', 'ArchivoCond-800.ttf')
 
 
@@ -1516,6 +1539,68 @@ def _sure(S, c, category):
     return None
 
 
+# ------------------------------------------------------------------------------------------------ subject photo
+# Owner's rule of 8 Dec 2026 ("sawir sax ah lama waayi karo"): when no photo of the story's PERSON is found, the story still
+# gets a real photo of its SUBJECT: the club / national team (stadium, team), then the city or country (a view of the
+# place). Never a photo that names a person the story is not about (score() refuses those), never a map, logo or AI.
+SCENE_WORDS = ('skyline', 'view', 'city', 'street', 'downtown', 'panorama', 'aerial', 'market', 'port', 'harbour', 'harbor',
+               'building', 'headquarters', 'centre', 'center', 'bridge', 'square', 'avenue', 'road', 'town', 'village',
+               'landscape', 'cityscape', 'skyscraper', 'district', 'night', 'parliament', 'palace', 'airport', 'river', 'mosque')
+CLUB_WORDS = ('stadium', 'arena', 'stadion', 'estadio', 'stadio', 'team', 'squad', 'fans', 'supporters', 'club', 'ground', 'park')
+SOFT_WHY = ('weak relevance', 'score ', 'does not show ')
+
+
+def _subject_targets(n, S):
+    """(name, kind, queries) to try, most specific first: clubs/teams of a sports story, then places."""
+    en = n.get('en') if isinstance(n.get('en'), dict) else {}
+    head = ' '.join(str(x or '') for x in (en.get('title'), n.get('title')))
+    out, seen = [], set()
+    sport = n.get('section') == 'sports' or n.get('category') == 'Ciyaaraha'
+    if sport:
+        for nm in _names(en.get('title', '')):
+            f = fold(nm)
+            if f in seen or f in S['people'] or any(_has(p, f) or _has(f, p) for p in S['people']) or f in PLACES or len(f) < 3:
+                continue
+            seen.add(f)
+            out.append((f, 'club', [nm + ' stadium', nm + ' team', nm]))
+    places = [p for p in S['places'] if p not in ('united', 'arab', 'ababa')] + \
+             [fold(nm) for nm in _names(en.get('title', '')) + _names(en.get('summary', '')) if fold(nm) in PLACES or fold(nm) in MULTI_PLACES]
+    for p in places:
+        if p in seen:
+            continue
+        seen.add(p)
+        nm = ' '.join(w.capitalize() for w in p.split())
+        out.append((p, 'place', [nm + ' city view', nm + ' skyline', nm + ' street', nm]))
+    return out[:4]
+
+
+def _pick_subject(n, budget_s=90):
+    """A real photo of the story's subject (club, then place) when no photo of its person is certain. Returns (cand, label)."""
+    S = subjects(n)
+    t0 = time.time()
+    for name, kind, qs in _subject_targets(n, S):
+        if time.time() - t0 > budget_s:
+            break
+        words = CLUB_WORDS if kind == 'club' else SCENE_WORDS
+        cands = gather(S, qs, ['commons', 'openverse'])
+        _, ranked = rank(n, cands)
+        for c in ranked:
+            hard = [w for w in c.get('rejected') or [] if not w.startswith(SOFT_WHY)]
+            if hard:
+                continue
+            title = fold(' '.join(str(c.get(k) or '') for k in ('title', 'alt')))
+            if not _has(title, name) or not any(w in title.split() for w in words):
+                continue
+            return c, ' '.join(w.capitalize() for w in name.split())
+    return None
+
+
+def _pick_real(n):
+    """The story's person if certain, otherwise its subject (club / place). None when neither exists."""
+    pick = _pick_certain(n)
+    return pick or _pick_subject(n)
+
+
 def upgrade(days=2, limit=8, budget=420, dry=True):
     """Recent automatic stories that only have the category graphic: list certain-looking candidates with previews."""
     t0, done, tried = time.time(), [], 0
@@ -1662,6 +1747,50 @@ def main(a):
             for nid in pos[1:]:
                 out = card_publish(nid, publish=not o.get('--draft'))
                 print(f'{nid}: {out["image"]}' + (' (published)' if out.get('published') else ''))
+        elif cmd == 'photos-backlog':
+            # drafts already waiting (any age): a real photo of the person or subject first; the card only with --cards
+            t0, lim, budget = time.time(), int(o.get('--limit', 100)), int(o.get('--budget', 1500))
+            st = _json(o.get('--state'), {}) if o.get('--state') else {}
+            ids = [n['id'] for n in sorted(articles(include_trash=False), key=lambda a: str(a.get('publishedAt') or ''), reverse=True)
+                   if _card_backlog_ok(n) and n['id'] not in st]
+            print(f'{len(ids)} drafts wait only for a photo')
+            got = card = none = 0
+            for nid in ids[:lim]:
+                if time.time() - t0 > budget:
+                    break
+                _, n = load(nid)
+                st[nid] = time.time()
+                try:
+                    pick = _pick_real(n)
+                except Exception as e:  # noqa: BLE001
+                    pick = None
+                    print(f'{nid}: search failed: {e}')
+                if o.get('--dry'):
+                    print(('FOUND ' + pick[1] + ' | ' + str(pick[0].get('title'))[:80] + ' | ' + str(pick[0].get('pageUrl'))) if pick else 'NONE ', '|', n.get('title', '')[:90])
+                    continue
+                try:
+                    if pick:
+                        c, name = pick
+                        out = attach(nid, c, f'{name}, sawir hore', {'en': f'{name}, file photo'}, 'illustrative', by='image-backlog')
+                        p2, out = load(nid)
+                        out['published'] = True
+                        for k in ('heldBy', 'heldAt', 'imagePending', 'imageNote'):
+                            out.pop(k, None)
+                        save(p2, out)
+                        got += 1
+                        print(f'rescued {nid}: {out["image"]} (real photo)')
+                        continue
+                except Exception as e:  # noqa: BLE001
+                    print(f'{nid}: {e}')
+                if o.get('--cards'):
+                    card_publish(nid)
+                    card += 1
+                    print(f'rescued {nid}: Wartabiye TV card')
+                else:
+                    none += 1
+            if o.get('--state'):
+                json.dump(st, open(o['--state'], 'w'))
+            print(f'photos-backlog: {got} real photos, {card} cards, {none} still waiting')
         elif cmd == 'cards-backlog':
             ids = [n['id'] for n in articles(include_trash=False) if _card_backlog_ok(n)]
             print(f'{len(ids)} drafts wait only for a photo')

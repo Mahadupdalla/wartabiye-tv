@@ -1,0 +1,18 @@
+# TEMPORARY (removed before merge): live dry run of the real-photo search on 40 waiting drafts. Nothing is saved.
+name: Sawirro - tijaabo (dry run)
+on:
+  push:
+    branches: ['claude/project-thread-6eaa7d']
+    paths: ['tools/image_system.py', '.github/workflows/photo-dryrun.yml']
+permissions:
+  contents: read
+jobs:
+  dry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install -q pillow
+      - env:
+          WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
+        run: python3 tools/image_system.py photos-backlog --dry --limit 40 --budget 1500
