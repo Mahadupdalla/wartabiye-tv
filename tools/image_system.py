@@ -1551,6 +1551,7 @@ SCENE_WORDS = ('skyline', 'view', 'city', 'street', 'downtown', 'panorama', 'aer
 # 'club', 'park', 'ground' are not enough (8 Dec 2026: "Brazil" + a word like these gave a classroom photo to a Botafogo story)
 CLUB_WORDS = ('stadium', 'arena', 'stadion', 'estadio', 'stadio', 'team', 'squad', 'fans', 'supporters')
 SOFT_WHY = ('weak relevance', 'score ', 'does not show ')
+COUNTRY_WORDS = set('israel palestine arab saudi emirates united somaliland jubaland puntland hirshabelle galmudug'.split())
 CITIES = set('sydney melbourne manchester liverpool barcelona milan turin naples munich dortmund hamburg marseille lyon seville '
              'valencia bilbao porto istanbul dubai jeddah mombasa kisumu eldoret garowe bosaso baidoa beledweyne kismayo galkayo '
              'hargeisa berbera dhusamareb jowhar mogadishu kampala arusha zanzibar goma kinshasa lagos johannesburg cape town '
@@ -1558,7 +1559,8 @@ CITIES = set('sydney melbourne manchester liverpool barcelona milan turin naples
              'shanghai hong kong mumbai karachi lahore dhaka singapore gaza jerusalem tel aviv kharkiv odesa lviv'.split()) | \
          {'cape town', 'hong kong', 'tel aviv', 'new york', 'los angeles', 'san francisco', 'abu dhabi', 'dar es salaam', 'addis ababa'}
 NOT_PHOTO = ('map', 'svg', 'vector', 'art', 'painting', 'drawing', 'illustration', 'logo', 'flag', 'poster', 'coat', 'emblem',
-             'diagram', 'chart', 'stamp', 'banknote', 'sketch', 'cartoon', 'render', 'rendering', 'model', 'icon', 'seal')
+             'diagram', 'chart', 'stamp', 'banknote', 'sketch', 'cartoon', 'render', 'rendering', 'model', 'icon', 'seal',
+             'funeral', 'memorial', 'state', 'protest', 'crash', 'fire', 'concert', 'festival', 'wedding', 'interior', 'rotunda')
 # a story about a whole country is shown with its capital (a skyline of another city of that country would mislead)
 CAPITALS = {'united states': 'United States Capitol', 'united kingdom': 'London', 'germany': 'Berlin', 'france': 'Paris', 'china': 'Beijing',
             'russia': 'Moscow', 'ukraine': 'Kyiv', 'turkey': 'Ankara', 'qatar': 'Doha', 'egypt': 'Cairo', 'kenya': 'Nairobi',
@@ -1580,7 +1582,9 @@ def _subject_targets(n, S):
     en = n.get('en') if isinstance(n.get('en'), dict) else {}
     head = ' '.join(str(x or '') for x in (en.get('title'), n.get('title')))
     out, seen = [], set()
-    sport = n.get('section') == 'sports' or n.get('category') == 'Ciyaaraha'
+    # the club / team tier is OFF (8 Dec 2026 16:05 review: "Rangers" gave a baseball stadium, "April" a cyclists' photo,
+    # "Fiorentina" a photo of another player, "FIFA" a logo): sports stories get their person or nothing
+    sport = False
     if sport:
         for nm in _names(en.get('title', '')):
             f = fold(nm)
@@ -1591,10 +1595,13 @@ def _subject_targets(n, S):
             out.append((f, 'club', [nm + ' stadium', nm + ' team', nm]))
     # only places the HEADLINE names, in headline order (8 Dec 2026 test: a Sydney story got Beijing from its body text)
     hf = fold(head)
-    known = set(PLACES) | set(MULTI_PLACES) | set(CAPITALS) | {fold(c) for c in CAPITALS.values()} | CITIES
+    # a country is shown only through its capital (CAPITALS); a country name alone (e.g. "Israel") is never searched
+    known = set(MULTI_PLACES) | set(CAPITALS) | {fold(c) for c in CAPITALS.values()} | CITIES | {p for p in PLACES if p not in COUNTRY_WORDS}
     found = [p for p in known if p not in ('united', 'arab', 'ababa', 'emirates', 'saudi') and _has(hf, p)]
     wide = set(CAPITALS) | {'puntland', 'jubaland', 'somaliland', 'hirshabelle', 'galmudug', 'africa', 'europe', 'asia'}
     places = sorted(found, key=lambda p: (p in wide, hf.find(p)))   # a city named in the headline before a country
+    if n.get('section') == 'sports' or n.get('category') == 'Ciyaaraha':
+        return []   # a city photo says nothing about a match or a player
     for p in places:
         p = fold(CAPITALS[p]) if p in CAPITALS else p
         if p in seen:
