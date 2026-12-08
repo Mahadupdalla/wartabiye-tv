@@ -34,7 +34,9 @@ jobs:
             python3 tools/image_system.py photos-backlog --limit 10 --budget 600 --state /tmp/backlog-state.json | tee /tmp/b.txt
             rm -f img/news/.*.part
             new=$(grep -c '^rescued ' /tmp/b.txt || true); new=${new:-0}
-            [ "$new" -gt 0 ] || { git checkout -q -- data/ img/ 2>/dev/null; break; }
+            # a group without any photo is not the end: the next group holds other drafts (the state file skips tried ones)
+            grep -q 'drafts wait only for a photo' /tmp/b.txt && grep -q '^0 drafts wait' /tmp/b.txt && break
+            [ "$new" -gt 0 ] || { git checkout -q -- data/ img/ 2>/dev/null; continue; }
             if python3 tools/build_news.py >/dev/null && python3 tools/check_site.py >/dev/null; then
               git add data/news/ img/news/
             else
