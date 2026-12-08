@@ -183,7 +183,7 @@
   // plainly that they are not photos of the event. Older articles without imageInfo use their credit fields.
   function photoCaption(it){
     var fc=el('figcaption'),k=it.imageKind,I=it.imageInfo&&typeof it.imageInfo==='object'?it.imageInfo:null;
-    if(k==='category'){fc.append(el('b',null,tr('catGraphic')+': '+(catName(it.category)||tr('news'))),' '+tr('catGraphicNote')+' · Wartabiye TV');return fc}
+    if(k==='category'||k==='story-card'){fc.append(el('b',null,tr('catGraphic')+': '+(catName(it.category)||tr('news'))),' '+tr('catGraphicNote')+' · Wartabiye TV');return fc}
     if(k==='ai-illustration')fc.append(el('b',null,tr('aiIllus')),' '+tr('aiIllusNote')+' ');
     else if(k==='illustrative')fc.append(el('b',null,tr('illus')),tr('illusNote'));
     var src=I&&I.source,who=I&&(I.photographer||I.owner),lic=I?I.license:it.imageLicense,page=safeUrl(I&&I.pageUrl||it.imageSourceUrl);
@@ -205,7 +205,7 @@
       var FOC={top:'50% 15%',bottom:'50% 85%',left:'20% 50%',right:'80% 50%'};if(FOC[it.imageFocus])im.style.objectPosition=FOC[it.imageFocus];
       im.addEventListener('error',function(){im.remove();s.classList.add('none');var ill=s.querySelector('.illus');if(ill)ill.remove();s.querySelector('.phc').hidden=false;s.append(el('span','illus phtag',tr('phTag')));if(!broken[it._id]){broken[it._id]=1}});
       im.src=iu;s.append(im);has=true;if(it.imageKind==='illustrative')s.append(el('span','illus',tr('illus')));
-      else if(it.imageKind==='category'){s.classList.add('catg');s.append(el('span','illus',tr('catGraphic')+' · '+cn))}else if(it.imageKind==='ai-illustration')s.append(el('span','illus',tr('aiIllus')));
+      else if(it.imageKind==='category'||it.imageKind==='story-card'){s.classList.add('catg');s.append(el('span','illus',tr('catGraphic')+' · '+cn))}else if(it.imageKind==='ai-illustration')s.append(el('span','illus',tr('aiIllus')));
     }else if(it.result&&it.result.home&&it.result.away&&it.result.score){
       // automatic match-result report: the result card (both crests and the final score) is its picture
       var R=it.result;s.classList.add('rescard');s.setAttribute('role','img');s.setAttribute('aria-label',F(it,'imageAlt')||F(it,'title'));

@@ -1,0 +1,50 @@
+# Photos for the drafts already waiting in "Sugaya sawir" (owner's decision of 8 Dec 2026: all of them, about 925).
+# Every 2 hours, for up to 100 minutes: each draft gets a real photo of its person, then of its club / city / capital
+# (tools/image_system.py photos-backlog); only when none exists, its own Wartabiye TV card. Published in groups of ~10,
+# with the same site checks as every other publish. Stops by itself once no draft waits only for a photo.
+name: Sawirro - warka sugaya (backlog)
+on:
+  schedule:
+    - cron: '20 */2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: photos-backlog
+  cancel-in-progress: false
+jobs:
+  backlog:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install -q pillow
+      - name: Photos for waiting drafts, published in small groups
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
+        run: |
+          BOT=(-c user.name=wartabiye-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com)
+          end=$(( $(date +%s) + 95*60 )); total=0
+          while [ "$(date +%s)" -lt "$end" ]; do
+            git pull -q --rebase origin main || { git rebase --abort; git reset -q --hard origin/main; }
+            python3 tools/image_system.py photos-backlog --cards --limit 10 --budget 600 --state /tmp/backlog-state.json | tee /tmp/b.txt
+            rm -f img/news/.*.part
+            new=$(grep -c '^rescued ' /tmp/b.txt || true); new=${new:-0}
+            [ "$new" -gt 0 ] || { git checkout -q -- data/ img/ 2>/dev/null; break; }
+            if python3 tools/build_news.py >/dev/null && python3 tools/check_site.py >/dev/null; then
+              git add data/news/ img/news/
+            else
+              echo "::warning::these photos did not pass the site check: not published"; python3 tools/check_site.py | grep -v '^WARNING' | tail -5
+              git checkout -q -- data/ img/; git clean -qf img/news; break
+            fi
+            git "${BOT[@]}" commit -q -m "Sawirro: $new war oo sugayay sawir ayaa la helay sawir, waana la daabacay" || break
+            git reset -q --hard HEAD; git clean -qf data/lite data/story 2>/dev/null || true
+            ok=0; for d in 2 4 8 16; do git pull -q --rebase origin main && git push -q origin HEAD:main && { ok=1; break; }; git rebase --abort >/dev/null 2>&1 || true; sleep $d; done
+            [ "$ok" = 1 ] || { echo "::warning::push failed"; break; }
+            total=$((total + new))
+            gh workflow run publish.yml --repo "${{ github.repository }}" --ref main || true
+          done
+          echo "### $total waiting drafts published with a photo" >> "$GITHUB_STEP_SUMMARY"

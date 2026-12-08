@@ -67,8 +67,10 @@ EAT = timezone(timedelta(hours=3))
 # the rules in check_site.py apply in full to automatic articles published from this date on; older articles are
 # reported in /admin/ -> Image sources (data/image-report.json) and keep working as they are
 RULE_FROM = '2026-11-21'
-STATUSES = ('VERIFIED', 'ATTRIBUTION_REQUIRED', 'LICENSE_UNCLEAR', 'EDITOR_UPLOAD', 'AI_ILLUSTRATION', 'CATEGORY_GRAPHIC')
-PUBLISHABLE_AUTO = ('VERIFIED', 'ATTRIBUTION_REQUIRED', 'AI_ILLUSTRATION')   # CATEGORY_GRAPHIC: never published (21 Nov 2026)
+STATUSES = ('VERIFIED', 'ATTRIBUTION_REQUIRED', 'LICENSE_UNCLEAR', 'EDITOR_UPLOAD', 'AI_ILLUSTRATION', 'CATEGORY_GRAPHIC', 'STORY_CARD')
+# STORY_CARD: a WARTABIYE TV card made for ONE story (its own headline on the brand background), used when no verified
+# photo is found (owner's rule of 8 Dec 2026: "war dambe bila sawir yaanan maqlin", no story may wait for a photo)
+PUBLISHABLE_AUTO = ('VERIFIED', 'ATTRIBUTION_REQUIRED', 'AI_ILLUSTRATION', 'STORY_CARD')   # CATEGORY_GRAPHIC: never published (21 Nov 2026)
 IMAGE_EXT = ('.jpg', '.jpeg', '.png', '.webp', '.gif')
 _MAGIC = (b'\xff\xd8\xff', b'\x89PNG\r\n\x1a\n', b'GIF87a', b'GIF89a')
 
@@ -197,6 +199,8 @@ def record(n):
         r.setdefault('sourceType', 'category')
     if kind == 'ai-illustration':
         r.setdefault('sourceType', 'ai')
+    if kind == 'story-card':
+        r.setdefault('sourceType', 'card')
     page = r.get('pageUrl') or _clean(n.get('imageSourceUrl'))
     credit = _clean(n.get('imageCredit'))
     if 'source' not in r or 'photographer' not in r:
@@ -215,7 +219,7 @@ def record(n):
         r.setdefault('source', src)
         r.setdefault('photographer', photographer if photographer and photographer.lower() not in ('unknown', 'unknown author', 'wikimedia commons') else None)
         r.setdefault('sourceType', typ)
-    if r.get('sourceType') == 'category':
+    if r.get('sourceType') in ('category', 'card'):
         r.update({'source': 'Wartabiye TV', 'photographer': None, 'license': 'Wartabiye TV'})
     r.setdefault('pageUrl', page)
     r.setdefault('license', _clean(n.get('imageLicense')))
@@ -231,7 +235,7 @@ def record(n):
             r['restrictions'] = lic['restriction']
     r['status'] = status_of(r, lic, n)
     r['attribution'] = attribution_text(r)
-    r.setdefault('approval', 'approved' if r['status'] in ('VERIFIED', 'ATTRIBUTION_REQUIRED', 'CATEGORY_GRAPHIC') else 'pending')
+    r.setdefault('approval', 'approved' if r['status'] in ('VERIFIED', 'ATTRIBUTION_REQUIRED', 'CATEGORY_GRAPHIC', 'STORY_CARD') else 'pending')
     return {k: v for k, v in r.items() if v not in (None, '', [])}
 
 
@@ -240,6 +244,8 @@ def status_of(r, lic=None, n=None):
     t = r.get('sourceType')
     if t == 'category':
         return 'CATEGORY_GRAPHIC'
+    if t == 'card':
+        return 'STORY_CARD'
     if t == 'ai':
         return 'AI_ILLUSTRATION'
     lic = lic if lic is not None else licence_info(r.get('license'), r.get('licenseUrl'))
@@ -1235,7 +1241,7 @@ def enforce(search=True, limit=40, budget=900, retry_hours=6):
     return {'fixed': fixed, 'held': held}
 
 
-def rescue(limit=10, budget=300, state=None, retry_hours=2):
+def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=True):
     """Photos for the news task's fresh drafts (23 Nov 2026: the 00:08 run kept 7 of its 14 stories, 5 of them sports, in
     "Sugaya sawir" because Commons and Openverse answered HTTP 429 to the run's machine). Run by the 5-minute monitor on
     GitHub's runners: for every draft the news task wrote in the last AUTO_PUBLISH_HOURS that waits only for its photo
@@ -1257,26 +1263,155 @@ def rescue(limit=10, budget=300, state=None, retry_hours=2):
         if now - float(st.get(nid) or 0) < retry_hours * 3600:
             continue
         tried += 1
-        st[nid] = now
+        old = _age_minutes(n) >= CARD_AFTER_MIN
+        if old:
+            st[nid] = now   # a younger draft is tried again at the next pass (10 minutes), then gets its card
         try:
-            pick = _pick_certain(n)
+            pick = _pick_real(n)
             if pick:
                 c, name = pick
                 out = attach(nid, c, f'{name}, sawir hore', {'en': f'{name}, file photo'}, 'illustrative', by='image-rescue')
                 if out.get('published') is True and not image_problem(out):
                     done.append(nid)
                     print(f'rescued {nid}: {out.get("image")}')
-        except Exception as e:  # noqa: BLE001  a failed download or a refused photo: the draft stays, retried later
+                    continue
+        except Exception as e:  # noqa: BLE001  a failed download or a refused photo: the card below is used instead
             print(f'{nid}: {e}')
             try:
                 os.remove(os.path.join(root, 'img', 'news', f'.{nid}.part'))
             except OSError:
                 pass
+        if old and cards:
+            try:
+                out = card_publish(nid)
+                done.append(nid)
+                print(f'rescued {nid}: {out.get("image")} (Wartabiye TV card)')
+            except Exception as e:  # noqa: BLE001
+                print(f'{nid}: card not made: {e}')
+    # a story published with its Wartabiye TV card keeps looking for a real photo for CARD_SWAP_DAYS; the card is
+    # replaced as soon as a certain photo of its person or subject is found
+    for n in pool:
+        if tried >= limit or time.time() - t0 > budget:
+            break
+        if n.get('imageKind') != 'story-card' or n.get('published') is False or _age_minutes(n) > CARD_SWAP_DAYS * 1440:
+            continue
+        nid, key = n['id'], 'swap:' + n['id']
+        if now - float(st.get(key) or 0) < retry_hours * 3600:
+            continue
+        tried += 1
+        st[key] = now
+        try:
+            pick = _pick_real(n)
+            if pick:
+                c, name = pick
+                out = attach(nid, c, f'{name}, sawir hore', {'en': f'{name}, file photo'}, 'illustrative', by='image-rescue')
+                if not image_problem(out):
+                    done.append(nid)
+                    print(f'rescued {nid}: {out.get("image")} (card replaced by a real photo)')
+        except Exception as e:  # noqa: BLE001
+            print(f'{nid}: {e}')
     if state:
         cut = now - 2 * AUTO_PUBLISH_HOURS * 3600
         json.dump({k: v for k, v in st.items() if float(v or 0) > cut}, open(state, 'w', encoding='utf-8'))
     print(f'rescue: {tried} drafts tried, {len(done)} got a photo and were published')
     return done
+
+
+# ------------------------------------------------------------------------------------------------ Wartabiye TV story card
+CARD_AFTER_MIN = 30
+CARD_SWAP_DAYS = 7   # minutes a fresh draft gets to find a verified photo before its card is used
+CARD_FONT = os.path.join(root, 'mobile', 'assets', 'fonts', 'ArchivoCond-800.ttf')
+
+
+def _age_minutes(n, now=None):
+    try:
+        t = datetime.fromisoformat(str(n.get('publishedAt')).replace('Z', '+00:00'))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=EAT)
+    except ValueError:
+        return 10 ** 6
+    return ((now or datetime.now(EAT)) - t).total_seconds() / 60
+
+
+def _card_backlog_ok(n):
+    """A draft that waits ONLY for its photo: not held by another check (quarantine, attribution, review), not the
+    owner's own story, not a match-result report."""
+    if not (n.get('imagePending') and n.get('published') is False):
+        return False
+    if n.get('by') in ('admin', 'auto-results') or n.get('attributionNote') or n.get('reviewReason') not in (None, '', 'Sugaya sawir'):
+        return False
+    return n.get('heldBy') in (None, '', 'image-rule')
+
+
+def story_card(n, out_path):
+    """Draw the story's own card: the category background (brand + icon) with the Somali headline on the left."""
+    from PIL import Image, ImageDraw, ImageFont
+    bg = os.path.join(root, category_graphic(n))
+    im = Image.open(bg).convert('RGB').resize((1200, 675))
+    d = ImageDraw.Draw(im)
+    title = re.sub(r'\s+', ' ', str(n.get('title') or '')).strip()
+    box_w, top, bottom = 600, 225, 560
+    for size in (62, 56, 50, 44, 40, 36):
+        f = ImageFont.truetype(CARD_FONT, size)
+        lines, cur = [], ''
+        for w in title.split(' '):
+            t = (cur + ' ' + w).strip()
+            if d.textlength(t, font=f) <= box_w:
+                cur = t
+            else:
+                if cur:
+                    lines.append(cur)
+                cur = w
+        if cur:
+            lines.append(cur)
+        lh = int(size * 1.12)
+        if len(lines) * lh <= bottom - top:
+            break
+    maxl = (bottom - top) // lh
+    if len(lines) > maxl:
+        lines = lines[:maxl]
+        while lines[-1] and d.textlength(lines[-1] + '…', font=f) > box_w:
+            lines[-1] = lines[-1].rsplit(' ', 1)[0] if ' ' in lines[-1] else lines[-1][:-1]
+        lines[-1] += '…'
+    y = top + ((bottom - top) - len(lines) * lh) // 2
+    for ln in lines:
+        d.text((72, y), ln, font=f, fill=(255, 255, 255))
+        y += lh
+    small = ImageFont.truetype(CARD_FONT, 26)
+    d.text((72, 610), 'wartabiyetv.com', font=small, fill=(170, 196, 230))
+    im.save(out_path, 'JPEG', quality=86, optimize=True, progressive=True)
+
+
+def card_publish(nid, publish=True):
+    """No verified photo: give the story its own WARTABIYE TV card and publish it (never a photo of a wrong person)."""
+    p, n = load(nid)
+    tmp = os.path.join(root, 'img', 'news', f'.{nid}.card.part')
+    story_card(n, tmp)
+    sh = sha256(tmp)
+    rel = f'img/news/{nid}-card-{sh[:8]}.jpg'
+    _remove_old(n, rel)
+    os.replace(tmp, os.path.join(root, rel))
+    f = os.path.join(root, rel)
+    rights = {'source': 'Wartabiye TV', 'sourceType': 'card', 'provider': 'wartabiye-card', 'license': 'Wartabiye TV',
+              'retrievedAt': now_iso(), 'selectedBy': 'story-card', 'sha256': sh, 'dhash': dhash(f), 'width': 1200, 'height': 675,
+              'status': 'STORY_CARD', 'approval': 'approved', 'history': _history(n, 'replaced')}
+    title = str(n.get('title') or '')
+    fields = {'image': rel, 'imageAlt': f'Kaarka Wartabiye TV: {title}'[:300], 'imageCredit': 'Wartabiye TV',
+              'imageLicense': 'Wartabiye TV', 'imageSourceUrl': None, 'imageKind': 'story-card'}
+    out = _put(n, fields, {k: v for k, v in rights.items() if v not in (None, '', [])})
+    words = {'en': 'Wartabiye TV news card', 'ar': 'بطاقة أخبار Wartabiye TV', 'fr': 'Carte d\'actualité Wartabiye TV',
+             'nl': 'Wartabiye TV-nieuwskaart', 'it': 'Scheda notizie Wartabiye TV', 'de': 'Wartabiye TV-Nachrichtenkarte',
+             'tr': 'Wartabiye TV haber kartı', 'es': 'Tarjeta de noticias de Wartabiye TV'}
+    for lang, w in words.items():
+        t = out.get(lang)
+        if isinstance(t, dict) and t.get('title'):
+            t['imageAlt'] = f'{w}: {t["title"]}'[:300]
+    if publish:
+        out['published'] = True
+        for k in ('heldBy', 'heldAt', 'imagePending', 'imageNote'):
+            out.pop(k, None)
+    save(p, out)
+    return out
 
 
 def resolve(ref, args):
@@ -1402,6 +1537,95 @@ def _sure(S, c, category):
     if len(hit) >= 2 or any(len(x.split()) >= 2 and x not in ('united states', 'united kingdom', 'european union') for x in hit):
         return hit[0]
     return None
+
+
+# ------------------------------------------------------------------------------------------------ subject photo
+# Owner's rule of 8 Dec 2026 ("sawir sax ah lama waayi karo"): when no photo of the story's PERSON is found, the story still
+# gets a real photo of its SUBJECT: the club / national team (stadium, team), then the city or country (a view of the
+# place). Never a photo that names a person the story is not about (score() refuses those), never a map, logo or AI.
+SCENE_WORDS = ('skyline', 'view', 'city', 'street', 'downtown', 'panorama', 'aerial', 'market', 'port', 'harbour', 'harbor',
+               'building', 'headquarters', 'centre', 'center', 'bridge', 'square', 'avenue', 'road', 'town', 'village',
+               'landscape', 'cityscape', 'skyscraper', 'district', 'night', 'parliament', 'palace', 'airport', 'river', 'mosque', 'capitol')
+CLUB_WORDS = ('stadium', 'arena', 'stadion', 'estadio', 'stadio', 'team', 'squad', 'fans', 'supporters', 'club', 'ground', 'park')
+SOFT_WHY = ('weak relevance', 'score ', 'does not show ')
+CITIES = set('sydney melbourne manchester liverpool barcelona milan turin naples munich dortmund hamburg marseille lyon seville '
+             'valencia bilbao porto istanbul dubai jeddah mombasa kisumu eldoret garowe bosaso baidoa beledweyne kismayo galkayo '
+             'hargeisa berbera dhusamareb jowhar mogadishu kampala arusha zanzibar goma kinshasa lagos johannesburg cape town '
+             'durban casablanca chicago boston miami dallas houston atlanta denver seattle phoenix toronto vancouver montreal '
+             'shanghai hong kong mumbai karachi lahore dhaka singapore gaza jerusalem tel aviv kharkiv odesa lviv'.split()) | \
+         {'cape town', 'hong kong', 'tel aviv', 'new york', 'los angeles', 'san francisco', 'abu dhabi', 'dar es salaam', 'addis ababa'}
+NOT_PHOTO = ('map', 'svg', 'vector', 'art', 'painting', 'drawing', 'illustration', 'logo', 'flag', 'poster', 'coat', 'emblem',
+             'diagram', 'chart', 'stamp', 'banknote', 'sketch', 'cartoon', 'render', 'rendering', 'model', 'icon', 'seal')
+# a story about a whole country is shown with its capital (a skyline of another city of that country would mislead)
+CAPITALS = {'united states': 'United States Capitol', 'united kingdom': 'London', 'germany': 'Berlin', 'france': 'Paris', 'china': 'Beijing',
+            'russia': 'Moscow', 'ukraine': 'Kyiv', 'turkey': 'Ankara', 'qatar': 'Doha', 'egypt': 'Cairo', 'kenya': 'Nairobi',
+            'ethiopia': 'Addis Ababa', 'uganda': 'Kampala', 'tanzania': 'Dodoma', 'rwanda': 'Kigali', 'somalia': 'Mogadishu',
+            'sudan': 'Khartoum', 'south sudan': 'Juba', 'djibouti': 'Djibouti', 'eritrea': 'Asmara', 'burundi': 'Bujumbura',
+            'saudi arabia': 'Riyadh', 'united arab emirates': 'Abu Dhabi', 'italy': 'Rome', 'spain': 'Madrid', 'india': 'New Delhi',
+            'japan': 'Tokyo', 'mexico': 'Mexico City', 'australia': 'Canberra', 'belgium': 'Brussels', 'netherlands': 'Amsterdam',
+            'iran': 'Tehran', 'iraq': 'Baghdad', 'syria': 'Damascus', 'jordan': 'Amman', 'yemen': 'Sanaa', 'pakistan': 'Islamabad',
+            'afghanistan': 'Kabul', 'nigeria': 'Abuja', 'south africa': 'Pretoria', 'malaysia': 'Kuala Lumpur', 'brazil': 'Brasilia',
+            'canada': 'Ottawa', 'sweden': 'Stockholm', 'norway': 'Oslo', 'switzerland': 'Bern', 'austria': 'Vienna', 'poland': 'Warsaw',
+            'greece': 'Athens', 'portugal': 'Lisbon', 'lebanon': 'Beirut', 'libya': 'Tripoli', 'tunisia': 'Tunis', 'morocco': 'Rabat',
+            'algeria': 'Algiers', 'ghana': 'Accra', 'senegal': 'Dakar', 'zambia': 'Lusaka', 'zimbabwe': 'Harare', 'mozambique': 'Maputo',
+            'south korea': 'Seoul', 'north korea': 'Pyongyang', 'indonesia': 'Jakarta', 'philippines': 'Manila', 'thailand': 'Bangkok',
+            'argentina': 'Buenos Aires', 'colombia': 'Bogota', 'venezuela': 'Caracas', 'chile': 'Santiago', 'peru': 'Lima'}
+
+
+def _subject_targets(n, S):
+    """(name, kind, queries) to try, most specific first: clubs/teams of a sports story, then places."""
+    en = n.get('en') if isinstance(n.get('en'), dict) else {}
+    head = ' '.join(str(x or '') for x in (en.get('title'), n.get('title')))
+    out, seen = [], set()
+    sport = n.get('section') == 'sports' or n.get('category') == 'Ciyaaraha'
+    if sport:
+        for nm in _names(en.get('title', '')):
+            f = fold(nm)
+            if f in seen or f in S['people'] or any(_has(p, f) or _has(f, p) for p in S['people']) or f in PLACES or len(f) < 3:
+                continue
+            seen.add(f)
+            out.append((f, 'club', [nm + ' stadium', nm + ' team', nm]))
+    # only places the HEADLINE names, in headline order (8 Dec 2026 test: a Sydney story got Beijing from its body text)
+    hf = fold(head)
+    known = set(PLACES) | set(MULTI_PLACES) | set(CAPITALS) | {fold(c) for c in CAPITALS.values()} | CITIES
+    found = [p for p in known if p not in ('united', 'arab', 'ababa', 'emirates', 'saudi') and _has(hf, p)]
+    wide = set(CAPITALS) | {'puntland', 'jubaland', 'somaliland', 'hirshabelle', 'galmudug', 'africa', 'europe', 'asia'}
+    places = sorted(found, key=lambda p: (p in wide, hf.find(p)))   # a city named in the headline before a country
+    for p in places:
+        p = fold(CAPITALS[p]) if p in CAPITALS else p
+        if p in seen:
+            continue
+        seen.add(p)
+        nm = ' '.join(w.capitalize() for w in p.split())
+        out.append((p, 'place', [nm + ' city view', nm + ' skyline', nm + ' street', nm]))
+    return out[:4]
+
+
+def _pick_subject(n, budget_s=90):
+    """A real photo of the story's subject (club, then place) when no photo of its person is certain. Returns (cand, label)."""
+    S = subjects(n)
+    t0 = time.time()
+    for name, kind, qs in _subject_targets(n, S):
+        if time.time() - t0 > budget_s:
+            break
+        words = CLUB_WORDS if kind == 'club' else SCENE_WORDS
+        cands = gather(S, qs, ['commons', 'openverse'])
+        _, ranked = rank(n, cands)
+        for c in ranked:
+            hard = [w for w in c.get('rejected') or [] if not w.startswith(SOFT_WHY)]
+            if hard:
+                continue
+            title = fold(' '.join(str(c.get(k) or '') for k in ('title', 'alt')))
+            if not _has(title, name) or not any(w in title.split() for w in words) or any(w in title.split() for w in NOT_PHOTO):
+                continue
+            return c, ' '.join(w.capitalize() for w in name.split())
+    return None
+
+
+def _pick_real(n):
+    """The story's person if certain, otherwise its subject (club / place). None when neither exists."""
+    pick = _pick_certain(n)
+    return pick or _pick_subject(n)
 
 
 def upgrade(days=2, limit=8, budget=420, dry=True):
@@ -1545,7 +1769,67 @@ def main(a):
         elif cmd == 'fallback':
             fallback(pos[1], o.get('--reason'))
         elif cmd == 'rescue':
-            rescue(int(o.get('--limit', 10)), int(o.get('--budget', 300)), o.get('--state'))
+            rescue(int(o.get('--limit', 10)), int(o.get('--budget', 300)), o.get('--state'), cards=not o.get('--no-cards'))
+        elif cmd == 'card':
+            for nid in pos[1:]:
+                out = card_publish(nid, publish=not o.get('--draft'))
+                print(f'{nid}: {out["image"]}' + (' (published)' if out.get('published') else ''))
+        elif cmd == 'photos-backlog':
+            # drafts already waiting (any age): a real photo of the person or subject first; the card only with --cards
+            t0, lim, budget = time.time(), int(o.get('--limit', 100)), int(o.get('--budget', 1500))
+            st = _json(o.get('--state'), {}) if o.get('--state') else {}
+            ids = [n['id'] for n in sorted(articles(include_trash=False), key=lambda a: str(a.get('publishedAt') or ''), reverse=True)
+                   if _card_backlog_ok(n) and n['id'] not in st]
+            print(f'{len(ids)} drafts wait only for a photo')
+            got = card = none = 0
+            for nid in ids[:lim]:
+                if time.time() - t0 > budget:
+                    break
+                _, n = load(nid)
+                st[nid] = time.time()
+                try:
+                    pick = _pick_real(n)
+                except Exception as e:  # noqa: BLE001
+                    pick = None
+                    print(f'{nid}: search failed: {e}')
+                if o.get('--dry'):
+                    print(('FOUND ' + pick[1] + ' | ' + str(pick[0].get('title'))[:80] + ' | ' + str(pick[0].get('pageUrl'))) if pick else 'NONE ', '|', n.get('title', '')[:90])
+                    continue
+                try:
+                    if pick:
+                        c, name = pick
+                        out = attach(nid, c, f'{name}, sawir hore', {'en': f'{name}, file photo'}, 'illustrative', by='image-backlog')
+                        p2, out = load(nid)
+                        out['published'] = True
+                        for k in ('heldBy', 'heldAt', 'imagePending', 'imageNote'):
+                            out.pop(k, None)
+                        save(p2, out)
+                        got += 1
+                        print(f'rescued {nid}: {out["image"]} (real photo)')
+                        continue
+                except Exception as e:  # noqa: BLE001
+                    print(f'{nid}: {e}')
+                if o.get('--cards'):
+                    card_publish(nid)
+                    card += 1
+                    print(f'rescued {nid}: Wartabiye TV card')
+                else:
+                    none += 1
+            if o.get('--state'):
+                json.dump(st, open(o['--state'], 'w'))
+            print(f'photos-backlog: {got} real photos, {card} cards, {none} still waiting')
+        elif cmd == 'cards-backlog':
+            ids = [n['id'] for n in articles(include_trash=False) if _card_backlog_ok(n)]
+            print(f'{len(ids)} drafts wait only for a photo')
+            for nid in ids[:int(o.get('--limit', 500))]:
+                if o.get('--dry'):
+                    print('would card', nid)
+                    continue
+                try:
+                    out = card_publish(nid)
+                    print(f'rescued {nid}: {out["image"]} (Wartabiye TV card)')
+                except Exception as e:  # noqa: BLE001
+                    print(f'{nid}: card not made: {e}')
         elif cmd == 'enforce':
             enforce(not o.get('--no-search'), int(o.get('--limit', 40)), int(o.get('--budget', 900)))
         elif cmd in ('approve', 'reject'):
