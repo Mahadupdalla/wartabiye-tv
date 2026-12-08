@@ -1618,6 +1618,8 @@ def _pick_subject(n, budget_s=90):
             title = fold(' '.join(str(c.get(k) or '') for k in ('title', 'alt')))
             if not _has(title, name) or not any(w in title.split() for w in words) or any(w in title.split() for w in NOT_PHOTO):
                 continue
+            if name == 'washington' and not re.search(r'\bd\s*c\b|capitol|white house|district of columbia', title):
+                continue   # never Washington state
             return c, ' '.join(w.capitalize() for w in name.split())
     return None
 
