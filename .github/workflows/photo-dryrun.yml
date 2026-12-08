@@ -15,4 +15,4 @@ jobs:
       - run: python3 -m pip install -q pillow
       - env:
           WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
-        run: python3 tools/image_system.py photos-backlog --dry --limit 40 --budget 1500
+        run: python3 tools/image_system.py photos-backlog --dry --limit 25 --budget 1200

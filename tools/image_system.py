@@ -1548,6 +1548,22 @@ SCENE_WORDS = ('skyline', 'view', 'city', 'street', 'downtown', 'panorama', 'aer
                'landscape', 'cityscape', 'skyscraper', 'district', 'night', 'parliament', 'palace', 'airport', 'river', 'mosque')
 CLUB_WORDS = ('stadium', 'arena', 'stadion', 'estadio', 'stadio', 'team', 'squad', 'fans', 'supporters', 'club', 'ground', 'park')
 SOFT_WHY = ('weak relevance', 'score ', 'does not show ')
+NOT_PHOTO = ('map', 'svg', 'vector', 'art', 'painting', 'drawing', 'illustration', 'logo', 'flag', 'poster', 'coat', 'emblem',
+             'diagram', 'chart', 'stamp', 'banknote', 'sketch', 'cartoon', 'render', 'rendering', 'model', 'icon', 'seal')
+# a story about a whole country is shown with its capital (a skyline of another city of that country would mislead)
+CAPITALS = {'united states': 'Washington', 'united kingdom': 'London', 'germany': 'Berlin', 'france': 'Paris', 'china': 'Beijing',
+            'russia': 'Moscow', 'ukraine': 'Kyiv', 'turkey': 'Ankara', 'qatar': 'Doha', 'egypt': 'Cairo', 'kenya': 'Nairobi',
+            'ethiopia': 'Addis Ababa', 'uganda': 'Kampala', 'tanzania': 'Dodoma', 'rwanda': 'Kigali', 'somalia': 'Mogadishu',
+            'sudan': 'Khartoum', 'south sudan': 'Juba', 'djibouti': 'Djibouti', 'eritrea': 'Asmara', 'burundi': 'Bujumbura',
+            'saudi arabia': 'Riyadh', 'united arab emirates': 'Abu Dhabi', 'italy': 'Rome', 'spain': 'Madrid', 'india': 'New Delhi',
+            'japan': 'Tokyo', 'mexico': 'Mexico City', 'australia': 'Canberra', 'belgium': 'Brussels', 'netherlands': 'Amsterdam',
+            'iran': 'Tehran', 'iraq': 'Baghdad', 'syria': 'Damascus', 'jordan': 'Amman', 'yemen': 'Sanaa', 'pakistan': 'Islamabad',
+            'afghanistan': 'Kabul', 'nigeria': 'Abuja', 'south africa': 'Pretoria', 'malaysia': 'Kuala Lumpur', 'brazil': 'Brasilia',
+            'canada': 'Ottawa', 'sweden': 'Stockholm', 'norway': 'Oslo', 'switzerland': 'Bern', 'austria': 'Vienna', 'poland': 'Warsaw',
+            'greece': 'Athens', 'portugal': 'Lisbon', 'lebanon': 'Beirut', 'libya': 'Tripoli', 'tunisia': 'Tunis', 'morocco': 'Rabat',
+            'algeria': 'Algiers', 'ghana': 'Accra', 'senegal': 'Dakar', 'zambia': 'Lusaka', 'zimbabwe': 'Harare', 'mozambique': 'Maputo',
+            'south korea': 'Seoul', 'north korea': 'Pyongyang', 'indonesia': 'Jakarta', 'philippines': 'Manila', 'thailand': 'Bangkok',
+            'argentina': 'Buenos Aires', 'colombia': 'Bogota', 'venezuela': 'Caracas', 'chile': 'Santiago', 'peru': 'Lima'}
 
 
 def _subject_targets(n, S):
@@ -1566,6 +1582,7 @@ def _subject_targets(n, S):
     places = [p for p in S['places'] if p not in ('united', 'arab', 'ababa')] + \
              [fold(nm) for nm in _names(en.get('title', '')) + _names(en.get('summary', '')) if fold(nm) in PLACES or fold(nm) in MULTI_PLACES]
     for p in places:
+        p = fold(CAPITALS[p]) if p in CAPITALS else p
         if p in seen:
             continue
         seen.add(p)
@@ -1589,7 +1606,7 @@ def _pick_subject(n, budget_s=90):
             if hard:
                 continue
             title = fold(' '.join(str(c.get(k) or '') for k in ('title', 'alt')))
-            if not _has(title, name) or not any(w in title.split() for w in words):
+            if not _has(title, name) or not any(w in title.split() for w in words) or any(w in title.split() for w in NOT_PHOTO):
                 continue
             return c, ' '.join(w.capitalize() for w in name.split())
     return None
