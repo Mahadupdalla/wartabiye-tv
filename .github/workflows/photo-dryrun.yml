@@ -1,0 +1,26 @@
+# TEMPORARY diagnostics (removed before merge): is Commons answering with the token, and what does the search find?
+name: Sawirro - tijaabo (dry run)
+on:
+  push:
+    branches: ['claude/project-thread-6eaa7d']
+    paths: ['.github/workflows/photo-dryrun.yml', 'tools/image_system.py']
+permissions:
+  contents: read
+jobs:
+  dry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install -q pillow
+      - env:
+          WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
+        run: |
+          UA='WartabiyeTV/1.0 (https://www.wartabiyetv.com/)'
+          Q='https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srsearch=Nairobi&format=json'
+          echo "token length: ${#WIKIMEDIA_API_TOKEN}"
+          for i in 1 2 3; do echo "no token: $(curl -s -o /dev/null -w '%{http_code}' -A "$UA" "$Q")"; done
+          for i in 1 2 3; do echo "token:    $(curl -s -o /tmp/o -w '%{http_code}' -A "$UA" -H "Authorization: Bearer $WIKIMEDIA_API_TOKEN" "$Q")"; done
+          curl -s -A "$UA" -H "Authorization: Bearer $WIKIMEDIA_API_TOKEN" 'https://commons.wikimedia.org/w/api.php?action=query&meta=userinfo&format=json'; echo
+          curl -s -o /dev/null -w 'raw: %{http_code}\n' -A "$UA" -H "Authorization: Bearer $WIKIMEDIA_API_TOKEN" 'https://commons.wikimedia.org/w/index.php?title=File:Nairobi_skyline.jpg&action=raw'
+          timeout 900 python3 tools/image_system.py photos-backlog --dry --limit 12 --budget 800
