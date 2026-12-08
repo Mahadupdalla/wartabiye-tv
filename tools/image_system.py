@@ -1545,13 +1545,19 @@ def _sure(S, c, category):
 # place). Never a photo that names a person the story is not about (score() refuses those), never a map, logo or AI.
 SCENE_WORDS = ('skyline', 'view', 'city', 'street', 'downtown', 'panorama', 'aerial', 'market', 'port', 'harbour', 'harbor',
                'building', 'headquarters', 'centre', 'center', 'bridge', 'square', 'avenue', 'road', 'town', 'village',
-               'landscape', 'cityscape', 'skyscraper', 'district', 'night', 'parliament', 'palace', 'airport', 'river', 'mosque')
+               'landscape', 'cityscape', 'skyscraper', 'district', 'night', 'parliament', 'palace', 'airport', 'river', 'mosque', 'capitol')
 CLUB_WORDS = ('stadium', 'arena', 'stadion', 'estadio', 'stadio', 'team', 'squad', 'fans', 'supporters', 'club', 'ground', 'park')
 SOFT_WHY = ('weak relevance', 'score ', 'does not show ')
+CITIES = set('sydney melbourne manchester liverpool barcelona milan turin naples munich dortmund hamburg marseille lyon seville '
+             'valencia bilbao porto istanbul dubai jeddah mombasa kisumu eldoret garowe bosaso baidoa beledweyne kismayo galkayo '
+             'hargeisa berbera dhusamareb jowhar mogadishu kampala arusha zanzibar goma kinshasa lagos johannesburg cape town '
+             'durban casablanca chicago boston miami dallas houston atlanta denver seattle phoenix toronto vancouver montreal '
+             'shanghai hong kong mumbai karachi lahore dhaka singapore gaza jerusalem tel aviv kharkiv odesa lviv'.split()) | \
+         {'cape town', 'hong kong', 'tel aviv', 'new york', 'los angeles', 'san francisco', 'abu dhabi', 'dar es salaam', 'addis ababa'}
 NOT_PHOTO = ('map', 'svg', 'vector', 'art', 'painting', 'drawing', 'illustration', 'logo', 'flag', 'poster', 'coat', 'emblem',
              'diagram', 'chart', 'stamp', 'banknote', 'sketch', 'cartoon', 'render', 'rendering', 'model', 'icon', 'seal')
 # a story about a whole country is shown with its capital (a skyline of another city of that country would mislead)
-CAPITALS = {'united states': 'Washington', 'united kingdom': 'London', 'germany': 'Berlin', 'france': 'Paris', 'china': 'Beijing',
+CAPITALS = {'united states': 'United States Capitol', 'united kingdom': 'London', 'germany': 'Berlin', 'france': 'Paris', 'china': 'Beijing',
             'russia': 'Moscow', 'ukraine': 'Kyiv', 'turkey': 'Ankara', 'qatar': 'Doha', 'egypt': 'Cairo', 'kenya': 'Nairobi',
             'ethiopia': 'Addis Ababa', 'uganda': 'Kampala', 'tanzania': 'Dodoma', 'rwanda': 'Kigali', 'somalia': 'Mogadishu',
             'sudan': 'Khartoum', 'south sudan': 'Juba', 'djibouti': 'Djibouti', 'eritrea': 'Asmara', 'burundi': 'Bujumbura',
@@ -1579,8 +1585,12 @@ def _subject_targets(n, S):
                 continue
             seen.add(f)
             out.append((f, 'club', [nm + ' stadium', nm + ' team', nm]))
-    places = [p for p in S['places'] if p not in ('united', 'arab', 'ababa')] + \
-             [fold(nm) for nm in _names(en.get('title', '')) + _names(en.get('summary', '')) if fold(nm) in PLACES or fold(nm) in MULTI_PLACES]
+    # only places the HEADLINE names, in headline order (8 Dec 2026 test: a Sydney story got Beijing from its body text)
+    hf = fold(head)
+    known = set(PLACES) | set(MULTI_PLACES) | set(CAPITALS) | {fold(c) for c in CAPITALS.values()} | CITIES
+    found = [p for p in known if p not in ('united', 'arab', 'ababa', 'emirates', 'saudi') and _has(hf, p)]
+    wide = set(CAPITALS) | {'puntland', 'jubaland', 'somaliland', 'hirshabelle', 'galmudug', 'africa', 'europe', 'asia'}
+    places = sorted(found, key=lambda p: (p in wide, hf.find(p)))   # a city named in the headline before a country
     for p in places:
         p = fold(CAPITALS[p]) if p in CAPITALS else p
         if p in seen:
