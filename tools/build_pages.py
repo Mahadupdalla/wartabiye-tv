@@ -270,7 +270,7 @@ def ph(n, big=False, hero=False, lang='so'):
     return (f'<span class="ph s-{section(n)}{" hero" if hero else ""}"><img src="{esc(src)}"{srcset} alt="{esc(alt)}"{wh}'
             f' decoding="async"{extra}>' + ({'illustrative': f'<span class="illus">{esc(T("illus", lang))}</span>',
                                             'category': f'<span class="illus">{esc(T("catGraphic", lang))} · {esc(cat_name(n.get("category"), lang) or "")}</span>',
-                                            'ai-illustration': f'<span class="illus">{esc(T("aiIllus", lang))}</span>'}.get(n.get('imageKind'), '')) + '</span>')
+                                            'ai-illustration': f'<span class="illus">{esc(T("aiIllus", lang))}</span>'}.get('category' if n.get('imageKind') == 'story-card' else n.get('imageKind'), '')) + '</span>')
 
 
 def photo_caption(n, lang='so'):
@@ -278,7 +278,7 @@ def photo_caption(n, lang='so'):
     with the source page and the licence linked; the category graphic and AI illustrations are never called photos."""
     k, I = n.get('imageKind'), n.get('imageInfo') or {}
     link = lambda t, u: f'<a href="{esc(u)}" target="_blank" rel="noopener">{esc(t)}</a>' if str(u or '').startswith('https://') else esc(t)
-    if k == 'category':
+    if k in ('category', 'story-card'):
         return f'<b>{esc(T("catGraphic", lang))}: {esc(cat_name(n.get("category"), lang) or "")}</b> {esc(T("catGraphicNote", lang))} · Wartabiye TV'
     cap = ''
     if k == 'ai-illustration':

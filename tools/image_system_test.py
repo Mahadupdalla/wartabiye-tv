@@ -346,6 +346,15 @@ for a in IS.articles():
         check(f'own photo: {a["id"]}', im not in imgs and os.path.basename(im).startswith(a['id']), f'{im} also {imgs.get(im)}')
         imgs[im] = a['id']
 
+# ---- Wartabiye TV story card (8 Dec 2026): no verified photo -> the story's own card, publishable, never a person's photo
+card = {'id': 'x', 'image': 'img/news/x-card-1.jpg', 'imageKind': 'story-card', 'imageCredit': 'Wartabiye TV', 'imageLicense': 'Wartabiye TV'}
+check('story card gets status STORY_CARD', IS.record(card)['status'] == 'STORY_CARD' and 'STORY_CARD' in IS.PUBLISHABLE_AUTO)
+check('story card is credited to Wartabiye TV only', IS.record(card).get('source') == 'Wartabiye TV' and not IS.record(card).get('photographer'))
+d = {'imagePending': True, 'published': False}
+check('card backlog: a draft waiting only for its photo', IS._card_backlog_ok(d))
+check('card backlog: never a draft held for another reason', not IS._card_backlog_ok(dict(d, heldBy='quarantine'))
+      and not IS._card_backlog_ok(dict(d, attributionNote='x')) and not IS._card_backlog_ok(dict(d, by='admin')))
+
 # ---- the real site: every category graphic exists, and the current records build
 for slug in set(IS.CATEGORY_GRAPHICS.values()) | {'wartabiye'}:
     check(f'category graphic img/category/{slug}.jpg', os.path.isfile(os.path.join(REAL_ROOT, 'img', 'category', slug + '.jpg'))

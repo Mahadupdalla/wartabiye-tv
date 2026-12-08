@@ -82,6 +82,7 @@ _settings = _IS.load_settings()
 try: _reg = json.load(open(_IS.REGISTRY, encoding='utf-8')).get('images', {})
 except Exception: _reg = {}
 _dh = {}
+_cards = {n.get('id') for n in items if n.get('imageKind') == 'story-card'}
 for _e in _reg.values():
     for _u in _e.get('uses', []):
         if _u.get('current') and _e.get('dhash'): _dh[_u['article']] = _e['dhash']
@@ -105,10 +106,10 @@ for n in items:
         if _IS.is_agency(info.get('pageUrl'), n.get('imageCredit')): errors.append(f'{nid}: news-agency photo (all rights reserved)')
         if not str(info.get('pageUrl') or '').startswith('https://'): errors.append(f'{nid}: photo without a source page link')
         if st == 'ATTRIBUTION_REQUIRED' and not (info.get('photographer') or info.get('owner')): errors.append(f'{nid}: licence needs a credit but no photographer/owner is recorded')
-    d = _dh.get(nid)
+    d = _dh.get(nid) if n.get('imageKind') != 'story-card' else None   # cards share one layout; each has its own headline
     cont = set(((json.load(open(os.path.join(root, 'data', 'news', nid + '.json'), encoding='utf-8')).get('imageRights') or {}).get('continuing') or [])) if d and os.path.exists(os.path.join(root, 'data', 'news', nid + '.json')) else set()
     for other, d2 in _dh.items():
-        if d and other != nid and other not in cont and _IS.hamming(d, d2) <= _IS.NEAR:
+        if d and other != nid and other not in cont and other not in _cards and _IS.hamming(d, d2) <= _IS.NEAR:
             errors.append(f'{nid}: photo is a near-identical copy of the photo of {other} (every story needs its own photo)'); break
 with_img = sum(1 for n in items if n.get('image'))
 print(f'articles={len(items)} with_image={with_img} placeholder={len(items)-with_img}')

@@ -147,7 +147,7 @@ def card(a, lang):
             c[k] = True
     if not a['timeVerified']:
         c['timeVerified'] = False
-    if a['imageKind'] in ('illustrative', 'category', 'ai-illustration'):  # labelled on the website: illustrative photo / category graphic / AI
+    if a['imageKind'] in ('illustrative', 'category', 'story-card', 'ai-illustration'):  # labelled on the website: illustrative photo / category graphic / AI
         c['imageKind'] = a['imageKind']
     if t['status'] == 'auto':
         c['autoTranslated'] = True
