@@ -725,9 +725,21 @@ def _commons_cooling(url):
         return False
 
 
+# Owner's free Wikimedia personal API token (secret WIKIMEDIA_API_TOKEN, made at https://api.wikimedia.org/ ->
+# "Create key" -> "Personal API token"). Signed-in requests get their own, much higher limit instead of the shared one
+# that answers HTTP 429 to cloud machines (8 Dec 2026: 95 drafts waited in "Sugaya sawir", nearly all for that reason).
+WIKIMEDIA_HOSTS = ('commons.wikimedia.org', 'upload.wikimedia.org', 'api.wikimedia.org')
+
+
+def _wikimedia_auth(url):
+    tok = (os.environ.get('WIKIMEDIA_API_TOKEN') or '').strip()
+    return {'Authorization': 'Bearer ' + tok} if tok and urllib.parse.urlsplit(url).hostname in WIKIMEDIA_HOSTS else {}
+
+
 def fetch(url, out=None, tries=6, headers=None, wait=8):
     if _commons_cooling(url):
         return None
+    headers = dict(_wikimedia_auth(url), **(headers or {}))
     code = ''
     for i in range(tries):
         args = ['curl', '-s', '--compressed', '-L', '-m', '40', '-A', UA, '-w', '%{http_code}', url]
