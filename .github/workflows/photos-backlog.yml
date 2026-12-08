@@ -17,10 +17,16 @@ jobs:
   backlog:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 125
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m pip install -q pillow
+      # which drafts were searched recently (kept between runs, so each run reaches older drafts too)
+      - uses: actions/cache/restore@v4
+        with:
+          path: /tmp/backlog-state.json
+          key: backlog-state-${{ github.run_id }}
+          restore-keys: backlog-state-
       - name: Photos for waiting drafts, published in small groups
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,3 +57,18 @@ jobs:
             gh workflow run publish.yml --repo "${{ github.repository }}" --ref main || true
           done
           echo "### $total waiting drafts published with a photo" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        with:
+          path: /tmp/backlog-state.json
+          key: backlog-state-${{ github.run_id }}
+      - name: Start the next run (GitHub did not start the 2-hour schedule on 8 Dec 2026)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          left=$(python3 -c "import sys;sys.path.insert(0,'tools');import image_system as I;print(sum(1 for n in I.articles(include_trash=False) if I._card_backlog_ok(n)))")
+          echo "$left drafts still wait for a photo"
+          # a short pause so the same drafts are not searched again at once; the next run starts after this one ends
+          [ "$left" -gt 0 ] && sleep 600 && gh workflow run photos-backlog.yml --repo "${{ github.repository }}" --ref main || true

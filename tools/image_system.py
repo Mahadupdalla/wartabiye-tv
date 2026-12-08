@@ -1597,7 +1597,9 @@ def _subject_targets(n, S):
     hf = fold(head)
     # a country is shown only through its capital (CAPITALS); a country name alone (e.g. "Israel") is never searched
     known = set(MULTI_PLACES) | set(CAPITALS) | {fold(c) for c in CAPITALS.values()} | CITIES | {p for p in PLACES if p not in COUNTRY_WORDS}
-    found = [p for p in known if p not in ('united', 'arab', 'ababa', 'emirates', 'saudi') and _has(hf, p)]
+    generic = ('united', 'arab', 'ababa', 'emirates', 'saudi', 'city', 'town', 'state', 'states', 'republic', 'island', 'north',
+               'south', 'east', 'west', 'new', 'central')   # 8 Dec 2026: "the city" gave a Circuit City store in Cleveland
+    found = [p for p in known if p not in generic and _has(hf, p)]
     wide = set(CAPITALS) | {'puntland', 'jubaland', 'somaliland', 'hirshabelle', 'galmudug', 'africa', 'europe', 'asia'}
     places = sorted(found, key=lambda p: (p in wide, hf.find(p)))   # a city named in the headline before a country
     if n.get('section') == 'sports' or n.get('category') == 'Ciyaaraha':
@@ -1792,7 +1794,7 @@ def main(a):
             t0, lim, budget = time.time(), int(o.get('--limit', 100)), int(o.get('--budget', 1500))
             st = _json(o.get('--state'), {}) if o.get('--state') else {}
             ids = [n['id'] for n in sorted(articles(include_trash=False), key=lambda a: str(a.get('publishedAt') or ''), reverse=True)
-                   if _card_backlog_ok(n) and n['id'] not in st]
+                   if _card_backlog_ok(n) and time.time() - float(st.get(n['id']) or 0) > 48 * 3600]   # each draft retried every 2 days
             print(f'{len(ids)} drafts wait only for a photo')
             got = card = none = 0
             for nid in ids[:lim]:
