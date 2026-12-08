@@ -68,6 +68,8 @@ EAT = timezone(timedelta(hours=3))
 # reported in /admin/ -> Image sources (data/image-report.json) and keep working as they are
 RULE_FROM = '2026-11-21'
 STATUSES = ('VERIFIED', 'ATTRIBUTION_REQUIRED', 'LICENSE_UNCLEAR', 'EDITOR_UPLOAD', 'AI_ILLUSTRATION', 'CATEGORY_GRAPHIC', 'STORY_CARD')
+# Owner's rule of 8 Dec 2026, 15:16: NO story is published with a card ("i dont want to see news without images"): the card
+# is switched off everywhere (rescue and photos-backlog use it only with --cards); a story waits until a real photo is found.
 # STORY_CARD: a WARTABIYE TV card made for ONE story (its own headline on the brand background), used when no verified
 # photo is found (owner's rule of 8 Dec 2026: "war dambe bila sawir yaanan maqlin", no story may wait for a photo)
 PUBLISHABLE_AUTO = ('VERIFIED', 'ATTRIBUTION_REQUIRED', 'AI_ILLUSTRATION', 'STORY_CARD')   # CATEGORY_GRAPHIC: never published (21 Nov 2026)
@@ -1241,7 +1243,7 @@ def enforce(search=True, limit=40, budget=900, retry_hours=6):
     return {'fixed': fixed, 'held': held}
 
 
-def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=True):
+def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=False):
     """Photos for the news task's fresh drafts (23 Nov 2026: the 00:08 run kept 7 of its 14 stories, 5 of them sports, in
     "Sugaya sawir" because Commons and Openverse answered HTTP 429 to the run's machine). Run by the 5-minute monitor on
     GitHub's runners: for every draft the news task wrote in the last AUTO_PUBLISH_HOURS that waits only for its photo
@@ -1546,7 +1548,8 @@ def _sure(S, c, category):
 SCENE_WORDS = ('skyline', 'view', 'city', 'street', 'downtown', 'panorama', 'aerial', 'market', 'port', 'harbour', 'harbor',
                'building', 'headquarters', 'centre', 'center', 'bridge', 'square', 'avenue', 'road', 'town', 'village',
                'landscape', 'cityscape', 'skyscraper', 'district', 'night', 'parliament', 'palace', 'airport', 'river', 'mosque', 'capitol')
-CLUB_WORDS = ('stadium', 'arena', 'stadion', 'estadio', 'stadio', 'team', 'squad', 'fans', 'supporters', 'club', 'ground', 'park')
+# 'club', 'park', 'ground' are not enough (8 Dec 2026: "Brazil" + a word like these gave a classroom photo to a Botafogo story)
+CLUB_WORDS = ('stadium', 'arena', 'stadion', 'estadio', 'stadio', 'team', 'squad', 'fans', 'supporters')
 SOFT_WHY = ('weak relevance', 'score ', 'does not show ')
 CITIES = set('sydney melbourne manchester liverpool barcelona milan turin naples munich dortmund hamburg marseille lyon seville '
              'valencia bilbao porto istanbul dubai jeddah mombasa kisumu eldoret garowe bosaso baidoa beledweyne kismayo galkayo '
@@ -1581,7 +1584,8 @@ def _subject_targets(n, S):
     if sport:
         for nm in _names(en.get('title', '')):
             f = fold(nm)
-            if f in seen or f in S['people'] or any(_has(p, f) or _has(f, p) for p in S['people']) or f in PLACES or len(f) < 3:
+            if f in seen or f in S['people'] or any(_has(p, f) or _has(f, p) for p in S['people']) or f in PLACES or len(f) < 3 \
+                    or f in CAPITALS or f in MULTI_PLACES or f in CITIES or f in DEMONYMS or f in ('brazil', 'argentina', 'portugal'):
                 continue
             seen.add(f)
             out.append((f, 'club', [nm + ' stadium', nm + ' team', nm]))
@@ -1771,7 +1775,7 @@ def main(a):
         elif cmd == 'fallback':
             fallback(pos[1], o.get('--reason'))
         elif cmd == 'rescue':
-            rescue(int(o.get('--limit', 10)), int(o.get('--budget', 300)), o.get('--state'), cards=not o.get('--no-cards'))
+            rescue(int(o.get('--limit', 10)), int(o.get('--budget', 300)), o.get('--state'), cards=bool(o.get('--cards')))
         elif cmd == 'card':
             for nid in pos[1:]:
                 out = card_publish(nid, publish=not o.get('--draft'))

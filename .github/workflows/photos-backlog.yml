@@ -1,6 +1,6 @@
 # Photos for the drafts already waiting in "Sugaya sawir" (owner's decision of 8 Dec 2026: all of them, about 925).
 # Every 2 hours, for up to 100 minutes: each draft gets a real photo of its person, then of its club / city / capital
-# (tools/image_system.py photos-backlog); only when none exists, its own Wartabiye TV card. Published in groups of ~10,
+# (tools/image_system.py photos-backlog). No card (owner, 8 Dec 2026 15:16): a draft without a real photo keeps waiting. Published in groups of ~10,
 # with the same site checks as every other publish. Stops by itself once no draft waits only for a photo.
 name: Sawirro - warka sugaya (backlog)
 on:
@@ -31,7 +31,7 @@ jobs:
           end=$(( $(date +%s) + 95*60 )); total=0
           while [ "$(date +%s)" -lt "$end" ]; do
             git pull -q --rebase origin main || { git rebase --abort; git reset -q --hard origin/main; }
-            python3 tools/image_system.py photos-backlog --cards --limit 10 --budget 600 --state /tmp/backlog-state.json | tee /tmp/b.txt
+            python3 tools/image_system.py photos-backlog --limit 10 --budget 600 --state /tmp/backlog-state.json | tee /tmp/b.txt
             rm -f img/news/.*.part
             new=$(grep -c '^rescued ' /tmp/b.txt || true); new=${new:-0}
             [ "$new" -gt 0 ] || { git checkout -q -- data/ img/ 2>/dev/null; break; }
