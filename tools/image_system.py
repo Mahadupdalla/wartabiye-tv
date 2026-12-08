@@ -1592,7 +1592,7 @@ def _subject_targets(n, S):
     wide = set(CAPITALS) | {'puntland', 'jubaland', 'somaliland', 'hirshabelle', 'galmudug', 'africa', 'europe', 'asia'}
     places = sorted(found, key=lambda p: (p in wide, hf.find(p)))   # a city named in the headline before a country
     for p in places:
-        p = fold(CAPITALS[p]) if p in CAPITALS else p
+        p = fold(CAPITALS[p]) if p in CAPITALS else 'washington d c' if p == 'washington' else p   # never Washington state
         if p in seen:
             continue
         seen.add(p)
