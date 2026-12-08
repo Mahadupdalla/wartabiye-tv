@@ -97,6 +97,9 @@ jobs:
           REPO: ${{ github.repository }}
           # LIVE Sports scores (Premier League, LaLiga, Serie A, Ligue 1 ...): optional free key from football-data.org
           FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+          # photos for drafts (tools/image_system.py rescue): the owner's free Wikimedia personal API token, so Wikimedia
+          # Commons answers with its signed-in limit instead of HTTP 429. Without it the photo search still runs.
+          WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
           # sports NEWS articles written by Claude (tools/sports_writer.py): the owner's own API key from console.anthropic.com,
           # billed per use by Anthropic, separate from the owner's Claude plan. Without it the sports writer stays off.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
