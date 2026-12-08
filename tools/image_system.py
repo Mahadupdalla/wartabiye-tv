@@ -1172,6 +1172,11 @@ def _pick_certain(n):
         head = fold(' '.join(str(x or '') for x in (n.get('title'), (n.get('en') or {}).get('title') if isinstance(n.get('en'), dict) else '')))
         if not _has(head, who):
             continue
+        # a "person" whose photo title shows an animal, a ship, a building... is a nickname or another subject
+        # (8 Dec 2026: 'White Tiger' gave a tiger, 'Sam Male' a sailing ship)
+        t = fold(' '.join(str(c.get(k) or '') for k in ('title', 'alt'))).split()
+        if any(w in t for w in NOT_PERSON) or any(w in t for w in NOT_PHOTO):
+            continue
         return c, ' '.join(w.capitalize() for w in who.split())
     return None
 
@@ -1551,6 +1556,9 @@ SCENE_WORDS = ('skyline', 'view', 'city', 'street', 'downtown', 'panorama', 'aer
 # 'club', 'park', 'ground' are not enough (8 Dec 2026: "Brazil" + a word like these gave a classroom photo to a Botafogo story)
 CLUB_WORDS = ('stadium', 'arena', 'stadion', 'estadio', 'stadio', 'team', 'squad', 'fans', 'supporters')
 SOFT_WHY = ('weak relevance', 'score ', 'does not show ')
+NOT_PERSON = ('tiger', 'lion', 'dog', 'cat', 'horse', 'bird', 'animal', 'zoo', 'ship', 'boat', 'yacht', 'sailing', 'vessel',
+              'car', 'truck', 'train', 'aircraft', 'airplane', 'building', 'church', 'house', 'street', 'skyline', 'tree',
+              'flower', 'plant', 'insect', 'fish', 'statue', 'grave', 'tomb')
 COUNTRY_WORDS = set('israel palestine arab saudi emirates united somaliland jubaland puntland hirshabelle galmudug'.split())
 CITIES = set('sydney melbourne manchester liverpool barcelona milan turin naples munich dortmund hamburg marseille lyon seville '
              'valencia bilbao porto istanbul dubai jeddah mombasa kisumu eldoret garowe bosaso baidoa beledweyne kismayo galkayo '
