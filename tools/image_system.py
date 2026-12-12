@@ -1258,9 +1258,16 @@ def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=False):
     t0, tried, done = time.time(), 0, []
     st = _json(state, {}) if state else {}
     now = time.time()
-    # sports drafts first (owner's priority of 24 Nov 2026: 15 sports stories per run), newest first within each group
+    # Somalia drafts first, then sports, then the rest, newest first within each group. Owner's complaint of 5 Dec 2026
+    # ("wararka Soomaaliya ayaa ugu yar website-ka"): with sports first and 10 tries per cycle, the ~35 sports drafts a day
+    # used every try and Somalia drafts (about 10 a day, SOMALIA EDITORIAL PRIORITY) were almost never retried, so about
+    # 3 of every 4 written Somalia stories stayed in Sugaya sawir. Sports (24 Nov 2026 priority) still come before the rest.
+    def _group(a):
+        if a.get('country') == 'so':
+            return 0
+        return 1 if (a.get('section') == 'sports' or a.get('category') == 'Ciyaaraha') else 2
     pool = sorted(articles(include_trash=False), key=lambda a: str(a.get('publishedAt') or ''), reverse=True)
-    pool.sort(key=lambda a: 0 if (a.get('section') == 'sports' or a.get('category') == 'Ciyaaraha') else 1)
+    pool.sort(key=_group)
     for n in pool:
         if tried >= limit or time.time() - t0 > budget:
             break
