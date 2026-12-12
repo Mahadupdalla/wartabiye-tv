@@ -122,6 +122,22 @@ jobs:
           if [ -z "$GSC_SERVICE_ACCOUNT" ]; then echo "Search Console not connected (no GSC_SERVICE_ACCOUNT secret): the admin shows the website's own SEO checks only"; exit 0; fi
           printf '%s' "$GSC_SERVICE_ACCOUNT" | jq -e '.client_email and .private_key' >/dev/null || { echo "::error::GSC_SERVICE_ACCOUNT is not a Google service-account JSON key"; exit 1; }
           printf '%s' "$GSC_SERVICE_ACCOUNT" | npx wrangler secret put GSC_SERVICE_ACCOUNT >/dev/null && echo "Search Console access stored in Cloudflare"
+      - name: Photo source keys for Find News Image (only the ones the owner added as repository secrets; stored only in Cloudflare)
+        if: steps.cf.outputs.ready == 'yes'
+        env:
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
+          EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
+          OPENVERSE_TOKEN: ${{ secrets.OPENVERSE_TOKEN }}
+        run: |
+          for k in UNSPLASH_ACCESS_KEY PEXELS_API_KEY PIXABAY_API_KEY FLICKR_API_KEY SMITHSONIAN_API_KEY EUROPEANA_API_KEY OPENVERSE_TOKEN; do
+            v="${!k}"
+            if [ -z "$v" ]; then echo "$k: not added (that photo source stays off)"; continue; fi
+            printf '%s' "$v" | npx wrangler secret put "$k" >/dev/null && echo "$k: stored in Cloudflare"
+          done
       - name: Reset the authenticator app (only when asked)
         if: steps.cf.outputs.ready == 'yes' && github.event.inputs.reset_mfa == 'RESET'
         run: |

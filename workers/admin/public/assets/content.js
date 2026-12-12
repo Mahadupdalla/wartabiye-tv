@@ -415,8 +415,8 @@
       if (rec) ph.append(h('p', { class: 'sub' }, IMG.chipFor(rec.status), ' ', rec.source ? 'Source: ' + rec.source : '', rec.photographer ? ' · Photographer: ' + rec.photographer : '', rec.license ? ' · Licence: ' + rec.license : '',
         rec.pageUrl ? h('a', { href: rec.pageUrl, target: '_blank', rel: 'noopener', text: ' · open source page' }) : null));
       ph.append(h('div', { class: 'row' },
-        IMG ? h('button', { class: 'btn small', type: 'button', text: 'Search photo sources', onclick: function () {
-          IMG.loadExtra().then(function () { IMG.searchModal(Object.assign({}, art, { id: art.id || slug(title.value), title: title.value || art.title }), function (res) {
+        IMG ? h('button', { class: 'btn small', type: 'button', text: 'Find News Image', onclick: function () {
+          IMG.loadExtra().then(function () { IMG.searchModal(Object.assign({}, art, { id: art.id || slug(title.value), title: title.value || art.title, summary: summary.value, body: body.value, category: category.value, section: section.value }), function (res) {
             newPhoto = res; alt.value = res.fields.imageAlt; credit.value = res.fields.imageCredit || ''; license.value = res.fields.imageLicense || ''; srcUrl.value = res.fields.imageSourceUrl || ''; kind.value = res.fields.imageKind; dirty = true; drawPhoto();
           }); });
         } }) : null,

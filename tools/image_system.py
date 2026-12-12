@@ -114,6 +114,8 @@ _LIC = [
     (r'^(cc0|cc-zero|cc zero|cc0 1\.0|publicdomain/zero)', 'CC0', 'CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/', False, True, True, False),
     (r'^(pdm|public domain mark|publicdomain/mark)', 'PDM', 'Public domain', 'https://creativecommons.org/publicdomain/mark/1.0/', False, True, True, False),
     (r'^(public domain|pd\b|pd-|us gov|u\.s\. government|work of the (us|u\.s\.) federal government)', 'PD', 'Public domain', '', False, True, True, False),
+    # Flickr Commons / Library of Congress statement used by the admin image engine (workers/admin/src/imagesearch)
+    (r'^no known (copyright )?restrictions', 'NKR', 'No known copyright restrictions', 'https://www.flickr.com/commons/usage/', False, True, True, False),
     (r'(by-nc|by nc|noncommercial|non-commercial|\bnc\b)', 'NC', None, '', True, False, None, None),
     (r'(by-nd|by nd|noderiv|no-deriv|\bnd\b)', 'ND', None, '', True, True, False, None),
     (r'^(cc[- ]?by[- ]?sa|by-sa|attribution-sharealike)', 'CC BY-SA', 'CC BY-SA {v}', 'https://creativecommons.org/licenses/by-sa/{v}/', True, True, True, True),
