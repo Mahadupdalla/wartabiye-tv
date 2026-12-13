@@ -138,6 +138,60 @@
   function articleUrl(id) { return site() + 'war/' + encodeURIComponent(id) + '.html'; }
   function thumb(path) { if (!path) return ''; var m = String(path).match(/^img\/news\/([^/]+)\.(jpe?g|png|webp)$/i); return site() + (m ? 'img/news/w480/' + m[1] + '.webp' : path); }
   function full(path) { return path ? site() + path : ''; }
+  // ------------------------------------------------------------------ one-tick translation (Workers AI, /api/translate)
+  var TX = { p: null, enabled: false, busy: false };
+  function trStatus() {
+    if (TX.p) return TX.p;
+    TX.p = fetch('/api/translate', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) { TX.enabled = !!j.enabled; return TX.enabled; }, function () { TX.p = null; return false; });
+    return TX.p;
+  }
+  // the same fingerprint as tools/translations.py text_hash: the site labels the text "machine translation" until edited
+  function trHash(t) {
+    var s = ['title', 'summary', 'body'].map(function (k) { return String(t[k] || '').trim(); }).join('\n');
+    return crypto.subtle.digest('SHA-1', utf8(s)).then(function (d) { return Array.from(new Uint8Array(d)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('').slice(0, 12); });
+  }
+  function hasLang(n, l) { var t = n[l]; return !!(t && typeof t === 'object' && typeof t.title === 'string' && t.title.trim()); }
+  // languages to (re)translate: missing ones, plus machine translations when the Somali text changed; a translation
+  // written or corrected by the owner ("manual") is never replaced
+  function langsToDo(n, somaliChanged) { return LANGS.map(function (l) { return l[0]; }).filter(function (l) { return !hasLang(n, l) || (somaliChanged && n[l].status === 'auto'); }); }
+  function translateArticle(n, langs, onStep) {
+    var src = { title: n.title || '', summary: n.summary || '', body: n.body || '', imageAlt: n.imageAlt || '' }, q = langs.slice(), done = [], failed = [];
+    function next() {
+      var l = q.shift(); if (!l) return Promise.resolve();
+      return fetch('/api/translate', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ lang: l }, src)) })
+        .then(function (r) { if (r.status === 401) { location.href = '/login?e=expired'; throw new Error('signed out'); } return r.json().then(function (j) { if (!r.ok) throw new Error((j && (j.message || j.error)) || 'failed'); return j; }); })
+        .then(function (j) {
+          var t = {}; ['title', 'summary', 'body', 'imageAlt'].forEach(function (k) { if (j[k]) t[k] = j[k]; }); t.status = 'auto';
+          return trHash(t).then(function (hh) { t.hash = hh; n[l] = t; done.push(l); });
+        }).catch(function () { failed.push(l); })
+        .then(function () { if (onStep) onStep(done.length + failed.length, langs.length); return next(); });
+    }
+    return Promise.all([next(), next(), next()]).then(function () { return { done: done, failed: failed }; });
+  }
+  function langNames(ls) { return ls.map(function (c) { var f = LANGS.find(function (l) { return l[0] === c; }); return f ? f[1] : c; }).join(', '); }
+  // articles saved in the Full editor: while the dashboard is open, the owner's recent published articles that are
+  // still missing a language are translated here, one at a time, and saved (one commit per article)
+  function autoQueue() {
+    if (TX.busy || document.hidden) return;
+    trStatus().then(function (on) {
+      if (!on) return;
+      TX.busy = true;
+      return load(true).then(function () {
+        var since = Date.now() - 3 * 86400e3, skip = TX.skip || (TX.skip = {});
+        var a = STORE.articles.find(function (x) { return x.by === 'admin' && x.published !== false && x.autoTranslate !== false && Date.parse(x.publishedAt) > since && !skip[x.id + x._sha] && langsToDo(x, false).length; });
+        if (!a) return;
+        var n = JSON.parse(JSON.stringify(a)), todo = langsToDo(n, false);
+        return translateArticle(n, todo).then(function (r) {
+          if (!r.done.length) { skip[a.id + a._sha] = 1; return; }
+          return commitFiles([{ path: a._file, text: json2(n), expect: a._sha }], 'Maamul: turjumaad "' + a.id + '" (' + r.done.join(', ') + ')').then(function () {
+            toast('Translated “' + (a.title || a.id) + '” into ' + langNames(r.done) + '.');
+            if (r.failed.length) skip[a.id + a._sha] = 1;
+          });
+        });
+      }).catch(function (e) { console.warn('auto-translate', e && e.message); }).finally(function () { TX.busy = false; });
+    });
+  }
+  setTimeout(autoQueue, 20000); setInterval(autoQueue, 180000);
   function json2(o) { var c = {}; for (var k in o) if (k.charAt(0) !== '_') c[k] = o[k]; return JSON.stringify(c, null, 2) + '\n'; }
   function fmtDate(iso) { var d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Mogadishu' }); }
   // a date as Mogadishu wall-clock time (UTC+3) for a datetime-local field
@@ -374,6 +428,9 @@
     var cats = ((STORE.site && STORE.site.categories) || []).map(function (c) { return [c, c]; }); if (art.category && !cats.some(function (c) { return c[0] === art.category; })) cats.push([art.category, art.category]);
     var category = sel(art.category, cats);
     var dt = inp(toLocal(art.publishedAt), { type: 'datetime-local' });
+    var autoTr = check(art.autoTranslate !== false, 'Translate automatically into all 8 languages');
+    var trNote = h('small', { class: 'hint', text: 'English, Arabic, French, Dutch, Italian, German, Turkish and Spanish are written for you when you press Publish or Update. Translations you corrected yourself are kept.' });
+    trStatus().then(function (on) { if (!on) trNote.textContent = 'Automatic translation is not switched on yet for this dashboard: the article is published in Somali now and the news task adds the other languages later.'; });
     var breaking = check(art.breaking, 'Breaking (red label for 12 hours)'), important = check(art.important, 'Important (in “Muhiim hadda” for 72 hours)');
     var source = inp(art.source), sourceUrl = inp(art.sourceUrl, { type: 'url', placeholder: 'https://…' });
     var alt = inp(art.imageAlt), credit = inp(art.imageCredit), license = inp(art.imageLicense), srcUrl = inp(art.imageSourceUrl, { type: 'url' });
@@ -428,7 +485,7 @@
     var photoCard = h('div', { class: 'card' }, h('h3', { text: 'Photo' }), ph, field('Photo description (alt text)', alt, 'What the photo shows, for blind readers and Google.'),
       h('div', { class: 'two' }, field('Photo by (credit)', credit), field('Licence', license, 'e.g. “Own photo”, “CC BY 4.0”, “Used with permission”.')),
       h('div', { class: 'two' }, field('Where the photo comes from (link)', srcUrl), field('Kind', kind)), field('Keep this part visible when cropped', focus));
-    var side = h('div', { class: 'card' }, h('h3', { text: 'Publishing' }), field('Section', section), field('Category', category), field('Date and time (Mogadishu)', dt, 'Correct it only when the original time was wrong.'), breaking, important,
+    var side = h('div', { class: 'card' }, h('h3', { text: 'Publishing' }), h('div', { class: 'trtick' }, autoTr, trNote), field('Section', section), field('Category', category), field('Date and time (Mogadishu)', dt, 'Correct it only when the original time was wrong.'), breaking, important,
       field('Source (outlet)', source), field('Source link', sourceUrl));
     var errs = h('div', { class: 'ed-errs', role: 'alert' });
     var prev = h('div', { class: 'card ed-prev', hidden: true });
@@ -473,6 +530,7 @@
         t.status = 'manual';
         if (t.title) n[l[0]] = t; else delete n[l[0]];
       });
+      if (autoTr.firstChild.checked) delete n.autoTranslate; else n.autoTranslate = false;
       if (publish === true) { n.published = true; delete n.imagePending; delete n.heldBy; delete n.publishAt; }
       if (publish === false) n.published = false;
       if (typeof publish === 'string' && publish.indexOf('schedule:') === 0) { n.published = false; n.publishAt = publish.slice(9); n.publishedAt = n.publishAt; delete n.imagePending; delete n.heldBy; }
@@ -507,15 +565,27 @@
       var changes = [{ path: 'data/news/' + n.id + '.json', text: json2(n), expect: isNew ? null : a._sha }];
       if (newPhoto) changes.push({ path: newPhoto.path, bytes: newPhoto.bytes, expect: null });
       busy(true);
+      var somaliChanged = isNew || ['title', 'summary', 'body', 'imageAlt'].some(function (k) { return String(n[k] || '') !== String((a || {})[k] || ''); });
+      var todo = n.autoTranslate !== false && (n.published !== false || n.publishAt) ? langsToDo(n, somaliChanged) : [];
+      var trRes = null;
+      var ready = !todo.length ? Promise.resolve() : trStatus().then(function (on) {
+        if (!on) return;
+        progress('Translating 0 of ' + todo.length + ' languages…');
+        return translateArticle(n, todo, function (k, t) { progress('Translating ' + k + ' of ' + t + ' languages…'); }).then(function (r) { trRes = r; progress('Saving…'); });
+      });
       var verb = isNew ? 'war cusub' : n.publishAt ? 'jadwal' : publish === false && a && a.published !== false ? 'ka qari bogga' : 'wax ka beddel';
-      commitFiles(changes, 'Maamul: ' + verb + ' "' + n.id + '"').then(function (c) {
+      ready.then(function () { changes[0].text = json2(n); return commitFiles(changes, 'Maamul: ' + verb + ' "' + n.id + '"'); }).then(function (c) {
         dirty = false;
+        if (trRes && trRes.done.length) toast('Translated into ' + langNames(trRes.done) + '.');
+        if (trRes && trRes.failed.length) toast('Not translated yet: ' + langNames(trRes.failed) + '. The dashboard tries again in a few minutes.', true);
         track(label + ': ' + n.title, c, n.published !== false ? { id: n.id, expect: 'present', title: n.title, image: n.image } : { id: n.id, expect: 'absent' }, n.published !== false ? articleUrl(n.id) : null);
         toast(n.published !== false ? 'Saved. Publishing to the website now.' : n.publishAt ? 'Scheduled. It goes on the website at ' + fmtDate(n.publishAt) + '.' : 'Saved as draft (not on the website).');
         return load(true).then(function () { var fresh = STORE.articles.find(function (x) { return x.id === n.id; }); if (fresh) openEditor(el, fresh); else drawList(el); });
       }).catch(function (er) { busy(false); errs.innerHTML = ''; errs.append(W().errBox(er)); }).finally(function () { busy(false); });
     }
-    function busy(on) { [].forEach.call(bar.querySelectorAll('button'), function (b) { b.disabled = on; }); bar.classList.toggle('busy', on); }
+    var prog = h('span', { class: 'ed-prog', 'aria-live': 'polite' });
+    function progress(t) { prog.textContent = t || ''; }
+    function busy(on) { [].forEach.call(bar.querySelectorAll('button'), function (b) { b.disabled = on; }); bar.classList.toggle('busy', on); if (!on) progress(''); }
     function preview() {
       var n = collect(null); prev.hidden = false; prev.innerHTML = '';
       var src = newPhoto ? newPhoto.url : n.image ? full(n.image) : '';
@@ -535,6 +605,7 @@
       h('button', { class: 'btn', type: 'button', text: 'Save draft', onclick: function () { doSave(false, 'Draft saved'); } }),
       h('button', { class: 'btn', type: 'button', text: 'Preview', onclick: preview }));
     if (!isNew) bar.append(h('button', { class: 'btn danger', type: 'button', text: 'Delete', onclick: function () { del(); } }));
+    bar.append(prog);
     bar.append(h('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: function () { if (!dirty || confirm('Discard your changes?')) drawList(el); } }));
     function schedule() {
       var when = inp(toLocal(art.publishAt || new Date(Date.now() + 3600e3).toISOString()), { type: 'datetime-local' });

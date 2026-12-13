@@ -11,6 +11,7 @@ import { collect, summary, realtime, rollup } from './analytics.js';
 import { proxy, automation } from './github.js';
 import { searchConsole } from './gsc.js';
 import { imageSearch, imageFetch } from './images.js';
+import { translate } from './translate.js';
 
 const PUBLIC_FILES = /^\/(assets\/(login\.css|theme\.js)|brand\/[\w.-]+|favicon\.ico|robots\.txt)$/;
 
@@ -66,6 +67,7 @@ export default {
         if (p === '/api/search-console') return await searchConsole(req, env);
         if (p === '/api/images/search') return await imageSearch(req, env);
         if (p === '/api/images/fetch') return await imageFetch(req, env);
+        if (p === '/api/translate') return await translate(req, env);
         if (p === '/api/ping' && req.method === 'POST') return json({ ok: true, expiresAt: Math.min(s.expires, now() + idle) });
         if (p === '/api/security') {
           const [log, sessions] = await Promise.all([

@@ -73,6 +73,7 @@ collections:
         display_fields: ['categories.*']
       - {name: publishedAt, label: Taariikhda la daabacay, widget: datetime, format: 'YYYY-MM-DDTHH:mm:ssZ', default: '{{now}}'}
       - {name: published, label: La daabacay (bogga ka muuqda), widget: boolean, default: true}
+      - {name: autoTranslate, label: 'Turjun si toos ah: 8-da luqadood (EN, AR, FR, NL, IT, DE, TR, ES)', widget: boolean, default: true, required: false, hint: 'Shid (default): marka aad kaydiso, dashboard-ku wuxuu warka si toos ah ugu turjumaa 8-da luqadood dhowr daqiiqo gudahood. Turjumaad aad adigu saxday lama beddelo.'}
       - {name: breaking, label: Degdeg (12 saac), widget: boolean, default: false}
       - {name: important, label: 'Muhiim (Muhiim hadda, 72 saac)', widget: boolean, default: false, required: false, hint: 'Warka wuxuu galayaa liiska "Muhiim hadda" 72 saac. Tani waa go''aan tifaftir, ma aha tirada akhristayaasha.'}
       - name: section
