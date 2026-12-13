@@ -149,6 +149,22 @@ jobs:
           if [ -z "$ROUTINE_FIRE_URL" ] || [ -z "$ROUTINE_FIRE_TOKEN" ]; then echo "no ROUTINE_FIRE_URL / ROUTINE_FIRE_TOKEN secrets: the Run Auto-Publish Now button explains how to set it up"; exit 0; fi
           printf '%s' "$ROUTINE_FIRE_URL" | npx wrangler secret put ROUTINE_FIRE_URL >/dev/null
           printf '%s' "$ROUTINE_FIRE_TOKEN" | npx wrangler secret put ROUTINE_FIRE_TOKEN >/dev/null && echo "news routine trigger stored in Cloudflare"
+      - name: Photo source keys for Find News Image (only the ones the owner added as repository secrets; stored only in Cloudflare)
+        if: steps.cf.outputs.ready == 'yes'
+        env:
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
+          EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
+          OPENVERSE_TOKEN: ${{ secrets.OPENVERSE_TOKEN }}
+        run: |
+          for k in UNSPLASH_ACCESS_KEY PEXELS_API_KEY PIXABAY_API_KEY FLICKR_API_KEY SMITHSONIAN_API_KEY EUROPEANA_API_KEY OPENVERSE_TOKEN; do
+            v="${!k}"
+            if [ -z "$v" ]; then echo "$k: not added (that photo source stays off)"; continue; fi
+            printf '%s' "$v" | npx wrangler secret put "$k" >/dev/null && echo "$k: stored in Cloudflare"
+          done
       - name: Reset the authenticator app (only when asked)
         if: steps.cf.outputs.ready == 'yes' && github.event.inputs.reset_mfa == 'RESET'
         run: |

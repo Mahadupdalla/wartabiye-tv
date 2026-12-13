@@ -1,0 +1,46 @@
+name: Sawirrada - mashiinka raadinta (image engine test)
+# Unit/integration tests of the news image engine (no network) and a live check of the real photo providers with the
+# 10 news examples. The live report is kept as an artifact. Optional keys come from repository secrets; the live check
+# never fails the run because a provider is down or rate-limited (it reports it).
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'workers/admin/src/imagesearch/**'
+      - 'workers/admin/src/images.js'
+      - 'workers/admin/test/imagesearch*'
+      - '.github/workflows/image-engine.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install
+        working-directory: workers/admin
+        run: npm ci --ignore-scripts
+      - name: Unit and integration tests (fake providers)
+        working-directory: workers/admin
+        run: node --test test/imagesearch.test.mjs test/images.test.mjs
+      - name: Live check of the real providers (10 news examples)
+        working-directory: workers/admin
+        continue-on-error: true
+        env:
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
+          EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
+          OPENVERSE_TOKEN: ${{ secrets.OPENVERSE_TOKEN }}
+        run: node test/imagesearch-live.mjs image-engine-live.md && cat image-engine-live.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: image-engine-live-report
+          path: workers/admin/image-engine-live.md
+          if-no-files-found: ignore
