@@ -75,56 +75,95 @@
   }
 
   // ------------------------------------------------------------------ the website's content, read from the repository
-  var STORE = null, loading = null, TEXTCACHE = {};
-  var Q = 'query($o:String!,$n:String!){repository(owner:$o,name:$n){ref(qualifiedName:"refs/heads/main"){target{oid}}' +
-    'news:object(expression:"main:data/news"){... on Tree{entries{name oid}}}' +
-    'trash:object(expression:"main:data/trash/news"){... on Tree{entries{name oid}}}' +
-    'site:object(expression:"main:data/site.json"){... on Blob{oid text}}' +
-    'imgs:object(expression:"main:img/news"){... on Tree{entries{name oid type object{... on Blob{byteSize}}}}}}}';
+  var STORE = null, loading = null, TEXTCACHE = {}, FIRST = 400;
+  // The file lists come from GitHub's REST "trees" API (one fast call per folder, sizes included). The old single
+  // GraphQL query that listed every article and every photo timed out (GitHub 502/504) once the site passed ~3 000
+  // articles. Texts: the newest FIRST articles are read before the list is shown; the older ones are filled in the
+  // background, and until then they show what the public data/news.json says (an older article opened in the editor
+  // is always read in full first).
+  function treeOf(path) {
+    return gh('GET', '/repos/' + repo() + '/git/trees/' + encodeURIComponent('main:' + path)).then(function (t) { return (t && t.tree) || []; }, function (e) { if (e.status === 404) return []; throw e; });
+  }
+  function retry(fn, n) { return fn().catch(function (e) { if (n > 0 && (!e.status || e.status >= 500)) return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return retry(fn, n - 1); }); throw e; }); }
+  function fillTexts(es) {
+    var p = repo().split('/'), texts = TEXTCACHE;
+    es = es.filter(function (e) { return !texts[e.sha]; });
+    // 25 articles per query; a failed batch is asked again in two halves (down to single files)
+    var batches = []; for (var i = 0; i < es.length; i += 25) batches.push(es.slice(i, i + 25));
+    var run = function (b, tries) { return gql('query($o:String!,$n:String!){repository(owner:$o,name:$n){' + b.map(function (e, j) { return 'b' + j + ':object(oid:"' + e.sha + '"){... on Blob{text}}'; }).join('') + '}}', { o: p[0], n: p[1] }, 0)
+      .then(function (d) { b.forEach(function (e, j) { var o = d.repository['b' + j]; if (o) texts[e.sha] = o.text; }); }, function (err) {
+        tries = (tries || 0) + 1;
+        if (tries > 4 || !/50[234]|timeout|Failed to fetch/i.test(String(err && err.message))) throw err;
+        if (b.length === 1) return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return run(b, tries); });
+        var half = Math.ceil(b.length / 2);
+        return run(b.slice(0, half), tries).then(function () { return run(b.slice(half), tries); });
+      }); };
+    var q = batches.slice(), workers = [];
+    for (var w = 0; w < 4; w++) workers.push((function next() { var b = q.shift(); return b ? run(b).then(next) : Promise.resolve(); })());
+    return Promise.all(workers);
+  }
+  function parseEntry(e, dir, live) {
+    var id = e.path.replace(/\.json$/, ''), t = TEXTCACHE[e.sha], a = null;
+    if (t) { try { a = JSON.parse(t); } catch (x) { a = null; } }
+    if (!a) {
+      if (!t && live) { a = JSON.parse(JSON.stringify(live)); a._partial = true; }
+      else if (!t) a = { id: id, title: id, published: false, _partial: true };
+      else return null;
+    }
+    a._file = dir + '/' + e.path; a._sha = e.sha; if (!a.id) a.id = id;
+    return a;
+  }
+  function build(lists, live, siteText, siteSha, head) {
+    var arts = lists.news.map(function (e) { return parseEntry(e, 'data/news', live[e.path.replace(/\.json$/, '')]); }).filter(Boolean);
+    var trash = lists.trash.filter(function (e) { return TEXTCACHE[e.sha]; }).map(function (e) { return parseEntry(e, 'data/trash/news'); }).filter(Boolean);
+    arts.sort(function (a, b) { return String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')); });
+    trash.sort(function (a, b) { return String(b.deletedAt || '').localeCompare(String(a.deletedAt || '')); });
+    var siteJ = null; try { siteJ = JSON.parse(siteText); } catch (e) {}
+    var imgs = lists.imgs.filter(function (e) { return e.type === 'blob' && /\.(jpe?g|png|webp|gif|avif)$/i.test(e.path); })
+      .map(function (e) { return { path: 'img/news/' + e.path, name: e.path, sha: e.sha, size: e.size }; });
+    return { head: head, articles: arts, trash: trash, site: siteJ, siteSha: siteSha, images: imgs, live: live, liveAt: lists.liveAt, at: Date.now(), partial: arts.some(function (a) { return a._partial; }) };
+  }
+  var bgFill = null;
   function load(force) {
     if (STORE && !force) return Promise.resolve(STORE);
     if (loading && !force) return loading;
-    var p = repo().split('/');
-    // the file list first (small), then the article texts in batches: one huge query can time out on GitHub's side
-    var texts = TEXTCACHE;   // a blob's text never changes: kept by its id between loads
-    function fillTexts(R) {
-      var es = ((R.news && R.news.entries) || []).concat((R.trash && R.trash.entries) || []).filter(function (e) { return /\.json$/.test(e.name) && !texts[e.oid]; });
-      // 40 articles per query; GitHub answers 502 when one query takes over ~10 s (nine languages per article), so a
-      // failed batch is asked again in two halves (down to single files) instead of failing the whole list
-      var batches = []; for (var i = 0; i < es.length; i += 40) batches.push(es.slice(i, i + 40));
-      var run = function (b, tries) { return gql('query($o:String!,$n:String!){repository(owner:$o,name:$n){' + b.map(function (e, j) { return 'b' + j + ':object(oid:"' + e.oid + '"){... on Blob{text}}'; }).join('') + '}}', { o: p[0], n: p[1] }, 0)
-        .then(function (d) { b.forEach(function (e, j) { var o = d.repository['b' + j]; if (o) texts[e.oid] = o.text; }); }, function (err) {
-          tries = (tries || 0) + 1;
-          if (tries > 4 || !/50[234]|timeout|Failed to fetch/i.test(String(err && err.message))) throw err;
-          if (b.length === 1) return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return run(b, tries); });
-          var half = Math.ceil(b.length / 2);
-          return run(b.slice(0, half), tries).then(function () { return run(b.slice(half), tries); });
-        }); };
-      var q = batches.slice(), workers = [];
-      for (var w = 0; w < 4; w++) workers.push((function next() { var b = q.shift(); return b ? run(b).then(next) : Promise.resolve(); })());
-      return Promise.all(workers).then(function () {
-        [R.news, R.trash].forEach(function (t) { ((t && t.entries) || []).forEach(function (e) { e.object = { text: texts[e.oid] }; }); });
-        return R;
-      });
-    }
+    var R = '/repos/' + repo();
     loading = Promise.all([
-      gql(Q, { o: p[0], n: p[1] }).then(function (d) { return fillTexts(d.repository).then(function () { return d; }); }),
+      retry(function () { return gh('GET', R + '/git/ref/heads/main'); }, 2),
+      retry(function () { return treeOf('data/news'); }, 2),
+      retry(function () { return treeOf('data/trash/news'); }, 2),
+      retry(function () { return treeOf('img/news'); }, 2),
+      retry(function () { return gh('GET', R + '/contents/data/site.json?ref=main'); }, 2),
       fetch(site() + 'data/news.json?cb=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
     ]).then(function (r) {
-      var R = r[0].repository, live = {};
-      ((r[1] && r[1].news) || []).forEach(function (x) { live[x.id] = x; });
-      function parse(e) { try { var a = JSON.parse(e.object.text); a._file = 'data/news/' + e.name; a._sha = e.oid; if (!a.id) a.id = e.name.replace(/\.json$/, ''); return a; } catch (x) { return null; } }
-      var arts = ((R.news && R.news.entries) || []).filter(function (e) { return /\.json$/.test(e.name) && e.object && e.object.text; }).map(parse).filter(Boolean);
-      var trash = ((R.trash && R.trash.entries) || []).filter(function (e) { return /\.json$/.test(e.name) && e.object && e.object.text; }).map(function (e) { var a = parse(e); if (a) a._file = 'data/trash/news/' + e.name; return a; }).filter(Boolean);
-      arts.sort(function (a, b) { return String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')); });
-      trash.sort(function (a, b) { return String(b.deletedAt || '').localeCompare(String(a.deletedAt || '')); });
-      var siteJ = null; try { siteJ = JSON.parse(R.site.text); } catch (e) {}
-      var imgs = ((R.imgs && R.imgs.entries) || []).filter(function (e) { return e.type === 'blob' && /\.(jpe?g|png|webp|gif|avif)$/i.test(e.name); })
-        .map(function (e) { return { path: 'img/news/' + e.name, name: e.name, sha: e.oid, size: e.object && e.object.byteSize }; });
-      STORE = { head: R.ref.target.oid, articles: arts, trash: trash, site: siteJ, siteSha: R.site.oid, images: imgs, live: live, liveAt: r[1] && r[1].updatedAt, at: Date.now() };
-      return STORE;
+      var lists = { news: r[1].filter(function (e) { return e.type === 'blob' && /\.json$/.test(e.path); }), trash: r[2].filter(function (e) { return e.type === 'blob' && /\.json$/.test(e.path); }), imgs: r[3], liveAt: r[5] && r[5].updatedAt };
+      var live = {}; ((r[5] && r[5].news) || []).forEach(function (x) { live[x.id] = x; });
+      var siteText = ''; try { siteText = new TextDecoder().decode(Uint8Array.from(atob(String(r[4].content || '').replace(/\s/g, '')), function (c) { return c.charCodeAt(0); })); } catch (e) {}
+      // newest first by file name (ids start with the date); the owner's recent work is always in the first group
+      var byName = lists.news.slice().sort(function (a, b) { return b.path.localeCompare(a.path); });
+      var first = byName.slice(0, FIRST).concat(lists.trash.slice().sort(function (a, b) { return b.path.localeCompare(a.path); }).slice(0, 60));
+      return fillTexts(first).then(function () {
+        STORE = build(lists, live, siteText, r[4].sha, r[0].object.sha);
+        if (STORE.partial && !bgFill) {
+          bgFill = fillTexts(byName.slice(FIRST).concat(lists.trash)).then(function () {
+            if (STORE && STORE.head === r[0].object.sha) { var s = build(lists, live, siteText, r[4].sha, r[0].object.sha); STORE.articles = s.articles; STORE.trash = s.trash; STORE.partial = s.partial; }
+          }).catch(function (e) { console.warn('older articles not loaded yet', e && e.message); }).finally(function () { bgFill = null; });
+        }
+        return STORE;
+      });
     }).finally(function () { loading = null; });
     return loading;
+  }
+  // an older article shown from the public index: read its file before it is edited
+  function fullArticle(a) {
+    if (!a || !a._partial) return Promise.resolve(a);
+    return gh('GET', '/repos/' + repo() + '/git/blobs/' + a._sha).then(function (b) {
+      var t = new TextDecoder().decode(Uint8Array.from(atob(String(b.content || '').replace(/\s/g, '')), function (c) { return c.charCodeAt(0); }));
+      TEXTCACHE[a._sha] = t;
+      var n = JSON.parse(t); n._file = a._file; n._sha = a._sha; if (!n.id) n.id = a.id;
+      var i = STORE.articles.indexOf(a); if (i >= 0) STORE.articles[i] = n;
+      return n;
+    });
   }
   function usedBy(img, exceptId) { return STORE.articles.filter(function (a) { return a.image === img && a.id !== exceptId; }); }
   function featuredIds() { return ((STORE.site && STORE.site.featured) || []).map(function (f) { return typeof f === 'string' ? f : f && f.article; }).filter(Boolean); }
@@ -178,7 +217,7 @@
       TX.busy = true;
       return load(true).then(function () {
         var since = Date.now() - 3 * 86400e3, skip = TX.skip || (TX.skip = {});
-        var a = STORE.articles.find(function (x) { return x.by === 'admin' && x.published !== false && x.autoTranslate !== false && Date.parse(x.publishedAt) > since && !skip[x.id + x._sha] && langsToDo(x, false).length; });
+        var a = STORE.articles.find(function (x) { return !x._partial && x.by === 'admin' && x.published !== false && x.autoTranslate !== false && Date.parse(x.publishedAt) > since && !skip[x.id + x._sha] && langsToDo(x, false).length; });
         if (!a) return;
         var n = JSON.parse(JSON.stringify(a)), todo = langsToDo(n, false);
         return translateArticle(n, todo).then(function (r) {
@@ -418,6 +457,7 @@
 
   // ------------------------------------------------------------------ the article editor
   function openEditor(el, a) {
+    if (a && a._partial) { el.innerHTML = ''; el.append(loadingBox('Opening the article…')); return fullArticle(a).then(function (n) { openEditor(el, n); }, function (e) { failBox(el, e, function () { openEditor(el, a); }); }); }
     var isNew = !a;
     var art = a ? JSON.parse(JSON.stringify(a)) : { title: '', summary: '', body: '', category: ((STORE.site && STORE.site.categories) || ['Siyaasadda'])[0], section: F.section || 'somalia', publishedAt: nowMogadishu(), published: false, breaking: false, important: false, source: 'Wartabiye TV', by: 'admin', timeVerified: true };
     var newPhoto = null;   // {bytes, path, sha, url} (+ rights, fields when found with "Search photo sources")

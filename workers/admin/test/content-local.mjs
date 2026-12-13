@@ -64,10 +64,18 @@ http.createServer(async (req, res) => {
     if (/\/git\/refs\/heads\/main$/.test(u.pathname)) return send(200, { object: { sha: 'c' } });
     return send(403, { message: 'local' });
   }
+  const tm = u.pathname.match(/\/git\/trees\/(.+)$/);
+  if (tm) {   // REST trees ("main:<folder>"), as content.js load() lists the folders
+    const dir = decodeURIComponent(tm[1]).replace(/^main:/, ''), d = join(ROOT, dir);
+    if (!existsSync(d)) return send(404, { message: 'Not Found' });
+    return send(200, { truncated: false, tree: readdirSync(d).map(name => { const f = join(d, name), st = statSync(f), isF = st.isFile(); return { path: name, type: isF ? 'blob' : 'tree', sha: isF ? sha(readFileSync(f)) : 'tree', size: isF ? st.size : undefined }; }) });
+  }
+  const bm = u.pathname.match(/\/git\/blobs\/([0-9a-f]{40})$/);
+  if (bm) { for (const dir of ['data/news', 'data/trash/news']) for (const name of readdirSync(join(ROOT, dir))) { const b = readFileSync(join(ROOT, dir, name)); if (sha(b) === bm[1]) return send(200, { sha: bm[1], content: b.toString('base64'), encoding: 'base64' }); } return send(404, { message: 'Not Found' }); }
   if (/\/git\/ref\/heads\/main$/.test(u.pathname)) return send(200, { object: { sha: 'localhead' } });
   if (/\/git\/commits\//.test(u.pathname)) return send(200, { tree: { sha: 'localtree' } });
   const m = u.pathname.match(/\/contents\/(.+)$/);
-  if (m) { const f = join(ROOT, decodeURIComponent(m[1])); return existsSync(f) ? send(200, { sha: sha(readFileSync(f)) }) : send(404, { message: 'Not Found' }); }
+  if (m) { const f = join(ROOT, decodeURIComponent(m[1])); return existsSync(f) && statSync(f).isFile() ? send(200, { sha: sha(readFileSync(f)), content: readFileSync(f).toString('base64'), encoding: 'base64' }) : send(404, { message: 'Not Found' }); }
   if (/\/actions\/workflows$/.test(u.pathname)) return send(200, { workflows: readdirSync(join(ROOT, '.github', 'workflows')).map((f, i) => ({ id: i + 1, name: f.replace('.yml', ''), path: '.github/workflows/' + f, state: f === 'live-status.yml' ? 'disabled_manually' : 'active', html_url: 'https://github.com/x' })) });
   if (/\/actions\/runs$/.test(u.pathname)) return send(200, { workflow_runs: [{ id: 9, name: 'Daabac bogga (publish)', path: '.github/workflows/publish.yml', status: 'completed', conclusion: 'success', created_at: new Date(Date.now() - 6e5).toISOString(), updated_at: new Date(Date.now() - 4e5).toISOString(), html_url: 'https://github.com/x', display_title: 'test', run_attempt: 1 },
     { id: 8, name: 'feeds', path: '.github/workflows/world-feeds.yml', status: 'completed', conclusion: 'failure', created_at: new Date(Date.now() - 9e5).toISOString(), updated_at: new Date(Date.now() - 8e5).toISOString(), html_url: 'https://github.com/x', display_title: 't', run_attempt: 2 }] });
