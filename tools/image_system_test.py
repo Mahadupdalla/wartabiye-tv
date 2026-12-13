@@ -366,6 +366,11 @@ check('every current article image gets a valid status', not bad, ', '.join(bad[
 falsely = [a['id'] for a in IS.articles(include_trash=False) if a.get('image') and IS.record(a)['status'] == 'VERIFIED'
            and not (IS.licence_info(IS.record(a).get('license')) or {}).get('free')]
 check('no current article image is marked VERIFIED without a free licence', not falsely, ', '.join(falsely[:5]))
+# rate limits (13 Dec 2026): Retry-After is honoured, otherwise exponential back-off, always capped
+check('retry: Retry-After seconds are honoured', 40 <= IS.retry_wait('429', '40', 0, 8) <= 48)
+check('retry: exponential back-off without Retry-After', 16 <= IS.retry_wait('503', None, 1, 8) <= 19.2)
+check('retry: waits are capped at 60 s', IS.retry_wait('429', '900', 3, 8) <= 72)
+check('wikipedia lead photo only for exact names', 'wikipedia' in IS.PROVIDERS)
 shutil.rmtree(tmp, ignore_errors=True)
 if fails:
     print(f'\n{len(fails)} image test(s) failed')

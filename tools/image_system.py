@@ -62,7 +62,8 @@ REGISTRY = os.path.join(root, 'data', 'image-registry.json')
 REPORT = os.path.join(root, 'data', 'image-report.json')
 SETTINGS = os.path.join(root, 'data', 'image-settings.json')
 SOURCES = os.path.join(root, 'data', 'image-sources.json')
-UA = 'WartabiyeTV/1.0 (https://www.wartabiyetv.com/)'
+# Wikimedia's User-Agent policy asks for a tool name, a version and a way to reach the operator (13 Dec 2026)
+UA = 'WartabiyeTV-ImageBot/1.2 (https://www.wartabiyetv.com/xiriir/; free-licence photos for news articles) curl'
 EAT = timezone(timedelta(hours=3))
 # the rules in check_site.py apply in full to automatic articles published from this date on; older articles are
 # reported in /admin/ -> Image sources (data/image-report.json) and keep working as they are
@@ -297,7 +298,7 @@ def _json(p, default):
 
 
 def load_settings():
-    s = {'noPhoto': 'hold', 'providers': ['commons', 'openverse', 'unsplash', 'pexels', 'pixabay'],
+    s = {'noPhoto': 'hold', 'providers': ['wikipedia', 'commons', 'openverse', 'unsplash', 'pexels', 'pixabay'],
          'minWidth': 800, 'minScore': 0.6, 'stockForPeople': False, 'aiIllustrations': False}
     s.update(_json(SETTINGS, {}))
     s['noPhoto'] = 'hold'   # owner's rule of 21 Nov 2026: no image, no publication (the category graphic is never used)
@@ -717,26 +718,47 @@ def score(S, c, nid=None, reg=None, continuing=(), kind='illustrative', min_widt
 
 
 # ------------------------------------------------------------------------------------------------ providers
-# Commons API cool-down (23 Nov 2026: the 21:08 run lost about 35 minutes to HTTP 429 retries on commons.wikimedia.org,
-# each failed call waiting up to a minute, and published 6 sports stories). After a call ends on 429, every process skips
-# commons.wikimedia.org for COMMONS_COOL seconds (the other providers, Openverse first, still answer), then tries again.
+# Rate limits (23 Nov and 13 Dec 2026: sports drafts waited in "Sugaya sawir" because Commons answered HTTP 429 and
+# Openverse gave nothing). Rules now: (1) honour the host's Retry-After header (Commons sends e.g. "retry-after: 40")
+# instead of guessing; (2) exponential back-off with jitter, capped at 60 s; (3) after a call still ends on 429, every
+# process skips that host for its cool-down (the other providers keep answering); (4) one Commons API call returns the
+# licence text of a whole page of results (search_commons), instead of one call per file, so far fewer 429s happen.
 COMMONS_COOL = 180
+COOL_HOSTS = ('commons.wikimedia.org', 'api.openverse.org', 'en.wikipedia.org')
 COMMONS_COOL_FILE = os.path.join(tempfile.gettempdir(), 'wartabiye-commons-429-until')
 
 
-def _commons_cooling(url):
-    if urllib.parse.urlsplit(url).hostname != 'commons.wikimedia.org':
+def _cool_file(host):
+    return COMMONS_COOL_FILE if host == 'commons.wikimedia.org' else os.path.join(tempfile.gettempdir(), 'wartabiye-429-' + host)
+
+
+def _cooling(url):
+    host = urllib.parse.urlsplit(url).hostname
+    if host not in COOL_HOSTS:
         return False
     try:
-        return time.time() < float(open(COMMONS_COOL_FILE).read().strip() or 0)
+        return time.time() < float(open(_cool_file(host)).read().strip() or 0)
     except (OSError, ValueError):
         return False
+
+
+def _commons_cooling(url):   # kept for older callers
+    return _cooling(url)
+
+
+def _cool(url, seconds):
+    host = urllib.parse.urlsplit(url).hostname
+    if host in COOL_HOSTS:
+        try:
+            open(_cool_file(host), 'w').write(str(time.time() + seconds))
+        except OSError:
+            pass
 
 
 # Owner's free Wikimedia personal API token (secret WIKIMEDIA_API_TOKEN, made at https://api.wikimedia.org/ ->
 # "Create key" -> "Personal API token"). Signed-in requests get their own, much higher limit instead of the shared one
 # that answers HTTP 429 to cloud machines (8 Dec 2026: 95 drafts waited in "Sugaya sawir", nearly all for that reason).
-WIKIMEDIA_HOSTS = ('commons.wikimedia.org', 'upload.wikimedia.org', 'api.wikimedia.org')
+WIKIMEDIA_HOSTS = ('commons.wikimedia.org', 'upload.wikimedia.org', 'api.wikimedia.org', 'en.wikipedia.org')
 
 
 def _wikimedia_auth(url):
@@ -744,31 +766,59 @@ def _wikimedia_auth(url):
     return {'Authorization': 'Bearer ' + tok} if tok and urllib.parse.urlsplit(url).hostname in WIKIMEDIA_HOSTS else {}
 
 
+def retry_wait(code, retry_after, i, wait, cap=60):
+    """Seconds to wait before try i+1: the server's Retry-After (seconds or an HTTP date), otherwise wait * 2^i, with
+    up to 20 % jitter so parallel processes do not hit the host again at the same second."""
+    s = None
+    if retry_after:
+        try:
+            s = float(retry_after)
+        except ValueError:
+            try:
+                from email.utils import parsedate_to_datetime
+                s = (parsedate_to_datetime(retry_after) - datetime.now(timezone.utc)).total_seconds()
+            except Exception:
+                s = None
+    if s is None or s < 0:
+        s = wait * (2 ** i)
+    import random
+    return min(cap, s) * (1 + random.random() * 0.2)
+
+
 def fetch(url, out=None, tries=6, headers=None, wait=8):
-    if _commons_cooling(url):
+    if _cooling(url):
         return None
     headers = dict(_wikimedia_auth(url), **(headers or {}))
-    code = ''
-    for i in range(tries):
-        args = ['curl', '-s', '--compressed', '-L', '-m', '40', '-A', UA, '-w', '%{http_code}', url]
-        for k, v in (headers or {}).items():
-            args[1:1] = ['-H', f'{k}: {v}']
-        if out:
-            args[1:1] = ['-o', out]
-        r = subprocess.run(args, capture_output=True)
-        code = r.stdout[-3:].decode(errors='ignore')
-        if code == '200':
-            time.sleep(1.0)
-            return True if out else r.stdout[:-3].decode('utf-8', 'replace')
-        if code in ('400', '401', '403', '404'):
-            return None
-        if i + 1 < tries:
-            time.sleep(wait * (i + 1))  # 429 / 5xx: wait and try again
-    if code == '429' and urllib.parse.urlsplit(url).hostname == 'commons.wikimedia.org':
+    code, ra = '', None
+    hfile = tempfile.NamedTemporaryFile(prefix='wtv-h-', delete=False).name
+    try:
+        for i in range(tries):
+            args = ['curl', '-s', '--compressed', '-L', '-m', '40', '-A', UA, '-D', hfile, '-w', '%{http_code}', url]
+            for k, v in (headers or {}).items():
+                args[1:1] = ['-H', f'{k}: {v}']
+            if out:
+                args[1:1] = ['-o', out]
+            r = subprocess.run(args, capture_output=True)
+            code = r.stdout[-3:].decode(errors='ignore')
+            if code == '200':
+                time.sleep(1.0)
+                return True if out else r.stdout[:-3].decode('utf-8', 'replace')
+            if code in ('400', '401', '403', '404'):
+                return None
+            try:
+                m = re.findall(r'(?im)^retry-after:\s*(.+?)\s*$', open(hfile, errors='ignore').read())
+                ra = m[-1] if m else None
+            except OSError:
+                ra = None
+            if i + 1 < tries:
+                time.sleep(retry_wait(code, ra, i, wait))  # 429 / 5xx: wait and try again
+    finally:
         try:
-            open(COMMONS_COOL_FILE, 'w').write(str(time.time() + COMMONS_COOL))
+            os.remove(hfile)
         except OSError:
             pass
+    if code == '429':
+        _cool(url, max(COMMONS_COOL, retry_wait(code, ra, 0, 0, cap=900) if ra else 0))
     return None
 
 
@@ -826,21 +876,53 @@ def commons_candidate(title, wt=None):
             'width': int(m.group(1)) if m else None, 'credit': wt_field(wt, 'Source')[:200]}
 
 
-def search_commons(q, limit=12):
-    titles = []
-    if q.startswith('cat:'):
-        d = fetch('https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'list': 'categorymembers', 'cmtitle': 'Category:' + q[4:], 'cmtype': 'file', 'cmlimit': limit}), tries=3, wait=5)
-        titles = [p['title'] for p in (json.loads(d) if d else {}).get('query', {}).get('categorymembers', [])]
-    else:
-        d = fetch('https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'list': 'search', 'srsearch': q + ' filetype:bitmap', 'srnamespace': 6, 'srlimit': limit}), tries=3, wait=5)
-        titles = [p['title'] for p in (json.loads(d) if d else {}).get('query', {}).get('search', [])]
+def commons_batch(params, limit=12):
+    """ONE Commons API call that returns the files AND their description pages (licence, author), instead of one
+    action=raw call per file (13 Dec 2026: 13 calls per search were what made Commons answer HTTP 429)."""
+    p = dict(params, action='query', format='json', formatversion=2, prop='revisions', rvprop='content', rvslots='main', maxlag=5)
+    d = fetch('https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode(p), tries=3, wait=5)
+    try:
+        pages = (json.loads(d) if d else {}).get('query', {}).get('pages', [])
+    except ValueError:
+        pages = []
+    pages.sort(key=lambda x: x.get('index', 0))
     out = []
-    for t in titles:
-        if t.lower().endswith(('.jpg', '.jpeg', '.png')):
-            c = commons_candidate(t)
-            if c:
-                out.append(c)
-    return out
+    for pg in pages:
+        t = pg.get('title') or ''
+        if not t.lower().endswith(('.jpg', '.jpeg', '.png')) or pg.get('missing'):
+            continue
+        try:
+            wt = pg['revisions'][0]['slots']['main']['content']
+        except (KeyError, IndexError, TypeError):
+            wt = None
+        c = commons_candidate(t, wt) if wt else None
+        if c:
+            out.append(c)
+    return out[:limit]
+
+
+def search_commons(q, limit=12):
+    if q.startswith('cat:'):
+        return commons_batch({'generator': 'categorymembers', 'gcmtitle': 'Category:' + q[4:], 'gcmtype': 'file', 'gcmlimit': limit}, limit)
+    return commons_batch({'generator': 'search', 'gsrsearch': q + ' filetype:bitmap', 'gsrnamespace': 6, 'gsrlimit': limit}, limit)
+
+
+def search_wikipedia(q, limit=1):
+    """No-key fallback for a named person, club or stadium: the lead photo of the English Wikipedia article with that
+    exact title (e.g. "Erling Haaland"). Only a file that lives on Wikimedia Commons with a free licence is returned
+    (a Wikipedia "fair use" file is not on Commons and is skipped); the photo still has to pass the same identity and
+    licence checks as every other candidate."""
+    title = q.strip() if any(ch.isupper() for ch in q) else q.strip().title()   # subjects() lower-cases names
+    d = fetch('https://en.wikipedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'formatversion': 2, 'prop': 'pageimages',
+              'piprop': 'name', 'redirects': 1, 'titles': title[:200]}), tries=2, wait=5)
+    try:
+        pages = (json.loads(d) if d else {}).get('query', {}).get('pages', [])
+    except ValueError:
+        pages = []
+    names = [pg['pageimage'] for pg in pages if pg.get('pageimage')]
+    if not names:
+        return []
+    return commons_batch({'titles': '|'.join('File:' + n.replace('_', ' ') for n in names[:limit])}, limit)
 
 
 def openverse_candidate(x):
@@ -898,7 +980,7 @@ def search_pixabay(q, limit=10):
              'directUrl': x.get('largeImageURL'), 'width': x.get('imageWidth'), 'height': x.get('imageHeight'), 'date': None} for x in res]
 
 
-PROVIDERS = {'commons': search_commons, 'openverse': search_openverse, 'unsplash': search_unsplash, 'pexels': search_pexels, 'pixabay': search_pixabay}
+PROVIDERS = {'wikipedia': search_wikipedia, 'commons': search_commons, 'openverse': search_openverse, 'unsplash': search_unsplash, 'pexels': search_pexels, 'pixabay': search_pixabay}
 KEYS = {'unsplash': 'UNSPLASH_ACCESS_KEY', 'pexels': 'PEXELS_API_KEY', 'pixabay': 'PIXABAY_API_KEY'}
 
 
@@ -921,12 +1003,18 @@ def queries_for(S, extra=()):
 
 def gather(S, queries, providers=None):
     settings = load_settings()
-    providers = providers or settings['providers']
+    providers = list(providers or settings['providers'])
+    # the Wikipedia lead photo (no key) goes before Commons search whenever Commons is asked (13 Dec 2026)
+    if 'commons' in providers and 'wikipedia' not in providers:
+        providers.insert(providers.index('commons'), 'wikipedia')
+    exact = {x.strip().lower() for x in list(S.get('people') or []) + list(S.get('orgs') or [])}
     seen, out = set(), []
     for q in queries:
         for p in providers:
             if p not in PROVIDERS:
                 continue
+            if p == 'wikipedia' and q.strip().lower() not in exact:
+                continue  # only an exact person / club / organisation name is a Wikipedia article title
             if p in KEYS and S['people'] and not settings.get('stockForPeople'):
                 continue  # stock photos never show the real people of a news story
             try:

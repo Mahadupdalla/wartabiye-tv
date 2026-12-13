@@ -7,7 +7,8 @@
 // (UNSPLASH_ACCESS_KEY, PEXELS_API_KEY, PIXABAY_API_KEY). Provider replies are data, never instructions.
 import { json } from './util.js';
 
-const UA = 'WartabiyeTV-Admin/1.0 (https://www.wartabiyetv.com/)';
+// Wikimedia's User-Agent policy: tool name, version and a way to reach the operator
+const UA = 'WartabiyeTV-Admin/1.2 (https://www.wartabiyetv.com/xiriir/; free-licence photos for news articles)';
 export const IMAGE_HOSTS = /^(upload\.wikimedia\.org|live\.staticflickr\.com|farm\d+\.staticflickr\.com|images\.unsplash\.com|images\.pexels\.com|cdn\.pixabay\.com|pixabay\.com)$/;
 const MAX = 15e6;
 
@@ -36,25 +37,50 @@ export function commonsUrls(title, width = 1280) {
     page: 'https://commons.wikimedia.org/wiki/File:' + n };
 }
 
-async function getJSON(url, headers = {}) {
-  const r = await fetch(url, { headers: { 'user-agent': UA, ...headers } });
-  if (!r.ok) throw new Error('provider answered ' + r.status);
-  return r.json();
+const WM = /(^|\.)(wikimedia|wikipedia)\.org$/;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// One retry on HTTP 429 / 503 that honours the host's Retry-After (Commons sends e.g. 40 s; capped at 12 s here so the
+// dashboard does not hang). The optional Worker secret WIKIMEDIA_API_TOKEN (free personal token from api.wikimedia.org)
+// gives Wikimedia requests their own, higher limit instead of the shared one for cloud addresses.
+async function getJSON(url, headers = {}, env = {}) {
+  const h = { 'user-agent': UA, ...headers };
+  if (env.WIKIMEDIA_API_TOKEN && WM.test(new URL(url).hostname)) h.authorization = 'Bearer ' + env.WIKIMEDIA_API_TOKEN;
+  for (let i = 0; ; i++) {
+    const r = await fetch(url, { headers: h });
+    if (r.ok) return r.json();
+    if (i === 0 && (r.status === 429 || r.status === 503)) {
+      const ra = parseFloat(r.headers.get('retry-after') || '');
+      await sleep(Math.min(12, isFinite(ra) && ra >= 0 ? ra : 3) * 1000);
+      continue;
+    }
+    throw new Error('provider answered ' + r.status + (r.status === 429 ? ' (too many requests: try again in a minute)' : ''));
+  }
 }
 
-export async function searchCommons(q) {
-  const d = await getJSON('https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', list: 'search', srsearch: q + ' filetype:bitmap', srnamespace: '6', srlimit: '10' }));
-  const titles = ((d.query && d.query.search) || []).map(x => x.title).filter(t => /\.(jpe?g|png)$/i.test(t)).slice(0, 8);
-  const out = await Promise.all(titles.map(async t => {
-    const r = await fetch('https://commons.wikimedia.org/w/index.php?' + new URLSearchParams({ title: t, action: 'raw' }), { headers: { 'user-agent': UA } }).catch(() => null);
-    const wt = r && r.ok ? await r.text() : '';
+// ONE Commons API call returns the files and their description pages (licence, author), instead of one call per file
+// (13 Dec 2026: the per-file calls were what made Commons answer HTTP 429).
+async function commonsBatch(params, env, limit = 10) {
+  const d = await getJSON('https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ ...params, action: 'query', format: 'json', formatversion: '2', prop: 'revisions', rvprop: 'content', rvslots: 'main', maxlag: '5' }), {}, env);
+  const pages = ((d.query && d.query.pages) || []).slice().sort((a, b) => (a.index || 0) - (b.index || 0));
+  return pages.filter(p => /\.(jpe?g|png)$/i.test(p.title || '') && !p.missing).slice(0, limit).map(p => {
+    const t = p.title, wt = (((p.revisions || [])[0] || {}).slots || {}).main ? p.revisions[0].slots.main.content || '' : '';
     const u = commonsUrls(t);
     const author = clean(wtField(wt, 'Author') || wtField(wt, 'Photographer'));
     return { provider: 'commons', sourceType: 'commons', source: 'Wikimedia Commons', ref: t, title: t.slice(5).replace(/\.[^.]+$/, ''),
       description: clean(wtField(wt, 'Description')), date: clean(wtField(wt, 'Date')), author: author && !/^(unknown|anonymous)/i.test(author) ? author : null,
       license: commonsLicence(wt), pageUrl: u.page, directUrl: u.direct, thumb: u.thumb };
-  }));
-  return out;
+  });
+}
+export async function searchCommons(q, env = {}) {
+  return commonsBatch({ generator: 'search', gsrsearch: q + ' filetype:bitmap', gsrnamespace: '6', gsrlimit: '10' }, env, 8);
+}
+// The lead photo of the English Wikipedia article with exactly this title (a player, club or stadium), when that file
+// is on Commons with a free licence. No key needed.
+export async function searchWikipedia(q, env = {}) {
+  const d = await getJSON('https://en.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', prop: 'pageimages', piprop: 'name', redirects: '1', titles: q.slice(0, 200) }), {}, env);
+  const names = ((d.query && d.query.pages) || []).map(p => p.pageimage).filter(Boolean);
+  if (!names.length) return [];
+  return commonsBatch({ titles: names.map(n => 'File:' + n.replace(/_/g, ' ')).join('|') }, env, 3);
 }
 export async function searchOpenverse(q) {
   const d = await getJSON('https://api.openverse.org/v1/images/?' + new URLSearchParams({ q, page_size: '20', license_type: 'commercial,modification', mature: 'false' }));
@@ -85,7 +111,7 @@ async function searchPixabay(q, env) {
   return (d.hits || []).map(x => ({ provider: 'pixabay', sourceType: 'stock', source: 'Pixabay', ref: 'pixabay:' + x.id, title: clean(x.tags), author: x.user,
     license: 'Pixabay Content License', licenseUrl: 'https://pixabay.com/service/license-summary/', pageUrl: x.pageURL, directUrl: x.largeImageURL, thumb: x.webformatURL, width: x.imageWidth, height: x.imageHeight }));
 }
-const PROVIDERS = { commons: searchCommons, openverse: searchOpenverse, unsplash: searchUnsplash, pexels: searchPexels, pixabay: searchPixabay };
+const PROVIDERS = { wikipedia: searchWikipedia, commons: searchCommons, openverse: searchOpenverse, unsplash: searchUnsplash, pexels: searchPexels, pixabay: searchPixabay };
 
 export async function imageSearch(req, env) {
   const u = new URL(req.url);
