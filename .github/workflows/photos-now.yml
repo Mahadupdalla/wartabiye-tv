@@ -1,0 +1,55 @@
+# Photos right after a news run (owner, 13 Dec 2026: "I don't want news delayed like that again"). The news run's
+# machine often gets HTTP 429 from Wikimedia and Openverse, so its stories wait in "Sugaya sawir". Until now the photo
+# rescue only looked every 10 minutes from the source-monitor loop; this starts it at once when a news run pushes, on
+# GitHub's runner with the owner's WIKIMEDIA_API_TOKEN, and tries again 5 and 15 minutes later for the drafts still waiting.
+# Same rules as the loop's rescue (tools/image_system.py rescue): only a certain photo of the story's person / subject,
+# using the names the news run gave to `find` (imageHints). Nothing is published without a photo.
+name: Sawirro - isla markiiba (after a news run)
+on:
+  push:
+    branches: [main]
+    paths: ['data/news/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: photos-now
+  cancel-in-progress: false
+jobs:
+  rescue:
+    # only the news runs' own commits ("Wararka <date> <time>: ..."), never this workflow's or the dashboard's
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Wararka ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install -q pillow
+      - name: Photos for the new drafts (now, then after 5 and 15 minutes)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
+        run: |
+          git config user.name wartabiye-bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          total=0
+          for pause in 0 300 600; do
+            sleep "$pause"
+            git pull -q --rebase origin main || { git rebase --abort; git reset -q --hard origin/main; }
+            # retry-hours 0: every waiting draft is tried in each of the three passes
+            python3 tools/image_system.py rescue --limit 20 --budget 420 --state /tmp/now-state.json --retry-hours 0 | tee /tmp/r.txt
+            rm -f img/news/.*.part
+            new=$(grep -c '^rescued ' /tmp/r.txt || true); new=${new:-0}
+            [ "$new" -gt 0 ] || { git checkout -q -- data/ img/ 2>/dev/null; git clean -qf img/news 2>/dev/null; continue; }
+            if python3 tools/build_news.py >/dev/null && python3 tools/check_site.py >/dev/null; then
+              git add data/news/ img/news/
+            else
+              echo "::warning::photos did not pass the site check: not published"; git checkout -q -- data/ img/; git clean -qf img/news; continue
+            fi
+            git commit -q -m "Sawirro: $new war oo sugayay sawir ayaa la helay sawir, waana la daabacay" || continue
+            git reset -q --hard HEAD; git clean -qf data/lite data/story 2>/dev/null || true
+            ok=0; for d in 2 4 8 16; do git pull -q --rebase origin main && git push -q origin HEAD:main && { ok=1; break; }; git rebase --abort >/dev/null 2>&1 || true; sleep $d; done
+            [ "$ok" = 1 ] || { echo "::warning::push failed"; continue; }
+            total=$((total + new))
+            gh workflow run publish.yml --repo "${{ github.repository }}" --ref main || true
+          done
+          echo "### $total waiting drafts published with a photo" >> "$GITHUB_STEP_SUMMARY"
