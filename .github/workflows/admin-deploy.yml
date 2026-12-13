@@ -106,7 +106,16 @@ jobs:
         id: deploy
         run: |
           node scripts/prepare.mjs
-          npx wrangler deploy 2>&1 | tee deploy.log
+          # one-tick translation (src/translate.js) uses Workers AI through an "AI" binding (free plan: 10 000 neurons a
+          # day). If this Cloudflare token or account cannot add it, the dashboard is deployed without it and says so.
+          cp wrangler.toml wrangler.noai.toml
+          printf '\n[ai]\nbinding = "AI"\n' >> wrangler.toml
+          if ! npx wrangler deploy 2>&1 | tee deploy.log || ! grep -qE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log; then
+            echo "::warning::Deploy with Workers AI failed; deploying without automatic translation (add 'Workers AI: Read' to the Cloudflare token to switch it on)."
+            cp wrangler.noai.toml wrangler.toml
+            npx wrangler deploy 2>&1 | tee deploy.log
+          fi
+          rm -f wrangler.noai.toml
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           [ -n "$url" ] || { echo "::error::no workers.dev address in the deploy output"; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"

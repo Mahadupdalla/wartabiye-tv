@@ -94,6 +94,16 @@ for f in sorted(glob.glob(os.path.join(root, 'data', 'news', '*.json'))):
         n['image'] = n['image'].lstrip('/')
     # a photo saved without a description (13 Dec 2026: two articles from the full editor stopped EVERY publication for
     # a day): the headline describes the story's photo well enough for readers and Google, so it is used instead
+    # an owner article posted with only headline, text, photo and category: the summary is the text's opening sentence
+    if not str(n.get('summary') or '').strip() and str(n.get('body') or '').strip():
+        import re as _re
+        _p = next((x.strip() for x in _re.split(r'\n{2,}', n['body']) if x.strip() and not x.strip().startswith('## ')), '')
+        _out = ''
+        for _s in _re.findall(r'[^.!?]+[.!?]+["”’]?\s*|[^.!?]+$', _p) or [_p]:
+            if len(_out) >= 120 and _out: break
+            _out += _s
+        _out = _out.strip()
+        n['summary'] = (_out[:317].rsplit(' ', 1)[0] + '…') if len(_out) > 320 else _out
     if n.get('image') and not str(n.get('imageAlt') or '').strip() and str(n.get('title') or '').strip():
         n['imageAlt'] = n['title'].strip()
     # Rule: no article goes public without its own photo. An article without a photo file (or whose photo is
