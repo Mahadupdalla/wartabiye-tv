@@ -239,6 +239,8 @@
     return C().gh('GET', '/repos/' + C().repo() + '/contents/' + tp.split('/').map(encodeURIComponent).join('/')).then(function (x) { ch.push({ path: tp, delete: true, expect: x.sha }); return ch; }, function () { return ch; });
   }
   function commitArticle(a, n, extra, msg, label) {
+    // an older article still shown from the public index (content.js load): never write that copy back
+    if (a && a._partial) { C().toast('This older article is still loading. Try again in a minute.', true); return Promise.reject(new Error('article still loading')); }
     var changes = [{ path: a._file || 'data/news/' + a.id + '.json', text: C().json2(n), expect: a._sha }].concat(extra || []);
     return C().commitFiles(changes, msg).then(function (c) {
       C().track(label + ': ' + n.title, c, n.published !== false ? { id: n.id, expect: 'present', title: n.title, image: n.image } : { id: n.id, expect: 'absent' }, n.published !== false ? C().articleUrl(n.id) : null);
