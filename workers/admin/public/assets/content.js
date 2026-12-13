@@ -375,6 +375,7 @@
       h('p', { text: STORE.articles.length + ' articles in the website files (' + STORE.articles.filter(function (a) { return a.published !== false; }).length + ' published). This is the same content readers see on wartabiyetv.com.' })),
       h('div', { class: 'actions' },
         h('button', { class: 'btn primary', type: 'button', html: W().ic('plus') + '<span>New article</span>', onclick: function () { openEditor(el, null); } }),
+        F.section === 'sports' && window.WTV_SPORTS ? h('button', { class: 'btn primary', type: 'button', html: W().ic('refresh') + '<span>Fetch Sports News &amp; Free Images</span>', title: 'Sports drafts waiting for a photo: find a free-licence photo for each, preview, swap, and publish them all in one commit', onclick: function () { window.WTV_SPORTS.open(function () { drawList(el); }); } }) : null,
         h('button', { class: 'btn', type: 'button', html: W().ic('refresh') + '<span>Reload</span>', onclick: function () { el.innerHTML = ''; el.append(loadingBox()); load(true).then(function () { drawList(el); }, function (e) { failBox(el, e, function () { drawList(el); }); }); } })));
     el.append(head);
     var tabs = h('div', { class: 'seg', role: 'tablist' });
@@ -930,5 +931,6 @@
   // shared with the Image sources screen (images-admin.js)
   window.WTV_C = { gh: gh, commitFiles: commitFiles, load: load, store: function () { return STORE; }, toast: toast, modal: modal, cropDialog: cropDialog,
     pickFile: pickFile, thumb: thumb, full: full, json2: json2, fmtDate: fmtDate, site: site, repo: repo, track: track, articleUrl: articleUrl, usedBy: usedBy,
-    chip: chip, inp: inp, sel: sel, field: field, loadingBox: loadingBox, failBox: failBox, slug: slug, nowMogadishu: nowMogadishu };
+    chip: chip, inp: inp, sel: sel, field: field, loadingBox: loadingBox, failBox: failBox, slug: slug, nowMogadishu: nowMogadishu,
+    translateArticle: translateArticle, langsToDo: langsToDo, trStatus: trStatus, ensurePeriod: ensurePeriod };
 })();

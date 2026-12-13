@@ -131,6 +131,13 @@ jobs:
           if [ -z "$GSC_SERVICE_ACCOUNT" ]; then echo "Search Console not connected (no GSC_SERVICE_ACCOUNT secret): the admin shows the website's own SEO checks only"; exit 0; fi
           printf '%s' "$GSC_SERVICE_ACCOUNT" | jq -e '.client_email and .private_key' >/dev/null || { echo "::error::GSC_SERVICE_ACCOUNT is not a Google service-account JSON key"; exit 1; }
           printf '%s' "$GSC_SERVICE_ACCOUNT" | npx wrangler secret put GSC_SERVICE_ACCOUNT >/dev/null && echo "Search Console access stored in Cloudflare"
+      - name: Photo search limits (copies the WIKIMEDIA_API_TOKEN repository secret, when set, to the Worker)
+        if: steps.cf.outputs.ready == 'yes'
+        env: { WIKIMEDIA_API_TOKEN: '${{ secrets.WIKIMEDIA_API_TOKEN }}' }
+        run: |
+          # signed-in Wikimedia requests get their own, higher limit instead of the shared one that answers HTTP 429
+          if [ -z "$WIKIMEDIA_API_TOKEN" ]; then echo "no WIKIMEDIA_API_TOKEN secret: photo search uses the shared Wikimedia limit"; exit 0; fi
+          printf '%s' "$WIKIMEDIA_API_TOKEN" | npx wrangler secret put WIKIMEDIA_API_TOKEN >/dev/null && echo "Wikimedia token stored in Cloudflare"
       - name: Reset the authenticator app (only when asked)
         if: steps.cf.outputs.ready == 'yes' && github.event.inputs.reset_mfa == 'RESET'
         run: |
