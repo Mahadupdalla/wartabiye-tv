@@ -1,0 +1,44 @@
+name: 'Ilaha 100-ka: tijaabo (source probe)'
+# The owner's list of 100 Somali sources (data/world/sources.json, "ownerListNo"; 13 Dec 2026). Once a day, and on demand,
+# GitHub's runners (open internet) look for each source's official feed (tools/source_probe.py, robots.txt respected) and
+# switch on the sources that publish fresh news; a source that stops working for 3 checks in a row is switched off again.
+# On a work branch it only prints the report. Nothing here writes an article.
+on:
+  schedule:
+    - cron: '40 2 * * *'   # 05:40 Nairobi
+  workflow_dispatch:
+  push:
+    branches-ignore: [main, world-feed, fast-feed, live-data]
+    paths: ['tools/source_probe.py', '.github/workflows/sources-probe.yml']
+permissions:
+  contents: write
+concurrency:
+  group: sources-probe-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Self-test
+        run: python3 tools/source_probe.py test
+      - name: Probe (report only on a work branch)
+        if: github.ref != 'refs/heads/main'
+        run: python3 tools/source_probe.py
+      - name: Probe and switch on the working sources (main)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          python3 tools/source_probe.py --apply
+          python3 tools/fast_monitor.py test && python3 tools/source_probe.py test
+          git add data/world/sources.json data/world/source-probe.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git config user.name "wartabiye-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Ilaha: tijaabada ilaha 100-ka ah"
+          for d in 2 4 8 16 32 0; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            git rebase --abort 2>/dev/null || true
+            [ "$d" = 0 ] || sleep "$d"
+          done
+          echo "::error::could not save the probe result"; exit 1

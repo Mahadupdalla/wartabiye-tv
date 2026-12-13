@@ -238,7 +238,15 @@
   V.automation = function (el) {
     el.innerHTML = '';
     el.append(hero('News automation', 'Every scheduled job, its last and next run, what it found and published, and its errors. Read live from GitHub Actions and the automation reports.',
-      [h('button', { class: 'btn', type: 'button', html: W().ic('refresh') + '<span>Refresh</span>', onclick: function () { V.automation(el); } })]));
+      [h('button', { class: 'btn primary', type: 'button', id: 'runNowBtn', html: W().ic('refresh') + '<span>Run Auto-Publish Now</span>', onclick: function (ev) {
+        var b = ev.currentTarget; if (!confirm('Start the news run now? It writes and publishes the next batch of articles and uses Claude plan usage like a scheduled run.')) return;
+        b.disabled = true; b.querySelector('span').textContent = 'Starting…';
+        fetch('/api/run-now', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (j) {
+          b.querySelector('span').textContent = j.ok ? 'Started' : 'Run Auto-Publish Now'; b.disabled = !!j.ok;
+          alert(j.ok ? 'The news run has started. New articles appear on the website when it finishes (usually within 1–2 hours).' : (j.text || 'The run could not be started.'));
+        }).catch(function () { b.disabled = false; b.querySelector('span').textContent = 'Run Auto-Publish Now'; alert('The run could not be started.'); });
+      } }),
+      h('button', { class: 'btn', type: 'button', html: W().ic('refresh') + '<span>Refresh</span>', onclick: function () { V.automation(el); } })]));
     var top = h('div', null, skel(80)), jobs = h('div', null, skel(300)), news = h('div', null, skel(200)), sports = h('div', null, skel(160)), live = h('div', null, skel(160)), runs = h('div', null, skel(200));
     el.append(top, section('Scheduled jobs', 'State, last run and next planned run. GitHub may start a planned run a few minutes late.', jobs),
       h('div', { class: 'grid cols-2' }, section('Regular news: last collection', 'From the news collector report (data/world/status.json)', news), section('Sports and results', 'Sports writer and results reports', sports)),

@@ -138,6 +138,13 @@ jobs:
           # signed-in Wikimedia requests get their own, higher limit instead of the shared one that answers HTTP 429
           if [ -z "$WIKIMEDIA_API_TOKEN" ]; then echo "no WIKIMEDIA_API_TOKEN secret: photo search uses the shared Wikimedia limit"; exit 0; fi
           printf '%s' "$WIKIMEDIA_API_TOKEN" | npx wrangler secret put WIKIMEDIA_API_TOKEN >/dev/null && echo "Wikimedia token stored in Cloudflare"
+      - name: Run Auto-Publish Now button (copies ROUTINE_FIRE_URL and ROUTINE_FIRE_TOKEN, when set, to the Worker)
+        if: steps.cf.outputs.ready == 'yes'
+        env: { ROUTINE_FIRE_URL: '${{ secrets.ROUTINE_FIRE_URL }}', ROUTINE_FIRE_TOKEN: '${{ secrets.ROUTINE_FIRE_TOKEN }}' }
+        run: |
+          if [ -z "$ROUTINE_FIRE_URL" ] || [ -z "$ROUTINE_FIRE_TOKEN" ]; then echo "no ROUTINE_FIRE_URL / ROUTINE_FIRE_TOKEN secrets: the Run Auto-Publish Now button explains how to set it up"; exit 0; fi
+          printf '%s' "$ROUTINE_FIRE_URL" | npx wrangler secret put ROUTINE_FIRE_URL >/dev/null
+          printf '%s' "$ROUTINE_FIRE_TOKEN" | npx wrangler secret put ROUTINE_FIRE_TOKEN >/dev/null && echo "news routine trigger stored in Cloudflare"
       - name: Reset the authenticator app (only when asked)
         if: steps.cf.outputs.ready == 'yes' && github.event.inputs.reset_mfa == 'RESET'
         run: |
