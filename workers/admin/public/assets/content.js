@@ -192,6 +192,12 @@
     });
   }
   setTimeout(autoQueue, 20000); setInterval(autoQueue, 180000);
+  function leadOf(body) {
+    var p = String(body || '').split(/\n{2,}/).map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^##\s/.test(x); })[0] || '';
+    var out = '', parts = p.match(/[^.!?]+[.!?]+["”’]?\s*|[^.!?]+$/g) || [p];
+    for (var i = 0; i < parts.length && (out.length < 120 || !out); i++) out += parts[i];
+    out = out.trim(); return out.length > 320 ? out.slice(0, 317).replace(/\s+\S*$/, '') + '…' : out;
+  }
   function json2(o) { var c = {}; for (var k in o) if (k.charAt(0) !== '_') c[k] = o[k]; return JSON.stringify(c, null, 2) + '\n'; }
   function fmtDate(iso) { var d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Mogadishu' }); }
   // a date as Mogadishu wall-clock time (UTC+3) for a datetime-local field
@@ -438,7 +444,7 @@
     var kind = sel(art.imageKind || '', [['', '—'], ['actual', 'Photo of the event'], ['illustrative', 'Illustration / file photo']]);
 
     var main = h('div', { class: 'card ed-main' }, h('h3', { text: 'Somali (main text)' }),
-      field('Headline', title, 'Under 120 characters works best.'), field('Summary (introduction)', summary, '1–2 sentences with the main fact: who, what, where, when. Shown on the cards and above the article.'),
+      field('Headline', title, 'Under 120 characters works best.'), field('Summary (optional)', summary, 'Leave empty: the first sentence of the text is used. Or write 1–2 sentences with the main fact: who, what, where, when. Shown on the cards and above the article.'),
       field('Full text', body, 'The complete report in your own words (never copy another outlet\'s text). Leave an empty line between paragraphs. A line that starts with "## " is a subheading, e.g. "## Waxa xiga". Cover what happened, who, where, when, background, verified statements, what happens next, and end with a conclusion. The automatic news task never changes an article you saved here.'), meter);
     function drawMeter() {
       var c = completeness(body.value); meter.innerHTML = '';
@@ -530,6 +536,10 @@
         t.status = 'manual';
         if (t.title) n[l[0]] = t; else delete n[l[0]];
       });
+      // only headline, text, photo and category are needed: an empty summary is the text's opening sentence(s), an
+      // empty photo description is the headline
+      if (!n.summary && n.body) n.summary = leadOf(n.body);
+      if (n.image && !n.imageAlt && n.title) n.imageAlt = n.title;
       if (autoTr.firstChild.checked) delete n.autoTranslate; else n.autoTranslate = false;
       if (publish === true) { n.published = true; delete n.imagePending; delete n.heldBy; delete n.publishAt; }
       if (publish === false) n.published = false;
@@ -544,12 +554,11 @@
       if (isNaN(Date.parse(n.publishedAt))) e.push('The date is not valid.');
       if (n.sourceUrl && !/^https?:\/\//.test(n.sourceUrl)) e.push('The source link must start with https://');
       if (n.published !== false || n.publishAt) {
-        if (!n.summary) e.push('Write a summary.');
+        if (!n.summary) e.push('Write the article text.');
         if (!n.image) e.push('A published article needs its own photo (upload one or save as draft).');
         else {
           var others = newPhoto ? [] : usedBy(n.image, n.id);
           if (others.length) e.push('This photo is already used by “' + others[0].title + '”. Choose or upload a different photo.');
-          if (!n.imageAlt) e.push('Describe the photo (alt text).');
           if (n.by !== 'admin' && (!n.imageCredit || !n.imageLicense)) e.push('Add the photo credit and licence.');
         }
         var dupe = n.sourceUrl && STORE.articles.find(function (x) { return x.id !== n.id && x.published !== false && (x.sourceUrl || '').split('?')[0] === n.sourceUrl.split('?')[0]; });
