@@ -1265,7 +1265,10 @@ def _pick_certain(n):
         # the photo must show the story's MAIN person: the name has to be in the story's own headline, not only somewhere
         # in the text (29 Nov 2026: a photo of another player named in passing is a wrong photo)
         head = fold(' '.join(str(x or '') for x in (n.get('title'), (n.get('en') or {}).get('title') if isinstance(n.get('en'), dict) else '')))
-        if not _has(head, who):
+        # headlines usually give only the family name ("McTominay answers Pulisic's goal", 14 Dec 2026: 9 drafts with a
+        # correct photo of their main person waited because the headline did not repeat the first name)
+        last = who.split()[-1] if len(who.split()) > 1 else ''
+        if not (_has(head, who) or (len(last) >= 4 and re.search(r'\b' + re.escape(last) + r'\b', head))):
             continue
         # a "person" whose photo title shows an animal, a ship, a building... is a nickname or another subject
         # (8 Dec 2026: 'White Tiger' gave a tiger, 'Sam Male' a sailing ship)
