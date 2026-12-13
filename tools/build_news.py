@@ -92,6 +92,10 @@ for f in sorted(glob.glob(os.path.join(root, 'data', 'news', '*.json'))):
         continue
     if n.get('image') and n['image'].startswith('/'):
         n['image'] = n['image'].lstrip('/')
+    # a photo saved without a description (13 Dec 2026: two articles from the full editor stopped EVERY publication for
+    # a day): the headline describes the story's photo well enough for readers and Google, so it is used instead
+    if n.get('image') and not str(n.get('imageAlt') or '').strip() and str(n.get('title') or '').strip():
+        n['imageAlt'] = n['title'].strip()
     # Rule: no article goes public without its own photo. An article without a photo file (or whose photo is
     # missing) stays pending for review in /admin/ ("Sugaya sawir") until a legal, relevant photo is added.
     if not result_card(n) and (not n.get('image') or not os.path.isfile(os.path.join(root, n['image']))):
