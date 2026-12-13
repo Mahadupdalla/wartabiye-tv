@@ -124,7 +124,13 @@
   // the evening's fresh news for the rest of the day (owner's report, 19 Nov 2026: "all is old news").
   function rankScore(it,now){var t=new Date(it.publishedAt).getTime();var h=isNaN(t)?1e4:Math.max(0,(now-t)/36e5);
     var fade=Math.max(0,1-h/12);if(isBreaking(it))h-=6*fade;if(it.important)h-=3*fade;if(it.timeVerified===false)h+=2;return h}
-  function mixFeed(list){var now=Date.now();var q=list.map(function(x,i){return {x:x,s:rankScore(x,now),i:i}}).sort(function(a,b){return a.s-b.s||a.i-b.i}).map(function(o){return o.x});
+  // "War Degdeg ah" pinned on top (owner's decision, 13 Dec 2026): a breaking story stays FIRST on the home feed for its first
+  // 3 hours (newest breaking first); after that it returns to the fading bonus above, so old breaking news never blocks fresh news.
+  var PIN_BREAK_MS=3*3600e3;
+  function pinBreak(it,now){if(!isBreaking(it))return false;var t=new Date(it.publishedAt).getTime();return now-t<PIN_BREAK_MS}
+  function mixFeed(list){var now=Date.now();var pin=list.filter(function(x){return pinBreak(x,now)}).sort(function(a,b){return new Date(b.publishedAt)-new Date(a.publishedAt)});
+    if(pin.length)return pin.concat(mixFeed0(list.filter(function(x){return !pinBreak(x,now)})));return mixFeed0(list)}
+  function mixFeed0(list){var now=Date.now();var q=list.map(function(x,i){return {x:x,s:rankScore(x,now),i:i}}).sort(function(a,b){return a.s-b.s||a.i-b.i}).map(function(o){return o.x});
     var out=[];while(q.length){var k=0,n=out.length;if(n>=2&&section(out[n-1])===section(out[n-2])){var s0=section(out[n-1]);for(var i=1;i<q.length&&i<4;i++){if(section(q[i])!==s0){k=section(q[0])===s0?i:0;break}}}
       out.push(q.splice(k,1)[0])}return out}
   var BREAK_MS=12*3600e3;
