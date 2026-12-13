@@ -583,6 +583,11 @@ def subjects(n, people=(), places=(), orgs=(), keywords=()):
     en_txt = ' '.join(str(en.get(k) or '') for k in ('title', 'summary'))
     body = str(n.get('body') or '')[:800]
     text = fold(so + ' ' + en_txt + ' ' + body)
+    # the names the news run gave to `find` are kept with the draft (imageHints), so the photo rescue on GitHub's
+    # runners searches the same person / club / place when the news run's own search was refused (HTTP 429)
+    H = n.get('imageHints') if isinstance(n.get('imageHints'), dict) else {}
+    people, places, orgs = list(people) or H.get('people') or [], list(places) or H.get('places') or [], list(orgs) or H.get('orgs') or []
+    keywords = list(keywords) or H.get('keywords') or []
     P, L, O = [fold(x) for x in people], [fold(x) for x in places], [fold(x) for x in orgs]
     for k, v in ALIASES.items():
         if re.search(r'\b' + re.escape(k) + r'\b', text):
@@ -1843,6 +1848,10 @@ def main(a):
             nid = pos[1]
             _, n = load(nid)
             hints = {'people': m.get('--person', []), 'places': m.get('--place', []), 'orgs': m.get('--org', []), 'keywords': m.get('--keyword', [])}
+            keep = {k: v for k, v in hints.items() if v}
+            if keep and n.get('published') is not True and n.get('imageHints') != keep:
+                n['imageHints'] = keep   # for the photo rescue (see subjects); never shown to readers (build_news drops it)
+                save(os.path.join(NEWS, nid + '.json'), n)
             S = subjects(n, **hints)
             qs = queries_for(S, m.get('--query', []))
             print(f'{nid}: people={S["people"]} places={S["places"]} orgs={S["orgs"]}\n  queries={qs}')
@@ -1880,7 +1889,7 @@ def main(a):
         elif cmd == 'fallback':
             fallback(pos[1], o.get('--reason'))
         elif cmd == 'rescue':
-            rescue(int(o.get('--limit', 10)), int(o.get('--budget', 300)), o.get('--state'), cards=bool(o.get('--cards')))
+            rescue(int(o.get('--limit', 10)), int(o.get('--budget', 300)), o.get('--state'), retry_hours=float(o.get('--retry-hours', 2)), cards=bool(o.get('--cards')))
         elif cmd == 'card':
             for nid in pos[1:]:
                 out = card_publish(nid, publish=not o.get('--draft'))

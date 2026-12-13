@@ -138,6 +138,7 @@ for f in sorted(glob.glob(os.path.join(root, 'data', 'news', '*.json'))):
     rec = image_system.record(n)
     n.pop('imageRights', None)
     n.pop('imageNote', None)
+    n.pop('imageHints', None)   # names the photo search uses (tools/image_system.py find); internal only
     if rec:
         n['imageInfo'] = image_system.public(rec)
     for lang in LANGS:
