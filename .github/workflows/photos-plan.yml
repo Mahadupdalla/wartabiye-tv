@@ -7,7 +7,7 @@ name: Sawirro - qorshaha sawirrada (photo plan)
 on:
   push:
     branches: [main]
-    paths: ['data/photo-plan.json']
+    paths: ['data/photo-plan.json', 'data/news/**']   # news runs keep a chosen photo in the article (imagePlan)
   schedule:
     - cron: '35 * * * *'
   workflow_dispatch:
@@ -31,7 +31,7 @@ jobs:
           WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
         run: |
           git config user.name wartabiye-bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          python3 -c "import json; print(len(json.load(open('data/photo-plan.json')).get('items') or {}))" > /tmp/n.txt 2>/dev/null || echo 0 > /tmp/n.txt
+          python3 -c "import json,glob; print(len(json.load(open('data/photo-plan.json')).get('items') or {}) + sum(1 for f in glob.glob('data/news/*.json') if '\"imagePlan\"' in open(f).read()))" > /tmp/n.txt 2>/dev/null || echo 0 > /tmp/n.txt
           [ "$(cat /tmp/n.txt)" != "0" ] || { echo "nothing planned"; exit 0; }
           python3 tools/image_system.py plan --budget 1200 | tee /tmp/p.txt
           rm -f img/news/.*.part
@@ -45,7 +45,7 @@ jobs:
             fi
             git commit -q -m "Sawirro: $new war oo sugayay sawir ayaa la helay sawir (qorshe), waana la daabacay"
           else
-            git add data/photo-plan.json; git commit -q -m "Qorshaha sawirrada: xaaladda" || exit 0
+            git add data/photo-plan.json data/news/; git commit -q -m "Qorshaha sawirrada: xaaladda" || exit 0
           fi
           git reset -q --hard HEAD; git clean -qf data/lite data/story 2>/dev/null || true
           ok=0; for d in 2 4 8 16; do git pull -q --rebase origin main && git push -q origin HEAD:main && { ok=1; break; }; git rebase --abort >/dev/null 2>&1 || true; sleep $d; done

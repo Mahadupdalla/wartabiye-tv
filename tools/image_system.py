@@ -1644,6 +1644,10 @@ def run_plan(budget=900):
     t0 = time.time()
     plan = _json(PLAN, {})
     items = plan.get('items') or {}
+    # choices the news task kept in the article itself (attach: download failed on its machine)
+    for a in articles(include_trash=False):
+        if isinstance(a.get('imagePlan'), dict) and a.get('published') is False and a['id'] not in items:
+            items[a['id']] = dict(a['imagePlan'], fromArticle=True)
     done = []
     for nid in list(items):
         if time.time() - t0 > budget:
@@ -1657,6 +1661,9 @@ def run_plan(budget=900):
             continue
         if n.get('published') is not False or not image_problem(n) or not _card_backlog_ok(dict(n, imagePending=True)):
             items.pop(nid)
+            if n.get('imagePlan'):
+                n.pop('imagePlan')
+                save(p, n)
             print(f'{nid}: no longer waiting for a photo, removed from the plan')
             continue
         for t in it.get('titles') or []:
@@ -1675,7 +1682,7 @@ def run_plan(budget=900):
                        by=it.get('by') or 'photo-plan')
                 p2, out = load(nid)
                 out['published'] = True
-                for k in ('heldBy', 'heldAt', 'imagePending', 'imageNote'):
+                for k in ('heldBy', 'heldAt', 'imagePending', 'imageNote', 'imagePlan'):
                     out.pop(k, None)
                 save(p2, out)
                 items.pop(nid)
@@ -1689,7 +1696,7 @@ def run_plan(budget=900):
                         os.remove(f)
                     except OSError:
                         pass
-    plan['items'] = items
+    plan['items'] = {k: v for k, v in items.items() if not v.get('fromArticle')}
     with open(PLAN, 'w', encoding='utf-8') as f:
         json.dump(plan, f, ensure_ascii=False, indent=1)
         f.write('\n')
@@ -2068,7 +2075,24 @@ def main(a):
                 sys.exit(f'{ref}: not used: ' + '; '.join(hard))
             if c['rejected']:
                 print(f"{ref}: note: {'; '.join(c['rejected'])} (attached because it was chosen by name)")
-            attach(nid, c, o['--alt'], _alts(o), o.get('--kind', 'illustrative'), tuple(m.get('--continuing', [])), by=o.get('--by', 'news-task'))
+            try:
+                attach(nid, c, o['--alt'], _alts(o), o.get('--kind', 'illustrative'), tuple(m.get('--continuing', [])), by=o.get('--by', 'news-task'))
+            except ValueError as e:
+                # the right photo was chosen but this machine could not download it (Wikimedia HTTP 429): keep the choice
+                # IN the article ("imagePlan"), so GitHub's runner (tools/image_system.py plan) downloads, brands and
+                # publishes it; the story stays a draft until then (14 Dec 2026: 9 stories of the 03:08 run waited)
+                if 'download failed' not in str(e) or not str(ref).startswith('File:'):
+                    raise
+                p2, n2 = load(nid)
+                if n2.get('published') is not False:
+                    raise
+                pl = n2.get('imagePlan') or {}
+                titles = [t for t in (pl.get('titles') or []) if t != ref] + [ref]
+                n2['imagePlan'] = {'titles': titles, 'alt': o['--alt'], 'alts': _alts(o) or {}, 'kind': o.get('--kind', 'illustrative'),
+                                   'by': o.get('--by', 'news-task')}
+                n2['imagePending'] = True
+                save(p2, n2)
+                print(f'{nid}: {ref}: download failed here; kept in the article for the photo plan (GitHub downloads and publishes it)')
         elif cmd == 'fallback':
             fallback(pos[1], o.get('--reason'))
         elif cmd == 'rescue':

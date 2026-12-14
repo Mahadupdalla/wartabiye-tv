@@ -383,6 +383,14 @@ IS.PLAN = os.path.join(tmp, 'data', 'photo-plan.json')
 json.dump({'items': {pw['id']: {'label': 'Emirates Stadium', 'alts': {'en': 'Emirates Stadium, file photo'}, 'titles': ['File:Missing.jpg', 'File:Plan Stadium 2016.jpg']},
                      gone['id']: {'label': 'x', 'titles': ['File:Plan Stadium 2016.jpg']}}}, open(IS.PLAN, 'w'))
 done = IS.run_plan(60)
+# a choice kept in the article itself (news task: download failed on its machine) is also done by the plan
+pw2 = dict(article('t32-plan-in-article', 'Chelsea oo guul gaartay', 'x', 'Ciyaaraha', section='sports'), published=False, imagePending=True,
+           imagePlan={'titles': ['File:Plan Stadium B.jpg'], 'alt': 'Stamford Bridge, sawir hore'})
+IS.save(os.path.join(IS.NEWS, pw2['id'] + '.json'), pw2)
+IS.commons_candidate = lambda t, wt=None: C('File:Plan Stadium B.jpg', 'Plan Stadium B', 'CC0', 'Photo2023', width=1600) if t == 'File:Plan Stadium B.jpg' else None
+done2 = IS.run_plan(60)
+pa2 = json.load(open(os.path.join(IS.NEWS, pw2['id'] + '.json')))
+check('plan: a choice kept in the article is published and the article forgets it', done2 == [pw2['id']] and pa2.get('published') is True and 'imagePlan' not in pa2)
 IS.commons_candidate = real_cc
 IS.commons_batch = real_cb
 pa = json.load(open(os.path.join(IS.NEWS, pw['id'] + '.json')))
