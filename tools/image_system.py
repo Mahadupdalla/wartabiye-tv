@@ -778,7 +778,10 @@ WIKIMEDIA_HOSTS = ('commons.wikimedia.org', 'upload.wikimedia.org', 'api.wikimed
 
 def _wikimedia_auth(url):
     tok = (os.environ.get('WIKIMEDIA_API_TOKEN') or '').strip()
-    return {'Authorization': 'Bearer ' + tok} if tok and urllib.parse.urlsplit(url).hostname in WIKIMEDIA_HOSTS else {}
+    u = urllib.parse.urlsplit(url)
+    if u.hostname == 'commons.wikimedia.org' and not u.path.endswith('/api.php'):
+        return {}   # ordinary pages (search, action=raw) refuse a Bearer token with HTTP 400 (14 Dec 2026)
+    return {'Authorization': 'Bearer ' + tok} if tok and u.hostname in WIKIMEDIA_HOSTS else {}
 
 
 def retry_wait(code, retry_after, i, wait, cap=60):
@@ -1658,8 +1661,13 @@ def run_plan(budget=900):
             continue
         for t in it.get('titles') or []:
             try:
-                c = commons_candidate(t)
-                if not c or not c.get('license'):
+                # the API first (on GitHub's runner it carries the owner's token), the ordinary page second (first run,
+                # 14 Dec 2026: action=raw gave nothing on the runner, so all 17 planned photos were skipped)
+                c = (commons_batch({'titles': t}, 1) or [None])[0] or commons_candidate(t)
+                if not c:
+                    print(f'{nid}: {t}: file page could not be read (try again next hour)')
+                    continue
+                if not c.get('license'):
                     print(f'{nid}: {t}: no free licence on the file page')
                     continue
                 label = it.get('label') or ''
