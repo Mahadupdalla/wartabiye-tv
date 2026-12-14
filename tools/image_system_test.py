@@ -415,6 +415,13 @@ check('retry: Retry-After seconds are honoured', 40 <= IS.retry_wait('429', '40'
 check('retry: exponential back-off without Retry-After', 16 <= IS.retry_wait('503', None, 1, 8) <= 19.2)
 check('retry: waits are capped at 60 s', IS.retry_wait('429', '900', 3, 8) <= 72)
 check('wikipedia lead photo only for exact names', 'wikipedia' in IS.PROVIDERS)
+# a place is matched on its FULL name (14 Dec 2026: "South West State" took "A South West View of the City of New York")
+_g, _r = IS.gather, IS.rank
+IS.gather = lambda S, qs, prov=None: [{'ref': 'File:A South West View of the City of New York.jpg', 'title': 'A South West View of the City of New York, in North America', 'alt': ''}]
+IS.rank = lambda n, c, *a, **k: ({}, [dict(x, rejected=[], score=0.9) for x in c])
+_sw = {'id': 'x', 'title': 'Koonfur Galbeed', 'category': 'Siyaasadda', 'section': 'somalia', 'en': {'title': '56 MPs from South West State ask for an inquiry'}}
+check('place photo: "South West State" never takes a South West view of New York', IS._pick_subject(_sw) is None)
+IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
 if fails:
     print(f'\n{len(fails)} image test(s) failed')
