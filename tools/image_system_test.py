@@ -376,12 +376,15 @@ IS.save(os.path.join(IS.NEWS, pw['id'] + '.json'), pw)
 gone = article('t31-plan-published', 'War hore loo daabacay', 'x', 'Siyaasadda')
 plan_c = C('File:Plan Stadium 2016.jpg', 'Plan Stadium 2016', 'CC0', 'Photo2023', width=1600)
 real_cc = IS.commons_candidate
+real_cb = IS.commons_batch
+IS.commons_batch = lambda params, limit=12: []
 IS.commons_candidate = lambda t, wt=None: dict(plan_c) if t == 'File:Plan Stadium 2016.jpg' else None
 IS.PLAN = os.path.join(tmp, 'data', 'photo-plan.json')
 json.dump({'items': {pw['id']: {'label': 'Emirates Stadium', 'alts': {'en': 'Emirates Stadium, file photo'}, 'titles': ['File:Missing.jpg', 'File:Plan Stadium 2016.jpg']},
                      gone['id']: {'label': 'x', 'titles': ['File:Plan Stadium 2016.jpg']}}}, open(IS.PLAN, 'w'))
 done = IS.run_plan(60)
 IS.commons_candidate = real_cc
+IS.commons_batch = real_cb
 pa = json.load(open(os.path.join(IS.NEWS, pw['id'] + '.json')))
 check('plan: the waiting story gets the chosen photo with the logo and is published', done == [pw['id']] and pa.get('published') is True
       and not pa.get('imagePending') and pa['imageRights'].get('modified') and pa.get('imageAlt') == 'Emirates Stadium, sawir hore')
