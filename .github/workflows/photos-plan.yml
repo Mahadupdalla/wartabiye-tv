@@ -1,0 +1,54 @@
+# Photos an editor has already CHOSEN for waiting stories (data/photo-plan.json, tools/image_system.py plan). Owner, 14 Dec
+# 2026: "nio war dambe haka tagin" (leave no story behind). The news machine often cannot download from Wikimedia (HTTP 429),
+# so the chosen files are downloaded here, on GitHub's runner with the owner's WIKIMEDIA_API_TOKEN, checked like every
+# other photo (free licence, size, never used by another story), given the Wartabiye TV logo and published. Runs when the
+# plan changes on main and every hour for what is still waiting. A story without a working photo keeps waiting.
+name: Sawirro - qorshaha sawirrada (photo plan)
+on:
+  push:
+    branches: [main]
+    paths: ['data/photo-plan.json']
+  schedule:
+    - cron: '35 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: photos-plan
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install -q pillow
+      - name: Download, brand and publish the chosen photos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
+        run: |
+          git config user.name wartabiye-bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          python3 -c "import json; print(len(json.load(open('data/photo-plan.json')).get('items') or {}))" > /tmp/n.txt 2>/dev/null || echo 0 > /tmp/n.txt
+          [ "$(cat /tmp/n.txt)" != "0" ] || { echo "nothing planned"; exit 0; }
+          python3 tools/image_system.py plan --budget 1200 | tee /tmp/p.txt
+          rm -f img/news/.*.part
+          new=$(grep -c '^rescued ' /tmp/p.txt || true); new=${new:-0}
+          if [ "$new" -gt 0 ]; then
+            if python3 tools/build_news.py >/dev/null && python3 tools/check_site.py >/dev/null; then
+              git add data/news/ img/news/ data/photo-plan.json
+            else
+              echo "::warning::these photos did not pass the site check: not published"; python3 tools/check_site.py | grep -v '^WARNING' | tail -5
+              exit 1
+            fi
+            git commit -q -m "Sawirro: $new war oo sugayay sawir ayaa la helay sawir (qorshe), waana la daabacay"
+          else
+            git add data/photo-plan.json; git commit -q -m "Qorshaha sawirrada: xaaladda" || exit 0
+          fi
+          git reset -q --hard HEAD; git clean -qf data/lite data/story 2>/dev/null || true
+          ok=0; for d in 2 4 8 16; do git pull -q --rebase origin main && git push -q origin HEAD:main && { ok=1; break; }; git rebase --abort >/dev/null 2>&1 || true; sleep $d; done
+          [ "$ok" = 1 ] || { echo "::warning::push failed"; exit 1; }
+          [ "$new" -gt 0 ] && gh workflow run publish.yml --repo "${{ github.repository }}" --ref main || true
+          echo "### $new planned photos published" >> "$GITHUB_STEP_SUMMARY"

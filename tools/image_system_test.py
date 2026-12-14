@@ -355,6 +355,39 @@ check('card backlog: a draft waiting only for its photo', IS._card_backlog_ok(d)
 check('card backlog: never a draft held for another reason', not IS._card_backlog_ok(dict(d, heldBy='quarantine'))
       and not IS._card_backlog_ok(dict(d, attributionNote='x')) and not IS._card_backlog_ok(dict(d, by='admin')))
 
+# ---- Wartabiye TV logo on photos (14 Dec 2026): stamped only where the licence allows changes, credit kept
+lg = os.path.join(tmp, 'logo-test.jpg')
+Image.new('RGB', (1600, 900), (200, 200, 200)).save(lg)
+before = Image.open(lg).getpixel((1500, 830))
+IS.brand(lg, 'JPEG')
+after = Image.open(lg).convert('RGB')
+check('logo: the badge is drawn in the lower right corner', after.getpixel((1500, 830)) != before and after.getpixel((100, 100)) == before)
+check('logo: the photo keeps its size', after.size == (1600, 900))
+check('logo: CC BY-SA, CC BY, CC0 and public domain may carry the logo', all(IS.may_brand(IS.licence_info(x)) for x in ('CC BY-SA 4.0', 'CC BY 2.0', 'CC0 1.0', 'Public domain')))
+check('logo: never on ND / NC / unknown licences', not any(IS.may_brand(IS.licence_info(x)) for x in ('CC BY-ND 4.0', 'CC BY-NC 2.0', 'some licence', None)))
+r1 = json.load(open(os.path.join(IS.NEWS, n1['id'] + '.json')))
+check('logo: an attached free photo carries the logo and says so in its credit', r1['imageRights'].get('modified') == 'Wartabiye TV logo added'
+      and r1['imageRights'].get('originalSha256') and IS.public(IS.record(r1)).get('modified') and IS.public(IS.record(r1)).get('photographer'))
+
+# ---- photo plan (14 Dec 2026): an editor-chosen Commons file is downloaded, branded and the waiting story published
+pw = article('t30-plan-arsenal', 'Arsenal oo 4-1 ku garaacday Bournemouth', 'Arsenal ayaa guul ka gaartay.', 'Ciyaaraha', section='sports')
+pw = dict(pw, published=False, imagePending=True, heldBy='image-rule')
+IS.save(os.path.join(IS.NEWS, pw['id'] + '.json'), pw)
+gone = article('t31-plan-published', 'War hore loo daabacay', 'x', 'Siyaasadda')
+plan_c = C('File:Plan Stadium 2016.jpg', 'Plan Stadium 2016', 'CC0', 'Photo2023', width=1600)
+real_cc = IS.commons_candidate
+IS.commons_candidate = lambda t, wt=None: dict(plan_c) if t == 'File:Plan Stadium 2016.jpg' else None
+IS.PLAN = os.path.join(tmp, 'data', 'photo-plan.json')
+json.dump({'items': {pw['id']: {'label': 'Emirates Stadium', 'alts': {'en': 'Emirates Stadium, file photo'}, 'titles': ['File:Missing.jpg', 'File:Plan Stadium 2016.jpg']},
+                     gone['id']: {'label': 'x', 'titles': ['File:Plan Stadium 2016.jpg']}}}, open(IS.PLAN, 'w'))
+done = IS.run_plan(60)
+IS.commons_candidate = real_cc
+pa = json.load(open(os.path.join(IS.NEWS, pw['id'] + '.json')))
+check('plan: the waiting story gets the chosen photo with the logo and is published', done == [pw['id']] and pa.get('published') is True
+      and not pa.get('imagePending') and pa['imageRights'].get('modified') and pa.get('imageAlt') == 'Emirates Stadium, sawir hore')
+check('plan: a story that is not waiting is never touched and leaves the plan', json.load(open(IS.PLAN))['items'] == {}
+      and not json.load(open(os.path.join(IS.NEWS, gone['id'] + '.json'))).get('image'))
+
 # ---- the real site: every category graphic exists, and the current records build
 for slug in set(IS.CATEGORY_GRAPHICS.values()) | {'wartabiye'}:
     check(f'category graphic img/category/{slug}.jpg', os.path.isfile(os.path.join(REAL_ROOT, 'img', 'category', slug + '.jpg'))

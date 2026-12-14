@@ -199,6 +199,7 @@
     fc.append(tr('photo')+': ',lk(src||who,page));
     if(src&&who)fc.append(' | '+tr('photographer')+': '+who);
     if(lic&&typeof lic==='string'){fc.append(' | '+tr('licenseWord')+': ');fc.append(lk(lic,safeUrl(I&&I.licenseUrl)))}
+    if(I&&I.modified)fc.append(' | '+tr('logoAdded'));
     return fc}
   function ph(it,cls,big,sizes){
     var s=el('span','ph s-'+section(it)+(cls?' '+cls:''));var cn=catName(it.category)||tr('news');
