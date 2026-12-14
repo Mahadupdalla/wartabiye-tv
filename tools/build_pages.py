@@ -300,6 +300,8 @@ def photo_caption(n, lang='so'):
         cap += f' | {esc(T("photographer", lang))}: {esc(who)}'
     if lic:
         cap += f' | {esc(T("licenseWord", lang))}: ' + link(lic, I.get('licenseUrl'))
+    if I.get('modified'):   # the Wartabiye TV logo was added to the photo (image_system.brand): CC BY / BY-SA say so
+        cap += f' | {esc(T("logoAdded", lang))}'
     return cap
 
 
