@@ -868,7 +868,9 @@ def commons_licence(wt):
 
 
 def wt_field(wt, name):
-    m = re.search(r'\|\s*' + name + r'\s*=\s*(.*?)\n\s*(?:\||\}\})', wt or '', re.S | re.I)
+    # [ \t]* after "=": an EMPTY field must stay empty, not swallow the next line (14 Dec 2026: a photo was credited to
+    # "|permission=" because its Author field was empty)
+    m = re.search(r'\|\s*' + name + r'\s*=[ \t]*(.*?)\n\s*(?:\||\}\})', wt or '', re.S | re.I)
     v = m.group(1) if m else ''
     v = re.sub(r'\{\{\s*(en|so)\s*\|\s*(1=)?', '', v)
     v = re.sub(r'\{\{\s*Creator:([^}|]+)\}\}', r'\1', v)
@@ -1926,6 +1928,10 @@ def _pick_subject(n, budget_s=90):
                 continue
             title = fold(' '.join(str(c.get(k) or '') for k in ('title', 'alt')))
             if not _has(title, name) or not any(w in title.split() for w in words) or any(w in title.split() for w in NOT_PHOTO):
+                continue
+            # a PLACE must be named in full: _has() lets two words of a name match (right for people), but "South West
+            # State" then matched "A South West View of the City of New York" (14 Dec 2026, a published Somalia story)
+            if kind == 'place' and ' ' in name and not re.search(r'\b' + re.escape(name) + r'\b', title):
                 continue
             if name == 'washington' and not re.search(r'\bd\s*c\b|capitol|white house|district of columbia', title):
                 continue   # never Washington state

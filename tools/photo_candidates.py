@@ -66,6 +66,8 @@ def main(spec_path, out_dir):
             p = os.path.join(out_dir, f'.t{i}.img')
             u = thumb_url(c)
             ok = I.fetch(u, out=p, tries=3, wait=4) if u else None
+            if not ok and c.get('directUrl') and c.get('directUrl') != u:
+                ok = I.fetch(c['directUrl'], out=p, tries=2, wait=4)   # Openverse thumbnails of Commons files often fail
             paths.append(p if ok else None)
         if cands:
             sheet(paths, os.path.join(out_dir, nid + '.jpg'))
