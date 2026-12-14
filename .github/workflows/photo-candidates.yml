@@ -1,0 +1,34 @@
+# Photo candidates for an editor to look at (tools/photo_candidates.py): Commons and Openverse searched on GitHub's runner,
+# where the owner's WIKIMEDIA_API_TOKEN works (the news machine gets HTTP 429). Runs when an editor pushes a search list
+# (tools/photo-candidates/spec.json) to a working branch, and commits the contact sheets back to that branch. Nothing is
+# attached or published: the chosen photos go to data/photo-plan.json, which photos-plan.yml downloads and publishes.
+name: Sawirro - musharraxyo (photo candidates)
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/photo-candidates/spec.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: photo-candidates-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install -q pillow
+      - name: Search and draw the contact sheets
+        env:
+          WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
+        run: |
+          rm -rf tools/photo-candidates/out
+          python3 tools/photo_candidates.py tools/photo-candidates/spec.json tools/photo-candidates/out
+      - name: Commit the sheets to this branch
+        run: |
+          git config user.name wartabiye-bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add tools/photo-candidates/out
+          git commit -q -m "Musharraxyada sawirrada (photo candidates)" || exit 0
+          for d in 2 4 8; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $d; done
