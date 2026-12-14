@@ -70,5 +70,12 @@ jobs:
         run: |
           left=$(python3 -c "import sys;sys.path.insert(0,'tools');import image_system as I;print(sum(1 for n in I.articles(include_trash=False) if I._card_backlog_ok(n)))")
           echo "$left drafts still wait for a photo"
+          # only drafts not searched in the last 2 days are worth a new run at once (14 Dec 2026: with every draft already
+          # tried, the run found "0 drafts" but still started itself again every 10 minutes); the 2-hour schedule covers the rest
+          left=$(python3 -c "import sys,json,time;sys.path.insert(0,'tools');import image_system as I
+          try: st=json.load(open('/tmp/backlog-state.json'))
+          except Exception: st={}
+          print(sum(1 for n in I.articles(include_trash=False) if I._card_backlog_ok(n) and time.time()-float(st.get(n['id']) or 0)>48*3600))")
+          echo "$left of them not searched in the last 2 days"
           # a short pause so the same drafts are not searched again at once; the next run starts after this one ends
           [ "$left" -gt 0 ] && sleep 600 && gh workflow run photos-backlog.yml --repo "${{ github.repository }}" --ref main || true

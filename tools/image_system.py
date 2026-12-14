@@ -1670,7 +1670,12 @@ def run_plan(budget=900):
             try:
                 # the API first (on GitHub's runner it carries the owner's token), the ordinary page second (first run,
                 # 14 Dec 2026: action=raw gave nothing on the runner, so all 17 planned photos were skipped)
-                c = (commons_batch({'titles': t}, 1) or [None])[0] or commons_candidate(t)
+                # a plan may also name an Openverse photo ("openverse:<id>", e.g. a Flickr photo with a free licence):
+                # when Commons blocks the runner too, the story is not stranded (14 Dec 2026)
+                if t.startswith('openverse:'):
+                    c = resolve(t, {})
+                else:
+                    c = (commons_batch({'titles': t}, 1) or [None])[0] or commons_candidate(t)
                 if not c:
                     print(f'{nid}: {t}: file page could not be read (try again next hour)')
                     continue
