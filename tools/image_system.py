@@ -640,7 +640,16 @@ def _has(text, phrase):
     # a person matches on the full name or on the family name with one other part (e.g. "Hassan Sheikh" / "Mohamud")
     if re.search(r'\b' + re.escape(phrase) + r'\b', text):
         return True
-    hits = sum(1 for t in toks if len(t) > 2 and re.search(r'\b' + re.escape(t) + r'\b', text))
+    # the parts must come in the name's own order (15 Dec 2026: "Thomas Frank" took "Frank Thomas, assistant Georgia
+    # Bulldogs coach, 1924", another man)
+    pos, hits = -1, 0
+    for t in toks:
+        if len(t) <= 2:
+            continue
+        m = re.search(r'\b' + re.escape(t) + r'\b', text[pos + 1:])
+        if m:
+            hits += 1
+            pos = pos + 1 + m.start()
     return hits >= min(2, len(toks))
 
 
@@ -1394,6 +1403,13 @@ def _pick_certain(n):
         t = fold(' '.join(str(c.get(k) or '') for k in ('title', 'alt'))).split()
         if any(w in t for w in NOT_PERSON) or any(w in t for w in NOT_PHOTO):
             continue
+        # a person named only as someone else's ("Lambiase, Verstappen's engineer, joins McLaren", 15 Dec 2026: a Verstappen
+        # photo was published) is not the story's subject when another person comes before them in the headline
+        if len(last) >= 3 or len(who.split()) == 1:
+            nm = last or who
+            if re.search(r'\b' + re.escape(nm) + r"['’]s\b", head) and \
+                    any(_head_pos(head, p) < _head_pos(head, who) for p in S['people'] if p != who):
+                continue
         # the person the headline names FIRST wins over a better-scoring photo of a second person in the headline
         key = (_head_pos(head, who), -c['score'])
         if best is None or key < best[0]:
@@ -1879,6 +1895,19 @@ def audit(save_file=True):
 SPORT_WORDS = ('football', 'soccer', 'fc', 'cf', 'club', 'match', 'cup', 'league', 'liga', 'serie', 'premier', 'player',
                'stadium', 'training', 'goal', 'world cup', 'champions', 'olympic', 'tennis', 'open', 'grand prix', 'motogp',
                'formula', 'race', 'nba', 'nfl', 'athletics', 'marathon', 'national team', 'v ', ' vs ', 'friendly', 'final')
+SPORTS = {'football': ('football', 'soccer', 'premier league', 'serie a', 'la liga', 'bundesliga', 'ligue 1', 'uefa', 'fifa', 'kubadda cagta'),
+          'baseball': ('baseball', 'mlb', 'pitcher'), 'basketball': ('basketball', 'nba', 'wnba', 'euroleague'),
+          'american football': ('american football', 'nfl', 'quarterback'), 'darts': ('darts', 'pdc'),
+          'cricket': ('cricket', 'batsman', 'bowler', 'wicket'), 'rugby': ('rugby',), 'tennis': ('tennis', 'atp', 'wta'),
+          'boxing': ('boxing', 'boxer', 'wbc', 'ibf'), 'golf': ('golf', 'pga'), 'cycling': ('cycling', 'cyclist', 'tour de france'),
+          'ice hockey': ('ice hockey', 'nhl'), 'motorsport': ('formula one', 'formula 1', 'grand prix', 'motogp', 'f1')}
+
+
+def _sports_in(text):
+    t = ' ' + str(text) + ' '
+    return {k for k, ws in SPORTS.items() if any(re.search(r'\b' + re.escape(w) + r'\b', t) for w in ws)}
+
+
 AUTO_MIN = 0.7
 PREVIEWS = os.environ.get('WTV_PREVIEWS', '/tmp/wtv-previews')
 
@@ -1892,6 +1921,11 @@ def _sure(S, c, category):
             return None
         if category == 'Ciyaaraha' and not any(w in ' ' + whole + ' ' for w in SPORT_WORDS) and not any(_has(whole, o) for o in S['orgs']):
             return None   # same name, other person (e.g. a footballer and a politician called Joao Pedro)
+        if category == 'Ciyaaraha':
+            # same name, another sport (15 Dec 2026: the darts player Ryan Searle got a baseball pitcher called Ryan Searle)
+            mine, theirs = _sports_in(S.get('words') or ''), _sports_in(whole)
+            if mine and theirs and not (mine & theirs):
+                return None
         return who[0]
     # no person: the photo must name two of the story's subjects (e.g. club + city), or one specific multi-word
     # name; one generic word ("Parliament", "Italy") is not proof that it shows this story
