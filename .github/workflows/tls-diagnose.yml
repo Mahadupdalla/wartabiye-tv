@@ -1,0 +1,26 @@
+name: 'Hubi shahaadada HTTPS (TLS diagnose)'
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/tls-diagnose.yml']
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get install -y dnsutils >/dev/null 2>&1 || true
+      - name: DNS
+        run: |
+          for h in wartabiyetv.com www.wartabiyetv.com; do
+            for t in A AAAA CNAME CAA NS; do echo "== $h $t"; dig +short $h $t @8.8.8.8; done
+          done
+      - name: Certificates
+        run: |
+          for h in wartabiyetv.com www.wartabiyetv.com; do
+            echo "======== $h"
+            echo | timeout 20 openssl s_client -connect $h:443 -servername $h 2>&1 | openssl x509 -noout -subject -issuer -dates -ext subjectAltName 2>&1 || true
+            echo | timeout 20 openssl s_client -connect $h:443 -servername $h 2>&1 | grep -E "Verify return|verify error" || true
+            curl -sSIv https://$h/ 2>&1 | grep -E "^\* (SSL|subject|issuer|expire|start)|^< HTTP|^< server|^< location|curl:" || true
+          done
