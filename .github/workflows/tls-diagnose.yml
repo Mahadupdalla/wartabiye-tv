@@ -22,5 +22,6 @@ jobs:
             echo "======== $h"
             echo | timeout 20 openssl s_client -connect $h:443 -servername $h 2>&1 | openssl x509 -noout -subject -issuer -dates -ext subjectAltName 2>&1 || true
             echo | timeout 20 openssl s_client -connect $h:443 -servername $h 2>&1 | grep -E "Verify return|verify error" || true
+            echo | timeout 20 openssl s_client -connect $h:443 -servername $h -showcerts 2>&1 | grep -E "^ *[0-9] s:|^ *i:|NotAfter|v:NotBefore" || true
             curl -sSIv https://$h/ 2>&1 | grep -E "^\* (SSL|subject|issuer|expire|start)|^< HTTP|^< server|^< location|curl:" || true
           done
