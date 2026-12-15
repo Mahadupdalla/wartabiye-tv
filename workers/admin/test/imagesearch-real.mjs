@@ -51,7 +51,7 @@ const STORIES = [
 const eng = [];
 for (const [name, article] of STORIES) {
   _resetLimits(); await sleep(3000);
-  const r = await findImages(env, { article, providers: ['wikipedia', 'commons', 'openverse', 'nasa', 'iarchive'] }, { log() {} });
+  const r = await findImages(env, { article: { publishedAt: new Date().toISOString(), ...article }, providers: ['wikipedia', 'commons', 'openverse', 'nasa', 'iarchive'] }, { log() {} });
   eng.push(['### ' + name, '', 'Verdict: **' + r.verdict + '** · providers: ' + Object.entries(r.providers).map(([k, s]) => k + '=' + s.state + (s.results != null ? '(' + s.results + ')' : '')).join(', '), '',
     ...r.candidates.map((c, i) => `${i + 1}. ${c.status} ${c.score} · [${String(c.title || '').slice(0, 60)}](${c.pageUrl}) · ${c.source} · ${c.licence.name} · date ${c.date || 'not stated'}${directoryEntry(c) ? ' · directory ' + directoryEntry(c)[0] : ''}`), '']);
   console.log(name, r.verdict, r.candidates.length);
