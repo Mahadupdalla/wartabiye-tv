@@ -1,23 +1,23 @@
 # Real image retrieval test
 
-Run: 2026-12-15T15:54:23.106Z
+Run: 2026-12-15T16:04:06.678Z
 
 | Provider | Result | Results | Usable licence | Downloaded | Photo (page · creator · licence) | Time |
 |---|---|---|---|---|---|---|
-| commons | FAILED: answered HTTP 429 |  |  |  |  | 336 ms |
-| openverse | FAILED: answered HTTP 429 |  |  |  |  | 485 ms |
+| commons | WORKS | 15 | 15 | jpeg 411 KB | [A man carries a huge hammerhead through the street](https://commons.wikimedia.org/wiki/File:A_man_carries_a_huge_hammerhead_through_the_streets_of_Mogadishu.jpg) · Marco Gualazzini · CC BY-SA 4.0 | 1019 ms |
+| openverse | WORKS | 20 | 20 | webp 213 KB | [doctor Madina Hospital Mogadishu, Somalia](https://www.rawpixel.com/image/3373738/free-photo-image-africa-apparel-ist) · The African Union Mission in Somalia · CC0 | 5799 ms |
 | flickr | needs key FLICKR_API_KEY |  |  |  |  |  |
-| nasa | no photo downloaded (no result with a usable licence) | 0 | 0 |  |  | 352 ms |
-| loc | FAILED: fetch failed |  |  |  |  | 220 ms |
+| nasa | no photo downloaded (no result with a usable licence) | 0 | 0 |  |  | 269 ms |
+| loc | FAILED: no answer in 20 s |  |  |  |  | 20001 ms |
 | smithsonian | needs key SMITHSONIAN_API_KEY |  |  |  |  |  |
 | europeana | needs key EUROPEANA_API_KEY |  |  |  |  |  |
 | met | switched off: answered HTTP 410 (Gone) in the live check of 5 Dec 2026 |  |  |  |  |  |
-| wikipedia | FAILED: answered HTTP 429 |  |  |  |  | 87 ms |
+| wikipedia | WORKS | 1 | 1 | jpeg 240 KB | [His Excellency President Hassan Sheikh Mohamud (3x](https://commons.wikimedia.org/wiki/File:His_Excellency_President_Hassan_Sheikh_Mohamud_(3x4_cropped).jpg) · Villa Somalia · Public domain | 746 ms |
 | dvids | needs key DVIDS_API_KEY |  |  |  |  |  |
-| iarchive | no photo downloaded (download HTTP Error: Request was cancelled.) | 5 | 5 |  |  | 4780 ms |
-| wellcome | WORKS | 1 | 1 | jpeg 328 KB | [Monoemugi, Somalia (?): people of Gingyra crossing](https://wellcomecollection.org/works/fgq7mbns/images?id=x2q7y93x) · Gallo Gallina · Public domain | 679 ms |
-| cleveland | no photo downloaded (download HTTP Error: Request was cancelled.) | 2 | 2 |  |  | 612 ms |
-| aic | no photo downloaded (download HTTP Error: Request was cancelled.) | 15 | 15 |  |  | 327 ms |
+| iarchive | WORKS | 5 | 5 | jpeg 124 KB | [Somalia President Suspends Entering Agreements wit](https://archive.org/details/somalia-presidential-decree-2021-08-07) · — · Public domain | 6377 ms |
+| wellcome | WORKS | 1 | 1 | jpeg 328 KB | [Monoemugi, Somalia (?): people of Gingyra crossing](https://wellcomecollection.org/works/fgq7mbns/images?id=x2q7y93x) · Gallo Gallina · Public domain | 985 ms |
+| cleveland | WORKS | 2 | 2 | jpeg 4133 KB | [Black Horseman in Front of a Doorway](https://clevelandart.org/art/1999.22) · — · CC0 | 19247 ms |
+| aic | no photo downloaded (download HTTP 403) | 15 | 15 |  |  | 577 ms |
 | unsplash | needs key UNSPLASH_ACCESS_KEY |  |  |  |  |  |
 | pexels | needs key PEXELS_API_KEY |  |  |  |  |  |
 | pixabay | needs key PIXABAY_API_KEY |  |  |  |  |  |
@@ -26,7 +26,7 @@ Run: 2026-12-15T15:54:23.106Z
 
 ### President of Somalia
 
-Verdict: **VERIFIED_IMAGE_FOUND** · providers: wikipedia=error(0), commons=ok(15), openverse=error(0), nasa=ok(0), iarchive=ok(0)
+Verdict: **VERIFIED_IMAGE_FOUND** · providers: wikipedia=ok(1), commons=ok(30), openverse=ok(25), nasa=ok(0), iarchive=ok(0)
 
 1. VERIFIED 88 · [Secretary Kerry Sits with President Hassan Sheikh Mohamud an](https://commons.wikimedia.org/wiki/File:Secretary_Kerry_Sits_with_President_Hassan_Sheikh_Mohamud_and_Prime_Minister_Omar_Abdirashid_Ali_Sharmarke_in_Somalia_(17192995798).jpg) · Wikimedia Commons · Public domain · date 2015-05-05 05:01
 2. VERIFIED 84 · [Secretary Kerry Sits with President Hassan Sheikh Mohamud, P](https://commons.wikimedia.org/wiki/File:Secretary_Kerry_Sits_with_President_Hassan_Sheikh_Mohamud,_Prime_Minister_Omar_Abdirashid_Ali_Sharmarke,_and_Three_Regional_Leaders_in_Somalia_(17380798895).jpg) · Wikimedia Commons · Public domain · date 2015-05-05 05:41
@@ -36,16 +36,21 @@ Verdict: **VERIFIED_IMAGE_FOUND** · providers: wikipedia=error(0), commons=ok(1
 
 ### Somali security forces
 
-Verdict: **NEEDS_EDITOR_CHECK** · providers: wikipedia=skipped, commons=ok(0), openverse=error(0), nasa=ok(1), iarchive=ok(5)
+Verdict: **VERIFIED_IMAGE_FOUND** · providers: wikipedia=skipped, commons=ok(30), openverse=ok(40), nasa=ok(1), iarchive=ok(5)
 
-1. CHECK 27 · [American Soldiers in Mogadishu](https://archive.org/details/american-soldiers-in-mogadishu) · Internet Archive · Public domain · date 1994-01-16T00:00:00Z
-2. CHECK 27 · [U.S. Army in Mogadishu](https://archive.org/details/u.-s.-army-in-mogadishu) · Internet Archive · Public domain · date 1994-01-14T00:00:00Z
-3. CHECK 27 · [American Soldiers in Somalia](https://archive.org/details/american-soldiers-in-somalia) · Internet Archive · Public domain · date 1994-01-16T00:00:00Z
-4. CHECK 22 · [iss012e23442](https://images.nasa.gov/details/iss012e23442) · NASA · Public domain (NASA media guidelines) · date 2005-12-02T00:00:00Z
-5. CHECK 19 · [Day Laborer in Mogadishu](https://archive.org/details/day-laborer-in-mogadishu) · Internet Archive · Public domain · date 1994-01-15T00:00:00Z
+1. VERIFIED 50 · [Somali security forces receive specialist training to countr](https://commons.wikimedia.org/wiki/File:Somali_security_forces_receive_specialist_training_to_country%27s_elections_(51426583306).jpg) · Wikimedia Commons · CC0 · date 2021-09-05 09:50
+2. VERIFIED 50 · [Somali security forces receive specialist training to secure](https://commons.wikimedia.org/wiki/File:Somali_security_forces_receive_specialist_training_to_secure_national_elections_(51425830042).jpg) · Wikimedia Commons · CC0 · date 2021-09-05 09:40
+3. VERIFIED 50 · [Somali security forces receive specialist training to secure](https://commons.wikimedia.org/wiki/File:Somali_security_forces_receive_specialist_training_to_secure_national_elections_(51427346054).jpg) · Wikimedia Commons · CC0 · date 2021-09-05 09:46
+4. VERIFIED 50 · [Somali security forces receive specialist training to secure](https://commons.wikimedia.org/wiki/File:Somali_security_forces_receive_specialist_training_to_secure_country%27s_elections_(51425929297).jpg) · Wikimedia Commons · CC0 · date 2021-09-05 09:43
+5. VERIFIED 50 · [AMISOM Police commences training for Somali Security Forces ](https://commons.wikimedia.org/wiki/File:AMISOM_Police_commences_training_for_Somali_Security_Forces_on_Joint_Operations_during_elections_(51426828678).jpg) · Wikimedia Commons · CC0 · date 2021-09-05 10:36
 
 ### Drought near Baidoa
 
-Verdict: **NO_VERIFIED_IMAGE** · providers: wikipedia=skipped, commons=error(0), openverse=error(0), nasa=ok(0), iarchive=ok(0)
+Verdict: **VERIFIED_IMAGE_FOUND** · providers: wikipedia=skipped, commons=ok(16), openverse=ok(22), nasa=ok(0), iarchive=ok(0)
 
+1. VERIFIED 41 · [Baidoa Somalia](https://commons.wikimedia.org/wiki/File:Baidoa_Somalia.jpg) · Wikimedia Commons · CC BY-SA 4.0 · date 2018-05-24
+2. VERIFIED 41 · [Baidoa 1992 Somalia](https://commons.wikimedia.org/wiki/File:Baidoa_1992_Somalia.jpg) · Wikimedia Commons · CC BY 2.0 · date 1992-12-01 00:00
+3. VERIFIED 41 · [Life bustles in downtown Baidoa, Somalia, as evening falls o](https://commons.wikimedia.org/wiki/File:Life_bustles_in_downtown_Baidoa,_Somalia,_as_evening_falls_on_the_city_on_June_20._AMISOM_Photo_-_Tobin_Jones_(14280979240).jpg) · Wikimedia Commons · CC0 · date 2014-06-20 17:57:43
+4. VERIFIED 41 · [Baidoa-](https://commons.wikimedia.org/wiki/File:Baidoa-.jpg) · Wikimedia Commons · CC BY-SA 4.0 · date 2018-09-02
+5. VERIFIED 40 · [Residents Baidoa, Somalia celebrate International](https://www.rawpixel.com/image/3373674/free-photo-image-accessory-apparel-carnival) · rawpixel · CC0 · date not stated
 
