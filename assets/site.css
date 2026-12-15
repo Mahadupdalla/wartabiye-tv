@@ -330,6 +330,12 @@ html[lang=ar] .body p:first-of-type::first-letter{font:inherit;float:none;margin
 .edfoot .srcnote b{color:var(--fg);font-weight:700}
 .edfoot .srcnote a{color:var(--link);text-decoration:underline;text-underline-offset:2px}
 :root[data-theme="dark"] .edfoot .edbrand{color:#6fb6ff}
+.gallery{margin:8px 0 24px;max-width:68ch}
+.gallery .ggrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.gallery .gpic{display:block;aspect-ratio:3/2;overflow:hidden;background:var(--line);border-radius:4px}
+.gallery .gpic img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .2s}
+.gallery .gpic:hover img{transform:scale(1.03)}
+@media(min-width:700px){.gallery .ggrid{grid-template-columns:repeat(3,1fr)}}
 .docproof{margin:8px 0 24px;max-width:68ch;display:grid;gap:12px}
 .docproof .docpage{display:block;border:1px solid var(--line);background:#fff}
 .docproof .docpage img{display:block;width:100%;height:auto}

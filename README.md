@@ -51,6 +51,8 @@ War kasta wuxuu helaa sawir u gaar ah oo la xiriira dadka, goobta, ururka iyo ta
 
 Furayaasha ikhtiyaariga ah (bilaash): `UNSPLASH_ACCESS_KEY`, `PEXELS_API_KEY`, `PIXABAY_API_KEY`. Ku dar environment variables-ka deegaanka Claude ee hawsha wararka iyo `wrangler secret put` (admin Worker). Sawirrada stock lagama isticmaalo qof magac leh. Sawirrada AI waa dansan yihiin.
 
+**War la dhejiyay (pin) iyo sawirro badan (15 Dec 2026):** `"pinned": true` gudaha `data/news/<id>.json` wuxuu warka ka dhigaa kan ugu horreeya bogga hore iyo app-ka ilaa la saaro (`false` ama la tirtiro). `"gallery": [{"image", "thumb", "alt"}]` wuxuu hoosta qoraalka ku muujiyaa sawirro badan (sida post Facebook); qoraalka sawir kasta luqad kasta: `<luqad>.galleryAlts`, cinwaanka: `galleryTitle`.
+
 ## Cusbooneysiinta saacad kasta
 Hawl jadwal ah oo Claude ah ayaa socota **saacad kasta, 24 saac, 7 maalmood (Africa/Nairobi, qiyaastii daqiiqadda :08)**, cloud-ka Anthropic dhexdiisa (laptop looma baahna). Jadwalku ma ballanqaado daqiiqad sax ah.
 Waxay ururisaa wararka la hubiyey, waxay soo dejisaa sawirro sharci ah, kadibna `data/news/` iyo `img/news/` ayay ku shubtaa repo-gan.

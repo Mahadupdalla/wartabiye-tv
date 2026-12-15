@@ -128,7 +128,12 @@
   // 3 hours (newest breaking first); after that it returns to the fading bonus above, so old breaking news never blocks fresh news.
   var PIN_BREAK_MS=3*3600e3;
   function pinBreak(it,now){if(!isBreaking(it))return false;var t=new Date(it.publishedAt).getTime();return now-t<PIN_BREAK_MS}
-  function mixFeed(list){var now=Date.now();var pin=list.filter(function(x){return pinBreak(x,now)}).sort(function(a,b){return new Date(b.publishedAt)-new Date(a.publishedAt)});
+  // a story the owner pinned ("pinned": true in data/news/<id>.json, 15 Dec 2026) stays FIRST on the home feed and in the top
+  // tile until the owner removes the pin; it never expires on its own
+  function isPinned(it){return !!(it&&it.pinned===true&&!it.sponsored)}
+  function mixFeed(list){var pp=list.filter(isPinned).sort(function(a,b){return new Date(b.publishedAt)-new Date(a.publishedAt)});
+    if(pp.length)return pp.concat(mixFeed1(list.filter(function(x){return !isPinned(x)})));return mixFeed1(list)}
+  function mixFeed1(list){var now=Date.now();var pin=list.filter(function(x){return pinBreak(x,now)}).sort(function(a,b){return new Date(b.publishedAt)-new Date(a.publishedAt)});
     if(pin.length)return pin.concat(mixFeed0(list.filter(function(x){return !pinBreak(x,now)})));return mixFeed0(list)}
   function mixFeed0(list){var now=Date.now();var q=list.map(function(x,i){return {x:x,s:rankScore(x,now),i:i}}).sort(function(a,b){return a.s-b.s||a.i-b.i}).map(function(o){return o.x});
     var out=[];while(q.length){var k=0,n=out.length;if(n>=2&&section(out[n-1])===section(out[n-2])){var s0=section(out[n-1]);for(var i=1;i<q.length&&i<4;i++){if(section(q[i])!==s0){k=section(q[0])===s0?i:0;break}}}
@@ -364,6 +369,7 @@
     var rest=list;
     if(showMosaic){
       M.innerHTML='';var fe=(SITE&&Array.isArray(SITE.featured)?SITE.featured:[]).map(function(f){var id=typeof f==='string'?f:f&&f.article;return list.find(function(x){return x._id===id})}).filter(pickLive);
+      var pinTop=list.filter(isPinned);fe=pinTop.concat(fe.filter(function(x){return pinTop.indexOf(x)<0}));
       // the featured tiles: editor's picks (data/site.json "featured") first, then the top of the mixed feed from the last 72 hours
       // (all sections and regions together); older stories only top them up when there are fewer than five fresh ones.
       var now=Date.now();function fresh(x){var t=new Date(x.publishedAt).getTime();return !isNaN(t)&&now-t<72*3600e3}
@@ -504,6 +510,13 @@
     A.append(fig);
     var bd=soAttr(el('div','body'),isSo(it));var txt2=(body||sum||F(it,'title'));
     txt2.split(/\n+/).forEach(function(p){p=p.trim();if(!p)return;if(/^##\s+/.test(p))bd.append(el('h2','sub',p.replace(/^##\s+/,'')));else if(/^>\s*/.test(p)){var bq=el('blockquote','quote');bq.append(rich(el('p'),p.replace(/^>\s*/,'')));bd.append(bq)}else bd.append(rich(el('p'),p))});A.append(bd);
+    // photo gallery under the text, like a social media post (owner's request, 15 Dec 2026): "gallery" = [{image, thumb, alt}],
+    // the alt text of each photo per language in "<lang>.galleryAlts"; a click opens the full photo
+    var gal=Array.isArray(it.gallery)?it.gallery:[];if(gal.length){var gx=trOf(it),galt=gx&&Array.isArray(gx.galleryAlts)?gx.galleryAlts:null;
+      var gsec=el('section','gallery');var gt=F(it,'galleryTitle');if(gt)gsec.append(el('h2','sub',gt));var gg=el('div','ggrid');
+      gal.forEach(function(g,gi){var gu=imgUrl(g&&g.image);if(!gu)return;var ga=el('a','gpic');ga.href=gu;ga.target='_blank';ga.rel='noopener';
+        var gim=el('img');gim.src=imgUrl(g.thumb)||gu;gim.loading='lazy';gim.decoding='async';gim.alt=(galt&&typeof galt[gi]==='string'&&galt[gi])||g.alt||'';ga.append(gim);gg.append(ga)});
+      gsec.append(gg);A.append(gsec)}
     // an official document attached as proof: page images (click for full size) and the original PDF
     var dcm=it.document;if(dcm&&typeof dcm==='object'){var dsec=el('section','docproof');var dt=F(it,'docTitle')||it.docTitle||'';if(dt)dsec.append(el('h2','sub',dt));
       (Array.isArray(dcm.pages)?dcm.pages:[]).forEach(function(pg,pi){var pu=imgUrl(pg);if(!pu)return;var pa=el('a','docpage');pa.href=pu;pa.target='_blank';pa.rel='noopener';var pim=el('img');pim.src=pu;pim.loading='lazy';pim.alt=(dt?dt+' · ':'')+(pi+1);pa.append(pim);dsec.append(pa)});
