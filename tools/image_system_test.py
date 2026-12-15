@@ -421,6 +421,34 @@ IS.gather = lambda S, qs, prov=None: [{'ref': 'File:A South West View of the Cit
 IS.rank = lambda n, c, *a, **k: ({}, [dict(x, rejected=[], score=0.9) for x in c])
 _sw = {'id': 'x', 'title': 'Koonfur Galbeed', 'category': 'Siyaasadda', 'section': 'somalia', 'en': {'title': '56 MPs from South West State ask for an inquiry'}}
 check('place photo: "South West State" never takes a South West view of New York', IS._pick_subject(_sw) is None)
+# 15 Dec 2026 (21 drafts waited): the headline's person is searched first, the first-named person wins, and a story
+# without a person in its headline takes a photo whose own title names its organisation AND its place
+IS.rank = lambda n, c, *a, **k: (IS.subjects(n), [dict(x, rejected=[], score=x.get('s', 0.9)) for x in c])
+_ks = {'id': 'k', 'title': 'Atalanta oo 3-0 ku garaacday Genoa, Kessié oo dhaawac ku dhammeeyay kulanka', 'category': 'Ciyaaraha',
+       'section': 'sports', 'en': {'title': 'Atalanta beat Genoa 3-0 as Kessié limps off injured'},
+       'imageHints': {'people': ['Nikola Krstović', 'Eljif Elmas', 'Franck Kessié'], 'orgs': ['Atalanta BC']}}
+check('people: the person in the headline is searched first', IS.queries_for(IS.subjects(_ks))[0] == 'franck kessie')
+IS.gather = lambda S, qs, prov=None: [
+    {'ref': 'File:Massimiliano Allegri 2012.jpg', 'title': 'Massimiliano Allegri football coach', 's': 0.9},
+    {'ref': 'File:Diletta Leotta 2024.jpg', 'title': 'Diletta Leotta DAZN football presenter', 's': 0.75}]
+_dl = {'id': 'd', 'title': 'Diletta Leotta oo ugu jawaabtay Allegri', 'category': 'Ciyaaraha', 'section': 'sports',
+       'en': {'title': 'Diletta Leotta responds to Allegri'}, 'imageHints': {'people': ['Diletta Leotta', 'Massimiliano Allegri']}}
+_p = IS._pick_certain(_dl)
+check('people: the first person of the headline wins over a better-scoring second one', _p and _p[0]['ref'] == 'File:Diletta Leotta 2024.jpg')
+IS.gather = lambda S, qs, prov=None: [
+    {'ref': 'File:Logo of Baidoa.jpg', 'title': 'AMISOM logo Baidoa', 's': 0.95},
+    {'ref': 'File:Baidoa street.jpg', 'title': 'Baidoa street', 's': 0.9},
+    {'ref': 'openverse:a', 'title': 'AMISOM Baidoa Advance Day2 14', 's': 0.9}]
+_au = {'id': 'a', 'title': 'AUSSOM oo ciidamadeeda Baydhabo ku amartay feejignaan', 'category': 'Amniga', 'section': 'somalia', 'country': 'so',
+       'en': {'title': 'AUSSOM orders its troops in Baidoa to raise security alertness'}, 'imageHints': {'places': ['Baidoa'], 'orgs': ['AUSSOM', 'AMISOM']}}
+_p = IS._pick_certain(_au)
+check('org + place: "AMISOM Baidoa ..." for an AUSSOM-in-Baidoa story, never the logo or a street alone',
+      _p and _p[0]['ref'] == 'openverse:a' and _p[1] == 'AMISOM, Baidoa', str(_p and _p[1]))
+_sp = dict(_au, section='sports', category='Ciyaaraha')
+check('org + place: never for a sports story', IS._pick_certain(_sp) is None)
+IS.gather = lambda S, qs, prov=None: [{'ref': 'File:Baidoa view.jpg', 'title': 'Baidoa city view', 's': 0.9}]
+check('org + place: a place alone is never enough', IS._pick_certain(_au) is None)
+check('captions: a rescued photo has its caption in all eight other languages', sorted(IS.file_alts('X')) == sorted(['en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es']))
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
 if fails:

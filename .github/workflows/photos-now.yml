@@ -21,7 +21,9 @@ jobs:
     # only the news runs' own commits ("Wararka <date> <time>: ..."), never this workflow's or the dashboard's
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Wararka ')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 30 minutes was too short: three passes of up to 7 minutes plus 15 minutes of pauses ran into it, and every run
+    # after a news run on 15 Dec 2026 was cancelled before its last pass (photos found there were never published)
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m pip install -q pillow
@@ -36,7 +38,7 @@ jobs:
             sleep "$pause"
             git pull -q --rebase origin main || { git rebase --abort; git reset -q --hard origin/main; }
             # retry-hours 0: every waiting draft is tried in each of the three passes
-            python3 tools/image_system.py rescue --limit 20 --budget 420 --state /tmp/now-state.json --retry-hours 0 | tee /tmp/r.txt
+            python3 tools/image_system.py rescue --limit 40 --budget 900 --state /tmp/now-state.json --retry-hours 0 | tee /tmp/r.txt
             rm -f img/news/.*.part
             new=$(grep -c '^rescued ' /tmp/r.txt || true); new=${new:-0}
             [ "$new" -gt 0 ] || { git checkout -q -- data/ img/ 2>/dev/null; git clean -qf img/news 2>/dev/null; continue; }
