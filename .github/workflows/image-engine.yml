@@ -25,7 +25,7 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Unit and integration tests (fake providers)
         working-directory: workers/admin
-        run: node --test test/imagesearch.test.mjs test/images.test.mjs
+        run: node --test test/imagesearch.test.mjs test/images.test.mjs test/imagesearch-sources.test.mjs
       - name: Live check of the real providers (10 news examples)
         working-directory: workers/admin
         continue-on-error: true
@@ -37,6 +37,8 @@ jobs:
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
           EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
           OPENVERSE_TOKEN: ${{ secrets.OPENVERSE_TOKEN }}
+          DVIDS_API_KEY: ${{ secrets.DVIDS_API_KEY }}
+          WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
         run: node test/imagesearch-live.mjs image-engine-live.md && cat image-engine-live.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()

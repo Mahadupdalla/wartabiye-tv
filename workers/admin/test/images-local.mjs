@@ -107,6 +107,14 @@ try {
   await p.fill('#code', await totpAt(secret, Math.floor(Date.now() / 30000))); await p.waitForLoadState(); await sleep(800);
   if (await p.locator('button[type=submit]').count()) { await p.click('button[type=submit]').catch(() => {}); await p.waitForLoadState(); }
   await p.click('a.btn.primary'); await sleep(1500);
+  // the source directory (15 Dec 2026): A / B / C filter and search
+  await p.goto(W + '/#images'); await p.waitForSelector('summary:has-text("Directory of")', { timeout: 30000 }); await sleep(500);
+  await p.locator('summary:has-text("Directory of")').click(); await sleep(600);
+  await p.locator('summary:has-text("Directory of")').scrollIntoViewIfNeeded();
+  await p.locator('details:has(summary:has-text("Directory of"))').screenshot({ path: join(OUT, 'i0-directory-A.png') });
+  await p.locator('details:has(summary:has-text("Directory of")) input[type=search]').fill('somalia'); await sleep(400);
+  await p.locator('details:has(summary:has-text("Directory of")) .seg button:has-text("All")').click(); await sleep(400);
+  await p.locator('details:has(summary:has-text("Directory of"))').screenshot({ path: join(OUT, 'i0-directory-somalia.png') });
   await p.goto(W + '/#images'); await p.waitForSelector('.ir', { timeout: 30000 }); await sleep(800);
   console.log('needs review rows', await p.locator('.ir').count());
   await p.screenshot({ path: join(OUT, 'i1-review.png') });

@@ -64,6 +64,11 @@ of Congress).
 | NASA Image Library | yes | – | Satellite/Earth images (drought, floods), space. |
 | Library of Congress | yes (slow) | – | Only items marked "no known restrictions". Mostly historical US material. Often slower than 9 s (timeout 20 s). |
 | The Met Open Access | **not answering** | – | Its search API answered HTTP 410 (Gone) to every request in the live check of 5 Dec 2026, so it is switched off (code kept). |
+| Wikipedia lead photo (15 Dec 2026) | yes | optional `WIKIMEDIA_API_TOKEN` | Asked only with the exact name of a person in the story. The photo and its licence come from Commons (a non-free local Wikipedia file is never returned). Wikipedia's description of the person ("President of Somalia since 2022", "former …") is shown so the editor can confirm the **current** office. |
+| Internet Archive (15 Dec 2026) | yes | – | Items whose licence URL is CC0, public domain, CC BY or CC BY-SA. Uploader-declared, so low trust: the caption check decides. |
+| Wellcome Collection (15 Dec 2026) | yes | – | CC0 / public domain / CC BY images; health and medicine (museum: ticked by hand). |
+| Cleveland Museum of Art (15 Dec 2026) | yes | – | CC0 photographs (museum: ticked by hand). |
+| DVIDS (15 Dec 2026) | no | `DVIDS_API_KEY` | US military public affairs incl. US Africa Command (Somalia); US Government work = public domain. Free key from dvidshub.net. |
 | Art Institute of Chicago | yes | – | Public-domain **photographs** only; history/culture stories. |
 | Flickr (CC / public domain / Commons) | no | `FLICKR_API_KEY` | Only Flickr **Pro** accounts can request a key; ask for a commercial key. Flickr CC photos are also reachable through Openverse without a key. |
 | Smithsonian Open Access | no | `SMITHSONIAN_API_KEY` | Free key: https://api.data.gov/signup/ (CC0 items only). |
@@ -76,6 +81,28 @@ The other 88 sources of the directory have no usable API, no licence that allows
 museum/archive collections unrelated to news: see `IMAGE-SOURCES.md` (all 100, with API, licence, commercial use,
 credit, rate limit, status). Good next adapters: DVIDS (US military, AFRICOM/Somalia photos, free key) and Wellcome
 Collection (health, no key).
+
+## Source directory (15 Dec 2026)
+
+`data/image-source-registry.json` (shown in /admin/ → Image sources, with filters) is the directory of image sources,
+built by `tools/image_source_directory.py` from real lists only: the 100 hand-checked sources, every organisation or
+person that Wikidata links to a Flickr account, the Flickr Commons institutions, the collections Openverse indexes and
+Wikimedia Commons' "Free media resources/Photography". Each Flickr account is checked on Flickr: the licence of its
+latest photos decides the category:
+
+* **A, verified free**: 90 %+ of the latest photos are CC0, public domain, US Government work, "No known copyright
+  restrictions", CC BY or CC BY-SA;
+* **B, conditional**: free only under the licence/credit stated on each photo (mixed accounts, Openverse collections,
+  websites listed by Commons);
+* **C, restricted**: no free photos: never published without written permission;
+* **?**: the check failed or has not run yet (retried by the next check).
+
+`src/imagesearch/directory.js` (generated) gives the engine the A/B Flickr accounts: a photo found through Flickr or
+Openverse shows its source's category, and Somalia / East Africa sources rank higher. Every photo is still checked on
+its own (licence, person, place, date): the directory never makes a photo "verified".
+The workflow **Sawirrada - ilaha** (`image-sources-check.yml`) re-checks everything weekly (failed sources again), on
+pull requests, and runs `test/imagesearch-real.mjs`, which searches every provider and downloads a real photo file.
+Reports: `reports/IMAGE-SOURCES-DIRECTORY.md`, `reports/IMAGE-RETRIEVAL-TEST.md`.
 
 ## Keys (environment variables)
 

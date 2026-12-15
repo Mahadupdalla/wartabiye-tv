@@ -8,6 +8,13 @@
 import { PEOPLE, captionNames, placesIn, norm } from './entities.js';
 import { checkLicence } from './licence.js';
 import { PROVIDERS } from './providers.js';
+import { FLICKR_ACCOUNTS } from './directory.js';
+
+// the source directory's verdict on a Flickr account (category A = verified free, B = conditional), from its page link
+export function directoryEntry(c) {
+  const m = /flickr\.com\/photos\/([^/?#]+)/i.exec(String(c.pageUrl || ''));
+  return m ? FLICKR_ACCOUNTS[decodeURIComponent(m[1]).toLowerCase()] || null : null;
+}
 
 const AI = /\b(ai[- ]generated|ai art|generative ai|midjourney|stable diffusion|dall[- ·]?e|text-to-image|ai image|made with ai|ai[- ]created|neural network art|firefly)\b/i;
 const GRAPHIC = /\b(screenshot|screen shot|infographic|logo|coat of arms|flag of|seal of|emblem|map of|locator map|location map|diagram|chart|poster|banner|clip ?art|vector|icon|illustration|render(ing)?|3d model|cartoon|meme|template|mockup|collage)\b/i;
@@ -108,12 +115,18 @@ export function verify(c, A, opts = {}) {
   const dd = daysBetween(c.date, A.date);
   checks.date = !c.date ? 'unknown' : dd != null && dd <= 3 ? 'same event dates' : y && ay ? (ay - y) + (ay - y === 1 ? ' year' : ' years') + ' before the story' : 'stated';
   if (dd != null && dd <= 3) score += 8;
+  // current news: photos from this year (2026) first (Mahad's rule, 15 Dec 2026)
+  if (y && ay && y === ay) score += 6; else if (y && ay && ay - y === 1) score += 3;
+  // Wikipedia's own description of the person, so the editor can confirm the CURRENT office (e.g. "former …")
+  if (c.personDescription) { notes.push('Wikipedia: ' + c.personDescription); if (/\bformer\b/i.test(c.personDescription)) notes.push('Wikipedia calls this person a FORMER office-holder: check the story is about the same person'); }
   if (y && ay && y > ay + 0) reasons.push('dated after the story');
   if (y && ay && ay - y > 12 && wanted.length) { notes.push('old photo (' + y + ')'); score -= 6; }
   if (y && y < 1990 && !/history|taariikh/i.test(A.category || '')) { notes.push('historical photo'); score -= 10; }
 
-  // source trust
+  // source trust (+ the directory: a checked free Flickr account, Somalia-first sources ranked higher)
   score += Math.round((P.trust || 0.5) * 8);
+  const D = directoryEntry(c);
+  if (D) { notes.push('source directory: ' + D[1] + ' (category ' + D[0] + (D[2] === 1 ? ', Somalia source' : D[2] === 2 ? ', East Africa source' : '') + ')'); score += (D[0] === 'A' ? 3 : 1) + (D[2] === 1 ? 4 : D[2] === 2 ? 2 : 0); checks.directory = D[0]; }
   // the highest possible sum is about 123: scale to 0–100
   score = Math.max(0, Math.min(100, Math.round(score * 100 / 129)));
   const usable = !reasons.length;

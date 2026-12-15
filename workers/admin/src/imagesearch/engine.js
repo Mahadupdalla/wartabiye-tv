@@ -62,7 +62,7 @@ export async function findImages(env, p = {}, log = console) {
   const t0 = Date.now();
   const A = analyze(p.article || {});
   const queries = buildQueries(A, p.mode || 'headline', String(p.q || '').trim().slice(0, 120));
-  const ORDER = ['commons', 'openverse', 'flickr', 'nasa', 'europeana', 'smithsonian', 'loc', 'pexels', 'pixabay', 'unsplash', 'aic', 'met'];
+  const ORDER = ['wikipedia', 'commons', 'openverse', 'flickr', 'dvids', 'nasa', 'europeana', 'iarchive', 'smithsonian', 'loc', 'wellcome', 'pexels', 'pixabay', 'unsplash', 'aic', 'cleveland', 'met'];
   const want = (p.providers && p.providers.length ? p.providers : Object.keys(PROVIDERS)).filter(id => PROVIDERS[id]).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   const stat = {};
   const jobs = [];
@@ -86,7 +86,10 @@ export async function findImages(env, p = {}, log = console) {
   const per = Math.max(1, Math.floor(budget / 3 / Math.max(1, active.length)));
   for (const id of active) {
     const P = PROVIDERS[id];
-    const qs = queries.slice(0, Math.min(per, P.perMinute <= 5 ? 2 : 4));
+    // the Wikipedia lead photo is looked up only by the exact name of a person in the story (a page title)
+    const names = [...new Set(A.mainPeople.map(x => x.en).concat(A.otherPersons || []))].filter(Boolean);
+    const qs = P.personOnly ? names.slice(0, 2) : queries.slice(0, Math.min(per, P.perMinute <= 5 ? 2 : 4));
+    if (P.personOnly && !qs.length) { stat[id] = { state: 'skipped', why: 'no named person in the story' }; continue; }
     for (const q of qs) {
       const cost = (P.cost || 1) + 2;
       if (budget < cost) { stat[id].overBudget = (stat[id].overBudget || 0) + 1; continue; }

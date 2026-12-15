@@ -149,9 +149,31 @@
       srcCard.append(h('div', { class: 'fni-ck' }, r[0].map(function (p) { return h('span', { class: 'chip ' + (p.ready ? 'ok' : 'warn'), title: p.ready ? '' : p.down ? p.down : 'Worker secret ' + p.needs.join(', ') + (p.keyHelp ? ' — ' + p.keyHelp : ''), text: p.name + (p.ready ? ': ready' : p.down ? ': not answering' : ': needs key') }); })));
       var reg = r[1] && r[1].sources;
       if (!reg) return;
-      var tb = h('table', { class: 'kv' }); tb.append(h('tr', null, ['#', 'Source', 'API', 'Commercial use', 'Licence', 'Status', 'In the engine'].map(function (t) { return h('th', { text: t }); })));
-      reg.forEach(function (x) { tb.append(h('tr', null, h('td', { text: String(x.n) }), h('td', null, link(x.name, x.url)), h('td', { text: x.api ? 'yes' : 'no' }), h('td', { text: x.commercialUse }), h('td', { text: x.license }), h('td', { text: x.status }), h('td', { text: x.integration }))); });
-      srcCard.append(h('details', null, h('summary', { text: 'Directory of ' + reg.length + ' image sources (checked ' + r[1].checked + ')' }), h('div', { style: 'overflow:auto;max-height:420px' }, tb)));
+      // the directory (tools/image_source_directory.py): A verified free, B conditional, C restricted, ? not checked
+      var cnt = r[1].counts || {}, bc = cnt.byCategory || {};
+      var CAT = { A: ['ok', 'A · verified free'], B: ['warn', 'B · conditional'], C: ['bad', 'C · restricted'], '?': ['', '? · failed / not checked'] };
+      var DF = { cat: 'A', q: '', lim: 100 };
+      var dseg = h('div', { class: 'seg' }), dq = C().inp('', { type: 'search', placeholder: 'Search sources (name, country, licence)…' }), dbox = h('div', { style: 'overflow:auto;max-height:520px' });
+      ['A', 'B', 'C', '?', 'all'].forEach(function (k) { dseg.append(h('button', { type: 'button', 'aria-pressed': String(DF.cat === k), text: (k === 'all' ? 'All' : CAT[k][1]) + ' (' + (k === 'all' ? reg.length : bc[k] || 0) + ')', onclick: function (e) { DF.cat = k; DF.lim = 100; [].forEach.call(dseg.children, function (b) { b.setAttribute('aria-pressed', String(b === e.target)); }); drawDir(); } })); });
+      dq.addEventListener('input', function () { DF.q = dq.value.toLowerCase(); DF.lim = 100; drawDir(); });
+      function drawDir() {
+        dbox.innerHTML = '';
+        var sel = reg.filter(function (x) { return (DF.cat === 'all' || (x.category || '?') === DF.cat) && (!DF.q || [x.name, x.country, x.license, x.type, (x.tags || []).join(' ')].join(' ').toLowerCase().indexOf(DF.q) >= 0); });
+        var tb = h('table', { class: 'kv' }); tb.append(h('tr', null, ['#', 'Source', 'Category', 'Type', 'Licence (checked)', 'Commercial use', 'Credit', 'Status', 'Checked', 'Latest photo', 'Somalia / E. Africa'].map(function (t) { return h('th', { text: t }); })));
+        sel.slice(0, DF.lim).forEach(function (x) {
+          var c = CAT[x.category || '?'] || CAT['?'];
+          tb.append(h('tr', null, h('td', { text: String(x.n) }), h('td', null, link(x.name, x.url)), h('td', null, h('span', { class: 'chip ' + c[0], text: x.category || '?' })), h('td', { text: x.type || x.group || '' }),
+            h('td', { text: x.license || '—' }), h('td', { text: x.commercialUse || '—' }), h('td', { text: x.attribution || '—' }), h('td', { text: (x.checkStatus || x.status || '—') + (x.restrictions && x.checkStatus === 'failed' ? ': ' + x.restrictions : '') }),
+            h('td', { text: (x.lastChecked || '').slice(0, 10) || '—' }), h('td', { text: x.latestPhoto || '—' }), h('td', { text: (x.tags || []).filter(function (t) { return t === 'somalia' || t === 'east-africa'; }).join(', ') })));
+        });
+        dbox.append(tb);
+        if (sel.length > DF.lim) dbox.append(h('button', { class: 'btn small', type: 'button', style: 'margin:10px auto;display:flex', text: 'Show more (' + (sel.length - DF.lim) + ')', onclick: function () { DF.lim += 300; drawDir(); } }));
+        if (!sel.length) dbox.append(h('div', { class: 'empty', text: 'Nothing to show here.' }));
+      }
+      drawDir();
+      srcCard.append(h('details', null, h('summary', { text: 'Directory of ' + reg.length + ' image sources (checked ' + r[1].checked + '): A ' + (bc.A || 0) + ' · B ' + (bc.B || 0) + ' · C ' + (bc.C || 0) + ' · ? ' + (bc['?'] || 0) }),
+        h('p', { class: 'sub', text: 'A = verified free (licence of the latest photos checked). B = free only under the licence or credit stated on each photo. C = restricted: never publish without written permission. Every photo is still checked on its own before it can be selected.' }),
+        h('div', { class: 'tb-row' }, dseg, dq), dbox));
     });
     // setting: no accurate photo
     // owner's rule of 21 Nov 2026: no image, no publication (the category-graphic option was removed)
