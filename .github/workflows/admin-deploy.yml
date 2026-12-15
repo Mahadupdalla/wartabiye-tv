@@ -159,8 +159,9 @@ jobs:
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
           EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
           OPENVERSE_TOKEN: ${{ secrets.OPENVERSE_TOKEN }}
+          DVIDS_API_KEY: ${{ secrets.DVIDS_API_KEY }}
         run: |
-          for k in UNSPLASH_ACCESS_KEY PEXELS_API_KEY PIXABAY_API_KEY FLICKR_API_KEY SMITHSONIAN_API_KEY EUROPEANA_API_KEY OPENVERSE_TOKEN; do
+          for k in UNSPLASH_ACCESS_KEY PEXELS_API_KEY PIXABAY_API_KEY FLICKR_API_KEY SMITHSONIAN_API_KEY EUROPEANA_API_KEY OPENVERSE_TOKEN DVIDS_API_KEY; do
             v="${!k}"
             if [ -z "$v" ]; then echo "$k: not added (that photo source stays off)"; continue; fi
             printf '%s' "$v" | npx wrangler secret put "$k" >/dev/null && echo "$k: stored in Cloudflare"

@@ -1,0 +1,68 @@
+# Image source directory check (Mahad's request of 15 Dec 2026: 1,000 free image sources, tested, failed ones retried).
+# Re-checks the directory on GitHub's runner (every host reachable, the owner's WIKIMEDIA_API_TOKEN for Wikimedia):
+#   * every Flickr account: licence of its latest photos (A verified free / B conditional / C restricted), failed ones again;
+#   * every website / API entry: does it answer;
+#   * REAL image retrieval: each provider of the image engine searches and a real photo file is downloaded and checked.
+# On a pull request the results are committed to the pull request's branch (so they can be reviewed before merging);
+# the weekly run commits them to main. It never touches articles, photos of articles or the website's pages.
+name: Sawirrada - ilaha (image source directory check)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * 1'   # Mondays 05:17 Nairobi
+  pull_request:
+    paths:
+      - 'tools/image_source_directory.py'
+      - 'data/image-sources-evidence/**'
+      - '.github/workflows/image-sources-check.yml'
+      - 'workers/admin/src/imagesearch/**'
+      - 'workers/admin/test/imagesearch-real.mjs'
+permissions:
+  contents: write
+concurrency:
+  group: image-sources-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    # never for pull requests from forks (their branch cannot be written to)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Flickr accounts (only those never checked or failed last time; all on the weekly run)
+        run: |
+          if [ "${{ github.event_name }}" = schedule ]; then rm -f data/image-sources-evidence/flickr_probe.json; fi
+          python3 tools/image_source_directory.py probe-flickr --retry-failed
+      - name: Websites and APIs
+        run: python3 tools/image_source_directory.py probe-web
+      - name: Build the directory and the report
+        run: python3 tools/image_source_directory.py build
+      - name: Real image retrieval (search + download a real photo from every provider)
+        working-directory: workers/admin
+        continue-on-error: true
+        env:
+          WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
+          OPENVERSE_TOKEN: ${{ secrets.OPENVERSE_TOKEN }}
+          FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          DVIDS_API_KEY: ${{ secrets.DVIDS_API_KEY }}
+          SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
+          EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: node test/imagesearch-real.mjs reports/IMAGE-RETRIEVAL-TEST.md && cat reports/IMAGE-RETRIEVAL-TEST.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the results
+        run: |
+          git config user.name "wartabiye-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/image-source-registry.json data/image-sources-evidence workers/admin/reports workers/admin/src/imagesearch/directory.js
+          git diff --cached --quiet && { echo "nothing changed"; exit 0; }
+          git commit -q -m "Ilaha sawirrada: hubin (${{ github.event_name }})"
+          branch="${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}"
+          for d in 2 4 8 16; do git pull -q --rebase origin "$branch" && git push -q origin HEAD:"$branch" && exit 0; git rebase --abort >/dev/null 2>&1 || true; sleep $d; done
+          exit 1
