@@ -613,9 +613,24 @@ def subjects(n, people=(), places=(), orgs=(), keywords=()):
             P.append(' '.join(w for w in f.split() if w not in DEMONYMS))
     dedup = lambda xs: [x for i, x in enumerate(xs) if x and x not in xs[:i] and not any(x != y and x in y for y in xs)]
     kw = [fold(k) for k in keywords] + [w for w in fold(TOPIC_WORDS.get(n.get('category'), '')).split()]
-    return {'people': dedup(P), 'places': dedup(L), 'orgs': dedup(O), 'keywords': dedup(kw),
+    # the people the HEADLINE names come first, in headline order: queries_for() searches only the first two people, and
+    # the Atalanta-Genoa draft of 14 Dec 2026 ("... Kessié limps off injured") searched two players named only in the
+    # body and never Kessié, so it waited for a photo
+    head = fold(' '.join(str(x or '') for x in (n.get('title'), en.get('title'))))
+    P = dedup(P)
+    P = sorted(P, key=lambda x: (_head_pos(head, x), P.index(x)))
+    return {'people': P, 'places': dedup(L), 'orgs': dedup(O), 'keywords': dedup(kw), 'head': head,
             'date': str(n.get('publishedAt') or '')[:10], 'category': n.get('category'), 'section': n.get('section'),
             'words': ' '.join(sorted(set(text.split())))}
+
+
+def _head_pos(head, name):
+    """Where a person's name (or family name) first appears in a headline; a large number when it does not."""
+    toks = name.split()
+    m = re.search(r'\b' + re.escape(name) + r'\b', head)
+    if not m and len(toks) > 1 and len(toks[-1]) >= 4:
+        m = re.search(r'\b' + re.escape(toks[-1]) + r'\b', head)
+    return m.start() if m else 10 ** 6
 
 
 def _has(text, phrase):
@@ -1357,20 +1372,18 @@ def _pick_certain(n):
     S = subjects(n)
     cands = gather(S, queries_for(S))
     S, ranked = rank(n, cands)
+    head = S.get('head') or fold(' '.join(str(x or '') for x in (n.get('title'), (n.get('en') or {}).get('title') if isinstance(n.get('en'), dict) else '')))
+    best = None
     for c in ranked:
         if c['score'] is None or c['score'] < AUTO_MIN:
             continue
+        if not S['people']:
+            break   # no named person: only the organisation + place rule below
         who = _sure(S, c, n.get('category'))
         if not who:
             continue
-        if not S['people']:
-            # no named person: never attached automatically. Place / organisation names alone picked a UAE wreath-laying
-            # in Virginia, a USGS map and an empty beach for three stories on 21 Nov 2026; those stories wait for a
-            # photo chosen by someone who looked at it (news task `find` / `attach`, or the owner in /admin/)
-            return None
         # the photo must show the story's MAIN person: the name has to be in the story's own headline, not only somewhere
         # in the text (29 Nov 2026: a photo of another player named in passing is a wrong photo)
-        head = fold(' '.join(str(x or '') for x in (n.get('title'), (n.get('en') or {}).get('title') if isinstance(n.get('en'), dict) else '')))
         # headlines usually give only the family name ("McTominay answers Pulisic's goal", 14 Dec 2026: 9 drafts with a
         # correct photo of their main person waited because the headline did not repeat the first name)
         last = who.split()[-1] if len(who.split()) > 1 else ''
@@ -1381,7 +1394,60 @@ def _pick_certain(n):
         t = fold(' '.join(str(c.get(k) or '') for k in ('title', 'alt'))).split()
         if any(w in t for w in NOT_PERSON) or any(w in t for w in NOT_PHOTO):
             continue
-        return c, ' '.join(w.capitalize() for w in who.split())
+        # the person the headline names FIRST wins over a better-scoring photo of a second person in the headline
+        key = (_head_pos(head, who), -c['score'])
+        if best is None or key < best[0]:
+            best = (key, c, who)
+    if best:
+        return best[1], ' '.join(w.capitalize() for w in best[2].split())
+    return _pick_org_place(n, S, ranked)
+
+
+FILE_PHOTO = {'en': 'file photo', 'ar': 'صورة أرشيفية', 'fr': "photo d'archives", 'nl': 'archieffoto', 'it': "foto d'archivio",
+              'de': 'Archivbild', 'tr': 'arşiv fotoğrafı', 'es': 'foto de archivo'}
+
+
+def file_alts(name):
+    """The photo's caption in all eight other languages of the site ("<name>, file photo"), so no language shows the
+    Somali caption (owner's rule of 13 Dec 2026: every article works in all 9 languages)."""
+    return {lang: f'{name}, {t}' for lang, t in FILE_PHOTO.items()}
+
+
+ORG_PLACE_MIN = 0.6
+JUNK_PLACES = ('city', 'new', 'state', 'states', 'north', 'south', 'east', 'west', 'central', 'united', 'republic', 'town')
+
+
+def _pick_org_place(n, S, ranked):
+    """No certain photo of a person in the headline (15 Dec 2026: 21 drafts waited, e.g. "AUSSOM orders its troops in
+    Baidoa ...", "ICC urges the EU ...", "Puntland council welcomes the Sanaag agreement"): a photo whose OWN title names
+    the story's organisation AND one of its places ("AMISOM Baidoa ...", "International Criminal Court ... The Hague",
+    "Garowe, Puntland Presidential House"). The organisation must be in the headline or among the names the news run gave
+    (imageHints); never for sports (a club or a city says nothing about a match); never a map, logo, flag or poster
+    (NOT_PHOTO), never a photo that names another person (score() refuses those). 21 Nov 2026's wrong photos (a UAE
+    wreath-laying in Virginia, a USGS map, an empty beach) matched a place or an organisation alone, never both."""
+    if n.get('section') == 'sports' or n.get('category') == 'Ciyaaraha':
+        return None
+    head = S.get('head') or ''
+    H = n.get('imageHints') if isinstance(n.get('imageHints'), dict) else {}
+    named = {fold(x): x for x in list(H.get('orgs') or []) + list(H.get('places') or [])}
+    generic = ('parliament', 'government', 'ministry', 'police', 'army', 'cabinet', 'senate', 'court', 'united', 'national',
+               'al-shabaab', 'al shabaab')
+    orgs = [o for o in S['orgs'] if len(o) >= 3 and o not in generic and (o in named or _has(head, o))]
+    places = [p for p in S['places'] if len(p) >= 4 and p not in JUNK_PLACES]
+    if not orgs or not places:
+        return None
+    for c in ranked:
+        if c['score'] is None or c['score'] < ORG_PLACE_MIN:
+            continue
+        title = fold(' '.join(str(c.get(k) or '') for k in ('title', 'alt')))
+        if any(w in title.split() for w in NOT_PHOTO):
+            continue
+        o = next((x for x in orgs if re.search(r'\b' + re.escape(x) + r'\b', title)), None)
+        p = next((x for x in places if x != o and re.search(r'\b' + re.escape(x) + r'\b', title)), None)
+        if not o or not p:
+            continue
+        nice = lambda x: named.get(x) or ' '.join(w.capitalize() for w in x.split())
+        return c, f'{nice(o)}, {nice(p)}'
     return None
 
 
@@ -1419,7 +1485,7 @@ def enforce(search=True, limit=40, budget=900, retry_hours=6):
                 pick = _pick_certain(dict(cur, id=nid))
                 if pick:
                     c, name = pick
-                    attach(nid, c, f'{name}, sawir hore', {'en': f'{name}, file photo'}, 'illustrative', by='image-rule')
+                    attach(nid, c, f'{name}, sawir hore', file_alts(name), 'illustrative', by='image-rule')
                     p, got = load(nid)
             except Exception as e:  # noqa: BLE001  a failed download or a refused photo: hold it, try again later
                 print(f'{nid}: {e}')
@@ -1488,7 +1554,7 @@ def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=False):
             pick = _pick_real(n)
             if pick:
                 c, name = pick
-                out = attach(nid, c, f'{name}, sawir hore', {'en': f'{name}, file photo'}, 'illustrative', by='image-rescue')
+                out = attach(nid, c, f'{name}, sawir hore', file_alts(name), 'illustrative', by='image-rescue')
                 if out.get('published') is True and not image_problem(out):
                     done.append(nid)
                     print(f'rescued {nid}: {out.get("image")}')
@@ -1522,7 +1588,7 @@ def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=False):
             pick = _pick_real(n)
             if pick:
                 c, name = pick
-                out = attach(nid, c, f'{name}, sawir hore', {'en': f'{name}, file photo'}, 'illustrative', by='image-rescue')
+                out = attach(nid, c, f'{name}, sawir hore', file_alts(name), 'illustrative', by='image-rescue')
                 if not image_problem(out):
                     done.append(nid)
                     print(f'rescued {nid}: {out.get("image")} (card replaced by a real photo)')
@@ -1995,7 +2061,7 @@ def upgrade(days=2, limit=8, budget=420, dry=True):
         if dry:
             continue
         try:
-            attach(n['id'], c, f'{name}, sawir hore', {'en': f'{name}, file photo'}, 'illustrative', by='auto-upgrade')
+            attach(n['id'], c, f'{name}, sawir hore', file_alts(name), 'illustrative', by='auto-upgrade')
             done.append(n['id'])
         except ValueError as e:
             cur['imageRights'] = dict(cur.get('imageRights') or {}, upgradeTriedAt=now_iso())
@@ -2136,7 +2202,7 @@ def main(a):
                 try:
                     if pick:
                         c, name = pick
-                        out = attach(nid, c, f'{name}, sawir hore', {'en': f'{name}, file photo'}, 'illustrative', by='image-backlog')
+                        out = attach(nid, c, f'{name}, sawir hore', file_alts(name), 'illustrative', by='image-backlog')
                         p2, out = load(nid)
                         out['published'] = True
                         for k in ('heldBy', 'heldAt', 'imagePending', 'imageNote'):
