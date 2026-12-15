@@ -100,7 +100,7 @@ def article(it):
         'publishedAt': it.get('publishedAt'), 'timeVerified': it.get('timeVerified') is not False,
         'section': section(it), 'category': s(it.get('category')),
         'country': s(it.get('country')), 'region': s(it.get('region')), 'sport': s(it.get('sport')), 'competition': s(it.get('competition')),
-        'breaking': bool(it.get('breaking')), 'important': bool(it.get('important')),
+        'breaking': bool(it.get('breaking')), 'important': bool(it.get('important')), 'pinned': it.get('pinned') is True,
         'sponsored': bool(it.get('sponsored')), 'sponsor': s(it.get('sponsor')),
         'by': 'admin' if it.get('by') == 'admin' else 'newsroom',
         'image': img(it.get('image')), 'thumb': img(it.get('thumb')),
@@ -137,7 +137,7 @@ def card(a, lang):
     for k in ('country', 'region', 'sport', 'competition', 'sponsor'):
         if a[k]:
             c[k] = a[k]
-    for k in ('breaking', 'important', 'sponsored'):
+    for k in ('breaking', 'important', 'sponsored', 'pinned'):
         if a[k]:
             c[k] = True
     if not a['timeVerified']:
@@ -165,6 +165,8 @@ def active_ads(ads, today):
 def build(news, ads, videos, site, now, notify=None):
     items = [n for n in news.get('news', []) if isinstance(n, dict) and n.get('id') and s(n.get('title')) and n.get('published', True) is not False]
     items.sort(key=lambda x: x.get('publishedAt') or '', reverse=True)
+    # a pinned story (owner's pin, 15 Dec 2026) leads every feed until the pin is removed
+    items.sort(key=lambda x: x.get('pinned') is not True)
     arts = [article(n) for n in items]
     feeds = {}
     for lang in LANGS:
@@ -188,6 +190,7 @@ def build(news, ads, videos, site, now, notify=None):
                 out.append(i)
         return out[:10]
     featured, trending = picks('featured'), picks('trending')
+    featured = [a['id'] for a in arts if a['pinned']] + [i for i in featured if i not in {a['id'] for a in arts if a['pinned']}]
     version = hashlib.sha1(('|'.join(a['id'] + ':' + a['rev'] for a in arts) + json.dumps(ads, sort_keys=True)
                             + json.dumps([featured, trending, (site or {}).get('breaking')], sort_keys=True)).encode()).hexdigest()[:16]
     today = now.astimezone(datetime.timezone(datetime.timedelta(hours=3))).date().isoformat()
@@ -198,7 +201,7 @@ def build(news, ads, videos, site, now, notify=None):
         'contentUpdatedAt': news.get('updatedAt'), 'lastRunAt': news.get('lastRunAt'), 'lastSuccessAt': news.get('lastSuccessAt'),
         'site': SITE, 'languages': LANGS, 'defaultLanguage': 'so',
         'counts': {lang: len(feeds[lang]) for lang in LANGS},
-        'newest': arts[0]['publishedAt'] if arts else None,
+        'newest': max((a['publishedAt'] or '' for a in arts), default=None) if arts else None,
         'liveUpdates': {'url': LIVE_UPDATES, 'fallback': LIVE_UPDATES_FALLBACK},
         'videoFeed': {'url': VIDEO_FEED, 'fallback': 'data/live-feeds/video-feed.json', 'own': 'data/videos.json'},
         'breaking': {'mode': brk.get('mode', 'auto'), 'label': brk.get('label') or 'DEGDEG',

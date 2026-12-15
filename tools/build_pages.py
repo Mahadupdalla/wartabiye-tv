@@ -509,6 +509,22 @@ for n in public:
                 parts.append(f'<a class="docpdf" href="{esc(pdf)}" target="_blank" rel="noopener" download>PDF ↓</a>')
             if parts:
                 doc_html = '<section class="docproof">' + ''.join(parts) + '</section>'
+        gal_html = ''
+        if isinstance(n.get('gallery'), list) and n['gallery']:
+            tr_ = n.get(lang) if lang != 'so' and isinstance(n.get(lang), dict) else {}
+            alts = tr_.get('galleryAlts') if isinstance(tr_.get('galleryAlts'), list) else []
+            gt = str(tr_.get('galleryTitle') or n.get('galleryTitle') or '')
+            cells = []
+            for i, g in enumerate(n['gallery']):
+                gi = (g or {}).get('image') if isinstance(g, dict) else None
+                if not (isinstance(gi, str) and gi.startswith('img/')):
+                    continue
+                th = g.get('thumb') if isinstance(g.get('thumb'), str) and g['thumb'].startswith('img/') else gi
+                alt = alts[i] if i < len(alts) and isinstance(alts[i], str) and alts[i] else str(g.get('alt') or '')
+                cells.append(f'<a class="gpic" href="{esc(gi)}" target="_blank" rel="noopener"><img src="{esc(th)}" loading="lazy" decoding="async" alt="{esc(alt)}"></a>')
+            if cells:
+                gal_html = '<section class="gallery">' + (f'<h2 class="sub">{esc(gt)}</h2>' if gt else '') + '<div class="ggrid">' + ''.join(cells) + '</div></section>'
+        doc_html = gal_html + doc_html
         lede = f'<p class="lede">{esc(summary)}</p>' if body and summary else ''
         text = inner if body else f'<p>{esc(summary or title)}</p>'
         pre = (cr + cat_tag(n, lang) + f'<h1>{esc(title)}</h1>{lede}<div class="byline"><img src="img/logo-160.webp" alt="" width="36" height="36">'
@@ -629,6 +645,10 @@ featured = [by_id[i] for i in feat_ids if i in by_id and parse(by_id[i].get('pub
 home_public = [x for x in public if section(x) != 'sports']
 featured = [x for x in featured if section(x) != 'sports']
 pool = [x for x in home_public if not x.get('sponsored') and x not in featured]
+# a story the owner pinned ("pinned": true, 15 Dec 2026) is the top tile until the pin is removed (as assets/app.js isPinned)
+pinned = sorted([x for x in home_public if x.get('pinned') is True and not x.get('sponsored')], key=lambda x: x.get('publishedAt') or '', reverse=True)
+featured = pinned + [x for x in featured if x not in pinned]
+pool = [x for x in pool if x not in pinned]
 mosaic = (featured + pool)[:5]
 rest = [x for x in public if x not in mosaic and section(x) == 'somalia'][:20]
 blocks = ''
