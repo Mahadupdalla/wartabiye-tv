@@ -116,7 +116,9 @@ export function verify(c, A, opts = {}) {
   checks.date = !c.date ? 'unknown' : dd != null && dd <= 3 ? 'same event dates' : y && ay ? (ay - y) + (ay - y === 1 ? ' year' : ' years') + ' before the story' : 'stated';
   if (dd != null && dd <= 3) score += 8;
   // current news: photos from this year (2026) first (Mahad's rule, 15 Dec 2026)
-  if (y && ay && y === ay) score += 6; else if (y && ay && ay - y === 1) score += 3;
+  if (y && ay) score += ay - y <= 0 ? 10 : ay - y === 1 ? 6 : ay - y <= 3 ? 2 : ay - y >= 8 ? -4 : 0;
+  // the Wikipedia lead photo is the person's current reference portrait
+  if (c.provider === 'wikipedia' && checks.person === 'confirmed') score += 6;
   // Wikipedia's own description of the person, so the editor can confirm the CURRENT office (e.g. "former …")
   if (c.personDescription) { notes.push('Wikipedia: ' + c.personDescription); if (/\bformer\b/i.test(c.personDescription)) notes.push('Wikipedia calls this person a FORMER office-holder: check the story is about the same person'); }
   if (y && ay && y > ay + 0) reasons.push('dated after the story');
