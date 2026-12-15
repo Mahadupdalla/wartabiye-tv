@@ -448,6 +448,16 @@ _sp = dict(_au, section='sports', category='Ciyaaraha')
 check('org + place: never for a sports story', IS._pick_certain(_sp) is None)
 IS.gather = lambda S, qs, prov=None: [{'ref': 'File:Baidoa view.jpg', 'title': 'Baidoa city view', 's': 0.9}]
 check('org + place: a place alone is never enough', IS._pick_certain(_au) is None)
+check('names: the parts of a name must come in order ("Thomas Frank" is not "Frank Thomas")',
+      not IS._has(IS.fold('Frank Thomas, assistant Georgia Bulldogs coach, 1924'), 'thomas frank') and IS._has(IS.fold('Thomas Frank, Brentford head coach'), 'thomas frank'))
+IS.gather = lambda S, qs, prov=None: [{'ref': 'File:Max Verstappen 2026.jpg', 'title': 'Max Verstappen Red Bull Formula One driver', 's': 0.9}]
+_lb = {'id': 'l', 'title': 'Lambiase oo ku biiraya McLaren', 'category': 'Ciyaaraha', 'section': 'sports',
+       'en': {'title': "Lambiase, Verstappen's engineer, to join McLaren"}, 'imageHints': {'people': ['Gianpiero Lambiase', 'Max Verstappen']}}
+check("people: never the photo of someone named only as another person's (Verstappen's engineer)", IS._pick_certain(_lb) is None)
+IS.gather = lambda S, qs, prov=None: [{'ref': 'File:Ryan Searle 2013.jpg', 'title': 'Ryan Searle 2013', 'categories': 'Major League Baseball players; Baseball pitchers', 's': 0.9}]
+_rs = {'id': 'r', 'title': 'Searle oo garaacay Sykes', 'category': 'Ciyaaraha', 'section': 'sports',
+       'en': {'title': 'Ryan Searle beats Tom Sykes in the world darts championship'}, 'imageHints': {'people': ['Ryan Searle']}}
+check('people: a namesake from another sport is never taken (darts player, baseball pitcher)', IS._pick_certain(_rs) is None)
 check('captions: a rescued photo has its caption in all eight other languages', sorted(IS.file_alts('X')) == sorted(['en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es']))
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
