@@ -1,11 +1,11 @@
 {
  "note": "Owner's 100-source list: probe of the sources not yet switched on (tools/source_probe.py). Internal; never shown to readers.",
- "checkedAt": "2026-12-16T01:15:22+03:00",
+ "checkedAt": "2026-12-16T16:59:41+03:00",
  "counts": {
-  "no-feed": 28,
-  "stale": 13,
-  "unreachable": 20,
-  "working": 20,
+  "no-feed": 29,
+  "stale": 12,
+  "working": 18,
+  "unreachable": 22,
   "robots-refused": 1
  },
  "sources": [
@@ -259,37 +259,13 @@
    "n": 9,
    "id": "o009-moh-gov-so",
    "name": "Ministry of Health",
-   "state": "stale",
-   "feed": null,
-   "fresh7d": null,
+   "state": "working",
+   "feed": "https://moh.gov.so/en/feed/",
+   "fresh7d": 1,
    "tried": [
     {
      "url": "https://moh.gov.so/en/feed/",
-     "result": "10 items, 0 from the last 7 days"
-    },
-    {
-     "url": "https://moh.gov.so/feed/",
-     "result": "HTTP Error 404: Not Found"
-    },
-    {
-     "url": "https://moh.gov.so/rss/",
-     "result": "HTTP Error 404: Not Found"
-    },
-    {
-     "url": "https://moh.gov.so/rss.xml",
-     "result": "HTTP Error 404: Not Found"
-    },
-    {
-     "url": "https://moh.gov.so/feed",
-     "result": "HTTP Error 404: Not Found"
-    },
-    {
-     "url": "https://moh.gov.so/news-sitemap.xml",
-     "result": "HTTP Error 404: Not Found"
-    },
-    {
-     "url": "https://moh.gov.so/sitemap-news.xml",
-     "result": "HTTP Error 404: Not Found"
+     "result": "10 items, 1 from the last 7 days"
     }
    ]
   },
@@ -465,13 +441,37 @@
    "n": 25,
    "id": "o025-halgan-net",
    "name": "Halgan News",
-   "state": "working",
-   "feed": "https://halgan.net/feed/",
-   "fresh7d": 7,
+   "state": "unreachable",
+   "feed": null,
+   "fresh7d": null,
    "tried": [
     {
+     "url": "https://halgan.net/",
+     "result": "homepage: <urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
      "url": "https://halgan.net/feed/",
-     "result": "10 items, 7 from the last 7 days"
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://halgan.net/rss/",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://halgan.net/rss.xml",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://halgan.net/feed",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://halgan.net/news-sitemap.xml",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://halgan.net/sitemap-news.xml",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
     }
    ]
   },
@@ -595,37 +595,33 @@
    "n": 30,
    "id": "o030-badweyn-com",
    "name": "Badweyn Media",
-   "state": "unreachable",
+   "state": "no-feed",
    "feed": null,
    "fresh7d": null,
    "tried": [
     {
-     "url": "https://badweyn.com/",
-     "result": "homepage: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of "
-    },
-    {
      "url": "https://badweyn.com/feed/",
-     "result": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of "
+     "result": "not a feed"
     },
     {
      "url": "https://badweyn.com/rss/",
-     "result": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of "
+     "result": "not a feed"
     },
     {
      "url": "https://badweyn.com/rss.xml",
-     "result": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of "
+     "result": "not a feed"
     },
     {
      "url": "https://badweyn.com/feed",
-     "result": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of "
+     "result": "not a feed"
     },
     {
      "url": "https://badweyn.com/news-sitemap.xml",
-     "result": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of "
+     "result": "not a feed"
     },
     {
      "url": "https://badweyn.com/sitemap-news.xml",
-     "result": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of "
+     "result": "not a feed"
     }
    ]
   },
@@ -704,7 +700,7 @@
    "fresh7d": null,
    "tried": [
     {
-     "url": "https://qq80108.com/feed/",
+     "url": "https://m.casinothai789.com/feed/",
      "result": "10 items, 0 from the last 7 days"
     },
     {
@@ -1405,31 +1401,31 @@
    "tried": [
     {
      "url": "https://kismaayo24.com/",
-     "result": "homepage: <urlopen error [Errno 104] Connection reset by peer>"
+     "result": "homepage: <urlopen error [Errno -2] Name or service not known>"
     },
     {
      "url": "https://kismaayo24.com/feed/",
-     "result": "<urlopen error [Errno 104] Connection reset by peer>"
+     "result": "<urlopen error [Errno -2] Name or service not known>"
     },
     {
      "url": "https://kismaayo24.com/rss/",
-     "result": "<urlopen error [Errno 104] Connection reset by peer>"
+     "result": "<urlopen error [Errno -2] Name or service not known>"
     },
     {
      "url": "https://kismaayo24.com/rss.xml",
-     "result": "<urlopen error [Errno 104] Connection reset by peer>"
+     "result": "<urlopen error [Errno -2] Name or service not known>"
     },
     {
      "url": "https://kismaayo24.com/feed",
-     "result": "<urlopen error [Errno 104] Connection reset by peer>"
+     "result": "<urlopen error [Errno -2] Name or service not known>"
     },
     {
      "url": "https://kismaayo24.com/news-sitemap.xml",
-     "result": "<urlopen error [Errno 104] Connection reset by peer>"
+     "result": "<urlopen error [Errno -2] Name or service not known>"
     },
     {
      "url": "https://kismaayo24.com/sitemap-news.xml",
-     "result": "<urlopen error [Errno 104] Connection reset by peer>"
+     "result": "<urlopen error [Errno -2] Name or service not known>"
     }
    ]
   },
@@ -1475,13 +1471,41 @@
    "n": 64,
    "id": "o064-gedotimes-com",
    "name": "Gedo Times",
-   "state": "working",
-   "feed": "https://www.gedotimes.com/feed/",
-   "fresh7d": 2,
+   "state": "unreachable",
+   "feed": null,
+   "fresh7d": null,
    "tried": [
     {
+     "url": "https://gedotimes.com/",
+     "result": "homepage: <urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
      "url": "https://www.gedotimes.com/feed/",
-     "result": "15 items, 2 from the last 7 days"
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://gedotimes.com/feed/",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://gedotimes.com/rss/",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://gedotimes.com/rss.xml",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://gedotimes.com/feed",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://gedotimes.com/news-sitemap.xml",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://gedotimes.com/sitemap-news.xml",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
     }
    ]
   },
@@ -1585,13 +1609,41 @@
    "n": 69,
    "id": "o069-oodweynemedia-com",
    "name": "Oodweyne News",
-   "state": "working",
-   "feed": "https://www.oodweynemedia.com/feed/",
-   "fresh7d": 10,
+   "state": "unreachable",
+   "feed": null,
+   "fresh7d": null,
    "tried": [
     {
+     "url": "https://oodweynemedia.com/",
+     "result": "homepage: <urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
      "url": "https://www.oodweynemedia.com/feed/",
-     "result": "10 items, 10 from the last 7 days"
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://oodweynemedia.com/feed/",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://oodweynemedia.com/rss/",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://oodweynemedia.com/rss.xml",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://oodweynemedia.com/feed",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://oodweynemedia.com/news-sitemap.xml",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
+    },
+    {
+     "url": "https://oodweynemedia.com/sitemap-news.xml",
+     "result": "<urlopen error [Errno 101] Network is unreachable>"
     }
    ]
   },
