@@ -552,7 +552,9 @@ OUTLETS = ('al jazeera', 'bbc', 'cnn', 'reuters', 'associated press', 'afp', 'ab
 DEMONYMS = set('african american european asian arab somali kenyan ethiopian turkish british french german italian spanish dutch '
                'russian chinese israeli palestinian iranian sudanese egyptian saudi emirati qatari affairs relations humanitarian '
                'constitutional foreign interior defence defense finance health education justice president prime minister king '
-               'queen general minister secretary chairman chief former new south north east west central'.split())
+               'queen general minister secretary chairman chief former new south north east west central'.split()) | \
+           set('coach head manager golfer striker midfielder defender goalkeeper winger forward captain boss '
+               'player footballer boxer driver rider referee star veteran legend coaches'.split())   # "Coach Antonio Conte", "Golfer Rory McIlroy" (16 Dec 2026)
 
 
 def is_person_name(f):
@@ -990,7 +992,7 @@ def search_wikipedia(q, limit=1):
     (a Wikipedia "fair use" file is not on Commons and is skipped); the photo still has to pass the same identity and
     licence checks as every other candidate."""
     title = q.strip() if any(ch.isupper() for ch in q) else q.strip().title()   # subjects() lower-cases names
-    d = fetch('https://en.wikipedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'formatversion': 2, 'prop': 'pageimages',
+    d = fetch('https://en.wikipedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'formatversion': 2, 'prop': 'pageimages|description',
               'piprop': 'name', 'redirects': 1, 'titles': title[:200]}), tries=2, wait=5)
     try:
         pages = (json.loads(d) if d else {}).get('query', {}).get('pages', [])
@@ -999,7 +1001,14 @@ def search_wikipedia(q, limit=1):
     names = [pg['pageimage'] for pg in pages if pg.get('pageimage')]
     if not names:
         return []
-    return commons_batch({'titles': '|'.join('File:' + n.replace('_', ' ') for n in names[:limit])}, limit)
+    out = commons_batch({'titles': '|'.join('File:' + n.replace('_', ' ') for n in names[:limit])}, limit)
+    # the article's short description ("Italian football manager") says WHICH person this is: a plain file title such as
+    # "Maurizio Sarri.jpg" carries no sport word, so _sure() refused the right photo of a sports story (16 Dec 2026)
+    desc = ' '.join(str(pg.get('description') or '') for pg in pages if pg.get('pageimage'))
+    for c in out:
+        c['description'] = (str(c.get('description') or '') + ' ' + desc).strip()
+        c['wikiLead'] = title
+    return out
 
 
 def openverse_candidate(x):
@@ -1375,6 +1384,27 @@ def fallback(nid, reason=None):
     return n
 
 
+ALTERNATES = {}
+
+
+def attach_pick(nid, pick, by='image-rescue'):
+    """Attach a certain pick; when that photo is refused (already used by another story, too small after download, failed
+    download), try the other certain photos _pick_certain() found for the same story."""
+    last = None
+    for c, name in [pick] + list(ALTERNATES.get(nid) or [])[:5]:
+        try:
+            return attach(nid, c, f'{name}, sawir hore', file_alts(name), 'illustrative', by=by)
+        except Exception as e:  # noqa: BLE001  the next photo is tried
+            last = e
+            print(f'{nid}: {c.get("ref")}: {e}')
+            for f in glob.glob(os.path.join(root, 'img', 'news', '.*.part')):
+                try:
+                    os.remove(f)
+                except OSError:
+                    pass
+    raise last or ValueError('no photo could be attached')
+
+
 def _pick_certain(n):
     """A photo for an article that is already written: only a candidate that scores well AND whose own title names the
     story's person (or two of its subjects) is taken automatically (same certainty rule as `candidates`)."""
@@ -1382,7 +1412,8 @@ def _pick_certain(n):
     cands = gather(S, queries_for(S))
     S, ranked = rank(n, cands)
     head = S.get('head') or fold(' '.join(str(x or '') for x in (n.get('title'), (n.get('en') or {}).get('title') if isinstance(n.get('en'), dict) else '')))
-    best = None
+    best, goods = None, []
+    ALTERNATES.pop(n.get('id'), None)
     for c in ranked:
         if c['score'] is None or c['score'] < AUTO_MIN:
             continue
@@ -1412,9 +1443,14 @@ def _pick_certain(n):
                 continue
         # the person the headline names FIRST wins over a better-scoring photo of a second person in the headline
         key = (_head_pos(head, who), -c['score'])
+        goods.append((key, c, who))
         if best is None or key < best[0]:
             best = (key, c, who)
     if best:
+        goods.sort(key=lambda g: g[0])
+        # the next certain photos are kept: when the first one turns out to be a copy of a photo another story already
+        # uses (found only after the download), the rescue tries these instead (16 Dec 2026: Mourinho waited)
+        ALTERNATES[n.get('id')] = [(g[1], ' '.join(w.capitalize() for w in g[2].split())) for g in goods[1:6]]
         return best[1], ' '.join(w.capitalize() for w in best[2].split())
     return _pick_org_place(n, S, ranked)
 
@@ -1569,8 +1605,7 @@ def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=False):
         try:
             pick = _pick_real(n)
             if pick:
-                c, name = pick
-                out = attach(nid, c, f'{name}, sawir hore', file_alts(name), 'illustrative', by='image-rescue')
+                out = attach_pick(nid, pick)
                 if out.get('published') is True and not image_problem(out):
                     done.append(nid)
                     print(f'rescued {nid}: {out.get("image")}')
@@ -1892,7 +1927,10 @@ def audit(save_file=True):
 # own TITLE names the story's person (or two of its subjects), and saves a small preview of each, so the task can
 # LOOK at them in one go and attach the right one. It never attaches by itself: on 20 Nov three photos that "matched"
 # by title showed something else (a Liverpool shirt rack for Xabi Alonso, a conference hall for a Uganda loan).
-SPORT_WORDS = ('football', 'soccer', 'fc', 'cf', 'club', 'match', 'cup', 'league', 'liga', 'serie', 'premier', 'player',
+SPORT_WORDS = ('calcio', 'allenatore', 'calciatore', 'entrenador', 'futbolista', 'futbol', 'fútbol', 'entraineur', 'entraîneur',
+               'footballeur', 'fussball', 'fußball', 'voetbal', 'trainer', 'coach', 'manager', 'golf', 'golfer', 'boxing', 'boxer',
+               'boxeuse', 'boxe', 'darts', 'cyclist', 'cycling', 'basketball', 'rugby', 'cricket', 'athlete', 'sport',
+               'football', 'soccer', 'fc', 'cf', 'club', 'match', 'cup', 'league', 'liga', 'serie', 'premier', 'player',
                'stadium', 'training', 'goal', 'world cup', 'champions', 'olympic', 'tennis', 'open', 'grand prix', 'motogp',
                'formula', 'race', 'nba', 'nfl', 'athletics', 'marathon', 'national team', 'v ', ' vs ', 'friendly', 'final')
 SPORTS = {'football': ('football', 'soccer', 'premier league', 'serie a', 'la liga', 'bundesliga', 'ligue 1', 'uefa', 'fifa', 'kubadda cagta'),

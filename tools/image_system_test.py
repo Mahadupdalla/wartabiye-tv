@@ -458,6 +458,18 @@ IS.gather = lambda S, qs, prov=None: [{'ref': 'File:Ryan Searle 2013.jpg', 'titl
 _rs = {'id': 'r', 'title': 'Searle oo garaacay Sykes', 'category': 'Ciyaaraha', 'section': 'sports',
        'en': {'title': 'Ryan Searle beats Tom Sykes in the world darts championship'}, 'imageHints': {'people': ['Ryan Searle']}}
 check('people: a namesake from another sport is never taken (darts player, baseball pitcher)', IS._pick_certain(_rs) is None)
+_att = IS.attach
+_tried = []
+def _fake_attach(nid, c, *a, **k):
+    _tried.append(c['ref'])
+    if c['ref'] == 'A':
+        raise ValueError('this picture is already used by another story')
+    return {'image': 'img/news/x.jpg', 'published': True}
+IS.attach = _fake_attach
+IS.ALTERNATES['m'] = [({'ref': 'B'}, 'Jose Mourinho')]
+check('rescue: a photo already used by another story is replaced by the next certain photo',
+      IS.attach_pick('m', ({'ref': 'A'}, 'Jose Mourinho')).get('published') is True and _tried == ['A', 'B'])
+IS.attach = _att
 check('captions: a rescued photo has its caption in all eight other languages', sorted(IS.file_alts('X')) == sorted(['en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es']))
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
