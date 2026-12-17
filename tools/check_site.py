@@ -15,6 +15,9 @@ for n in items:
     try: datetime.datetime.fromisoformat(n['publishedAt'].replace('Z', '+00:00'))
     except Exception: errors.append(f'{nid}: bad publishedAt {n.get("publishedAt")!r}')
     u = (n.get('sourceUrl') or '').split('?')[0]
+    if u and u.split('://', 1)[-1].rstrip('/').count('/') == 0:
+        # a site whose articles live at the home page plus a query (WordPress "?p=62137", 17 Dec 2026): the query is the article
+        u = (n.get('sourceUrl') or '').split('#')[0]
     if u:
         if u in seen: errors.append(f'{nid}: duplicate sourceUrl {u}')
         seen.add(u)
