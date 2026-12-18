@@ -48,7 +48,7 @@
 <meta name="theme-color" content="#037BDC">
 <link rel="alternate" type="application/rss+xml" title="Wartabiye TV" href="rss.xml">
 <script>window.WARTABIYE_PUBLIC=true;try{var t=localStorage.getItem('wartabiye-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}
-try{var h=document.documentElement,l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('wartabiye-lang');if(/^(so|en|ar|fr|nl|it|de|tr|es)$/.test(l||'')&&l!==h.lang){h.className+=' wt-wait';h.lang=l;h.dir=l==='ar'?'rtl':'ltr'}}catch(e){}</script>
+try{var h=document.documentElement,l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('wartabiye-lang')||(h.lang==='so'&&!/bot|crawl|spider|slurp|facebookexternalhit|preview|lighthouse/i.test(navigator.userAgent)?'en':'');if(/^(so|en|ar|fr|nl|it|de|tr|es)$/.test(l||'')&&l!==h.lang){h.className+=' wt-wait';h.lang=l;h.dir=l==='ar'?'rtl':'ltr'}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Public+Sans:wght@400..700&family=Noto+Kufi+Arabic:wght@500..900&family=Noto+Sans+Arabic:wght@400..700&display=swap">
@@ -212,7 +212,7 @@ try{var h=document.documentElement,l=new URLSearchParams(location.search).get('l
 <script src="assets/min/media.min.js?v=d3b5df076e"></script>
 <!-- article audio player: data-endpoint is filled in by .github/workflows/tts-deploy.yml (empty = no player) -->
 <script src="assets/min/listen.min.js?v=09c635521e" data-endpoint=""></script>
-<script src="assets/min/app.min.js?v=620d11a004"></script>
+<script src="assets/min/app.min.js?v=8248db00b4"></script>
 <script src="assets/min/notify.min.js?v=cf4acf048a"></script>
 <script src="assets/min/protect.min.js?v=0fa5a17413" defer></script>
 <!-- visitor statistics: privacy-friendly, no cookies; data-endpoint is filled in by .github/workflows/admin-deploy.yml -->

@@ -13,11 +13,11 @@ const fs = require('fs');
     const p = await ctx.newPage(); const errs = [];
     p.on('pageerror', e => errs.push(e.message));
     await p.goto(base, { waitUntil: 'networkidle' }); await p.waitForTimeout(800);
-    // first visit: Somali
+    // first visit (no saved choice): English, the site's default since 18 Dec 2026
     const first = await p.evaluate(() => ({ lang: document.documentElement.lang, dir: document.documentElement.dir, btn: document.getElementById('langName').textContent }));
     console.log(name, 'first visit', JSON.stringify(first));
-    if (first.lang !== 'so' || first.dir !== 'ltr') fail(name + ': first visit is not Somali');
-    const soCards = await p.evaluate(() => new Set([...document.querySelectorAll('#homeView a[href^="war/"]')].map(a => a.getAttribute('href'))).size);
+    if (first.lang !== 'en' || first.dir !== 'ltr') fail(name + ': first visit is not English');
+    let soCards = Infinity;   // counted when Somali is picked (the first language in the loop below)
     for (const lang of Object.keys(LANGS)) {
       // the switcher must be visible in the header (logo band), inside the screen
       const box = await p.locator('#langBtn').boundingBox();
@@ -36,6 +36,7 @@ const fs = require('fs');
       if (r.lang !== lang || r.dir !== LANGS[lang]) fail(`${name} ${lang}: html lang/dir is ${r.lang}/${r.dir}`);
       // an article not yet translated into this language is left out of its lists on purpose; the page must then say so
       // ("N articles are not translated yet", with a button to read them in Somali)
+      if (lang === 'so') soCards = r.cards;
       if (r.cards > soCards || (r.cards < soCards && !r.gap)) fail(`${name} ${lang}: ${r.cards} articles shown, Somali shows ${soCards}${r.gap ? '' : ', and no "not translated yet" notice'}`);
       if (r.overflow) fail(`${name} ${lang}: page scrolls sideways`);
       const leadItem = news.find(n => n.title === r.lead || (n[lang] && n[lang].title === r.lead));
