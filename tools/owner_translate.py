@@ -5,9 +5,10 @@ while its page stayed open in a browser, so on the website they were missing (hi
 Dutch, Italian, German, Turkish and Spanish until the next news task added the translations by hand.
 
 This runs in .github/workflows/publish.yml right after every save, before the pages are built, so a new owner article
-appears in all 9 languages in the same publication. It uses Cloudflare Workers AI (the same model as the dashboard,
-src/translate.js) through the Cloudflare API with the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID,
-which the admin deploy already uses. No other service, no new key.
+appears in all 9 languages in the same publication. It asks the admin Worker (workers/admin, address in
+data/admin.json) at /ci/translate, which translates with Cloudflare Workers AI exactly like the dashboard
+(src/translate.js). The workflow proves who it is with a GitHub OIDC token (permissions: id-token: write), so there is
+no password or key to keep: the Worker accepts only tokens GitHub issued to this repository.
 
 Rules (same as tools/translations.py add):
   * only the owner's articles ("by": "admin") of the last 7 days that are published or scheduled, unless the owner
@@ -19,125 +20,61 @@ Rules (same as tools/translations.py add):
   python3 tools/owner_translate.py run [--max N]      translate what is missing (writes data/news/*.json)
   python3 tools/owner_translate.py dry <id> [langs]   translate one article and print the result, write nothing
   python3 tools/owner_translate.py test               offline tests of the parsing and the rules
-Without the Cloudflare secrets it prints a notice and exits 0: the news task still translates later, as before.
+Outside GitHub Actions it prints a notice and exits 0: the news task still translates later, as before.
 """
-import datetime, glob, json, os, re, sys, time, urllib.request, urllib.error
+import datetime, glob, json, os, sys, time, urllib.request, urllib.error
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import translations as T  # noqa: E402
 
-LANG_NAMES = {'en': 'English', 'ar': 'Arabic', 'fr': 'French', 'nl': 'Dutch', 'it': 'Italian', 'de': 'German', 'tr': 'Turkish', 'es': 'Spanish'}
-MODEL = '@cf/google/gemma-3-12b-it'
-FALLBACK = '@cf/meta/m2m100-1.2b'
-API = 'https://api.cloudflare.com/client/v4'
-MARK = {'title': 'TITLE', 'summary': 'SUMMARY', 'body': 'BODY', 'imageAlt': 'IMAGE_ALT'}
+FIELDS = ('title', 'summary', 'body', 'imageAlt')
+AUDIENCE = 'wartabiye-admin'
 
 
 def clean(s):
     return str(s or '').replace('\r\n', '\n').strip()
 
 
-# ------------------------------------------------------------------ Cloudflare
-class CF:
-    def __init__(self, token, account):
-        self.token, self.account = token, account
+# ------------------------------------------------------------------ the admin Worker (Workers AI)
+class Worker:
+    """POST <admin worker>/ci/translate with a GitHub OIDC token (workers/admin/src/ci.js)."""
+    def __init__(self, base):
+        self.base, self.tok, self.tok_at = base.rstrip('/') + '/', '', 0
 
-    def call(self, method, path, body=None, timeout=120):
-        req = urllib.request.Request(API + path, method=method, data=json.dumps(body).encode() if body is not None else None,
-                                     headers={'Authorization': 'Bearer ' + self.token, 'Content-Type': 'application/json'})
+    def token(self):
+        if self.tok and time.time() - self.tok_at < 180:
+            return self.tok
+        url = os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'] + '&audience=' + AUDIENCE
+        req = urllib.request.Request(url, headers={'Authorization': 'bearer ' + os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            self.tok, self.tok_at = json.load(r)['value'], time.time()
+        return self.tok
+
+    def translate(self, lang, src):
+        body = json.dumps({'lang': lang, **src}).encode()
+        req = urllib.request.Request(self.base + 'ci/translate', data=body, method='POST', headers={
+            'Authorization': 'Bearer ' + self.token(), 'Content-Type': 'application/json', 'User-Agent': 'wartabiye-publish'})
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
+            with urllib.request.urlopen(req, timeout=240) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            try:
-                j = json.load(e)
-            except Exception:
-                j = {}
-            msg = '; '.join(str(x.get('message')) for x in (j.get('errors') or []) if isinstance(x, dict)) or str(e)
-            raise RuntimeError(f'Cloudflare {e.code}: {msg}')
-
-    def run(self, model, body, tries=3):
-        last = None
-        for i in range(tries):
-            try:
-                j = self.call('POST', f'/accounts/{self.account}/ai/run/{model}', body)
-                if j.get('success') is False:
-                    raise RuntimeError('; '.join(str(x.get('message')) for x in j.get('errors') or []))
-                return j.get('result')
-            except Exception as e:  # network hiccup or a busy model: wait and try again
-                last = e
-                if 'Cloudflare 40' in str(e) and 'Cloudflare 408' not in str(e) and 'Cloudflare 429' not in str(e):
-                    break  # permission or bad request: trying again does not help
-                time.sleep(4 * (i + 1))
-        raise last
+            raise RuntimeError(f'worker {e.code}: {e.read()[:200].decode("utf-8", "replace")}')
 
 
 def connect():
-    token = clean(os.environ.get('CLOUDFLARE_API_TOKEN'))
-    given = re.sub(r'[\s"]', '', os.environ.get('CLOUDFLARE_ACCOUNT_ID') or '')
-    if not token:
-        return None
-    cf = CF(token, given)
-    # the account ID secret may be off (the admin deploy found that once): use the token's own account then
+    if not (os.environ.get('ACTIONS_ID_TOKEN_REQUEST_URL') and os.environ.get('ACTIONS_ID_TOKEN_REQUEST_TOKEN')):
+        return None  # not in GitHub Actions with "id-token: write"
     try:
-        ids = [a['id'] for a in (cf.call('GET', '/accounts?per_page=50', timeout=30).get('result') or [])]
-    except Exception as e:
-        print(f'::warning::Cloudflare did not accept the token for translation ({e})')
+        url = json.load(open(os.path.join(T.root, 'data', 'admin.json'), encoding='utf-8')).get('url') or ''
+    except Exception:
+        url = ''
+    if not url.startswith('https://'):
+        print('::warning::data/admin.json has no admin dashboard address; translation skipped')
         return None
-    if given in ids:
-        return cf
-    if len(ids) == 1:
-        cf.account = ids[0]
-        return cf
-    if given:
-        return cf
-    print('::warning::no Cloudflare account found for translation')
-    return None
+    return Worker(url)
 
 
 # ------------------------------------------------------------------ translation
-def prompt(lang, src):
-    parts = []
-    for k in ('title', 'summary', 'body', 'imageAlt'):
-        if src.get(k):
-            parts.append(f'<<<{MARK[k]}>>>\n{src[k]}')
-    system = (f'You are the professional translator of Wartabiye TV, a Somali news website. Translate the Somali news article '
-              f'you receive into {LANG_NAMES[lang]}. Rules: translate faithfully and completely, in clear news style; keep every '
-              f'name, number, date and quotation exactly, and write every number with the same digits; keep the paragraph '
-              f'breaks (empty lines); keep a line starting with "## " as a subheading starting with "## ", a line starting with '
-              f'">" as a quotation starting with ">", and **bold** marks; keep "Wartabiye TV" unchanged; do not add notes, '
-              f'comments, explanations, sources or any text that is not in the article. Answer with the same sections and the '
-              f'same markers (<<<TITLE>>>, <<<SUMMARY>>>, <<<BODY>>>, <<<IMAGE_ALT>>>) in the same order, each followed by '
-              f'its translation, and nothing else.')
-    return [{'role': 'system', 'content': system}, {'role': 'user', 'content': '\n\n'.join(parts)}]
-
-
-def parse(text, src):
-    """The model's answer -> {field: text}. Accepts the marker format and, as a fallback, JSON."""
-    if isinstance(text, dict):
-        text = text.get('response', '')
-    t = clean(text)
-    t = re.sub(r'^```[a-z]*\s*|```\s*$', '', t).strip()
-    out = {}
-    marks = list(re.finditer(r'<<<\s*(TITLE|SUMMARY|BODY|IMAGE_ALT)\s*>>>', t))
-    for i, m in enumerate(marks):
-        k = {v: k for k, v in MARK.items()}[m.group(1)]
-        end = marks[i + 1].start() if i + 1 < len(marks) else len(t)
-        out[k] = clean(t[m.end():end])
-    if not out:
-        a, b = t.find('{'), t.rfind('}')
-        if a >= 0 and b > a:
-            try:
-                j = json.loads(t[a:b + 1])
-                out = {k: clean(j.get(k)) for k in MARK if isinstance(j.get(k), str)}
-            except Exception:
-                pass
-    res = {k: v for k, v in out.items() if src.get(k) and v}
-    if res.get('title'):
-        res['title'] = res['title'].lstrip('#').strip().strip('*').strip()
-    return res
-
-
 def problem(src, t):
     """Why a translation cannot be used, or '' when it is fine (the rules of tools/translations.py add)."""
     if not clean(t.get('title')):
@@ -156,54 +93,32 @@ def problem(src, t):
     return ''
 
 
-def via_llm(cf, lang, src):
-    r = cf.run(MODEL, {'messages': prompt(lang, src), 'max_tokens': 8000, 'temperature': 0.2})
-    return parse(r, src)
+def tidy(t, src):
+    res = {k: clean(t.get(k)) for k in FIELDS if src.get(k) and clean(t.get(k))}
+    if res.get('title'):
+        res['title'] = res['title'].lstrip('#').strip().strip('*').strip()
+    return res
 
 
-def via_m2m(cf, lang, src):
-    def one(s):
-        s = clean(s)
-        if not s:
-            return ''
-        pre = re.match(r'^(##\s+|>\s*)', s)
-        r = cf.run(FALLBACK, {'text': s[pre.end():] if pre else s, 'source_lang': 'so', 'target_lang': lang})
-        return ((pre.group(1) if pre else '') + clean((r or {}).get('translated_text'))).strip()
-    out = {}
-    for k in MARK:
-        if not src.get(k):
-            continue
-        if k == 'body':
-            out['body'] = '\n\n'.join(x for x in (one(p) for p in re.split(r'\n{2,}', src['body'])) if x)
-        else:
-            out[k] = one(src[k])
-    return {k: v for k, v in out.items() if v}
-
-
-def translate(cf, lang, src):
-    """Two tries with the language model, then the plain machine translation. Returns (block, engine) or (None, why)."""
-    why = ''
-    for attempt in range(2):
+def translate(w, lang, src, tries=3):
+    """Up to three answers from the Worker (language model, else machine translation). Returns (block, engine) or (None, why)."""
+    why = []
+    for i in range(tries):
         try:
-            t = via_llm(cf, lang, src)
-            why = problem(src, t)
-            if not why:
-                return t, 'llm'
+            r = w.translate(lang, src)
+            t = tidy(r, src)
+            p = problem(src, t)
+            if not p:
+                return t, r.get('engine') or 'llm'
+            why.append(p)
         except Exception as e:
-            why = str(e)
-    try:
-        t = via_m2m(cf, lang, src)
-        w2 = problem(src, t)
-        if not w2:
-            return t, 'm2m'
-        why += f'; fallback: {w2}'
-    except Exception as e:
-        why += f'; fallback: {e}'
-    return None, why
+            why.append(str(e))
+            time.sleep(5 * (i + 1))
+    return None, '; '.join(why)
 
 
 def source(n):
-    return {k: clean(n.get(k)) for k in MARK}
+    return {k: clean(n.get(k)) for k in FIELDS}
 
 
 def wanted(n, since):
@@ -235,7 +150,7 @@ def run(max_articles=6):
         return 0
     cf = connect()
     if not cf:
-        print(f'::notice::{len(jobs)} owner article(s) wait for translation; no Cloudflare access here, the news task translates them later')
+        print(f'::notice::{len(jobs)} owner article(s) wait for translation; no translator access here, the news task translates them later')
         return 0
     done_any = 0
     for f, need in jobs[:max_articles]:
@@ -250,11 +165,11 @@ def run(max_articles=6):
             # re-read: never overwrite a translation written meanwhile
             if T.has(n, lang):
                 continue
-            block = {k: t[k] for k in MARK if t.get(k)}
+            block = {k: t[k] for k in FIELDS if t.get(k)}
             block['status'] = 'auto'
             block['hash'] = T.text_hash(block)
             n[lang] = block
-            added.append(lang if info == 'llm' else lang + '*')
+            added.append(lang if info == 'llm' else f'{lang} ({info})')
         if added:
             T.save(f, n); done_any += 1
         print(f'{nid}: added {", ".join(added) or "nothing"}' + (f'; not yet: {"; ".join(failed)}' if failed else ''))
@@ -270,7 +185,7 @@ def dry(nid, langs):
     n = T.load(f)
     cf = connect()
     if not cf:
-        print('no Cloudflare access'); return 1
+        print('no translator access (needs GitHub Actions with id-token: write)'); return 1
     src = source(n)
     bad = 0
     for lang in langs:
@@ -287,20 +202,29 @@ def dry(nid, langs):
 
 
 def test():
-    src = {'title': 'Madaxweyne oo 3 wasiir magacaabay', 'summary': 'Madaxweynaha ayaa 2026 magacaabay.', 'body': 'Qoraal kowaad.\n\n## Cinwaan\n\nQoraal labaad oo 15 eray.', 'imageAlt': 'Sawir'}
-    ans = '<<<TITLE>>>\n**President appoints 3 ministers**\n\n<<<SUMMARY>>>\nThe president appointed in 2026.\n\n<<<BODY>>>\nFirst text.\n\n## Heading\n\nSecond text of 15 words.\n<<<IMAGE_ALT>>>\nPhoto'
-    t = parse(ans, src)
-    assert t == {'title': 'President appoints 3 ministers', 'summary': 'The president appointed in 2026.', 'body': 'First text.\n\n## Heading\n\nSecond text of 15 words.', 'imageAlt': 'Photo'}, t
+    src = {'title': 'Madaxweyne oo 3 wasiir magacaabay', 'summary': 'Madaxweynaha ayaa 2026 magacaabay.', 'body': 'Qoraal kowaad.\n\n## Cinwaan\n\nQoraal labaad oo 15 eray.', 'imageAlt': ''}
+    t = tidy({'title': '## **President appoints 3 ministers**', 'summary': 'The president appointed in 2026.', 'body': 'First text.\n\n## Heading\n\nSecond text of 15 words.', 'imageAlt': 'Photo', 'engine': 'llm', 'note': 'x'}, src)
+    assert t == {'title': 'President appoints 3 ministers', 'summary': 'The president appointed in 2026.', 'body': 'First text.\n\n## Heading\n\nSecond text of 15 words.'}, t
     assert problem(src, t) == '', problem(src, t)
-    # JSON answers still work
-    t2 = parse('```json\n' + json.dumps(t) + '\n```', src)
-    assert t2 == t, t2
-    # a field the Somali does not have is never added
-    assert 'imageAlt' not in parse(ans, {**src, 'imageAlt': ''})
-    # numbers must stay
     assert problem(src, {**t, 'summary': 'The president appointed in 2025.'}).startswith('numbers differ')
     assert problem(src, {**t, 'body': ''}) == 'no body'
     assert problem(src, {**t, 'body': 'Text 15.'}) == 'body much shorter than the Somali'
+
+    class Fake:
+        def __init__(self, answers): self.answers = list(answers)
+        def translate(self, lang, s):
+            a = self.answers.pop(0)
+            if isinstance(a, Exception): raise a
+            return a
+    real_sleep, time.sleep = time.sleep, (lambda s: None)
+    try:
+        good = {**t, 'engine': 'llm'}
+        assert translate(Fake([good]), 'en', src) == (t, 'llm')
+        assert translate(Fake([{**t, 'summary': 'In 2025.'}, RuntimeError('worker 502'), {**good, 'engine': 'm2m'}]), 'en', src) == (t, 'm2m')
+        r, why = translate(Fake([{'title': ''}] * 3), 'en', src)
+        assert r is None and 'no title' in why
+    finally:
+        time.sleep = real_sleep
     # which articles: the owner's, published or scheduled, recent, not switched off
     since = '2026-12-01'
     base = {'by': 'admin', 'publishedAt': '2026-12-18T10:00:00+03:00'}
@@ -313,8 +237,9 @@ def test():
     assert not wanted({**base, 'publishedAt': '2026-11-01T10:00:00+03:00'}, since)
     # "en": null (the Full editor saves empty languages like that) counts as missing
     assert not T.has({'en': None}, 'en')
-    # without Cloudflare secrets nothing breaks
-    os.environ.pop('CLOUDFLARE_API_TOKEN', None)
+    # outside GitHub Actions nothing breaks
+    for k in ('ACTIONS_ID_TOKEN_REQUEST_URL', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN'):
+        os.environ.pop(k, None)
     assert connect() is None
     print('owner_translate: all tests passed')
     return 0
