@@ -13,6 +13,7 @@ import { searchConsole } from './gsc.js';
 import { imageSearch, imageFetch, imageFind, imageProviders, imageTrack } from './images.js';
 import { translate } from './translate.js';
 import { runNow } from './runnow.js';
+import { ciTranslate } from './ci.js';
 
 const PUBLIC_FILES = /^\/(assets\/(login\.css|theme\.js)|brand\/[\w.-]+|favicon\.ico|robots\.txt)$/;
 
@@ -31,6 +32,8 @@ export default {
     const p = url.pathname;
     try {
       if (p === '/c') return await collect(req, env);
+      // the website's publishing workflow (GitHub OIDC token, no session): translation of the owner's articles
+      if (p === '/ci/translate') return await ciTranslate(req, env);
       if (!env.SESSION_SECRET) return new Response('Admin is not configured yet (SESSION_SECRET missing).', { status: 503 });
       if (p === '/health') {
         const db = await env.DB.prepare('SELECT 1 ok').first().then(() => true, () => false);

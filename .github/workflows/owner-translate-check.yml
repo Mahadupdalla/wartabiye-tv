@@ -1,0 +1,25 @@
+name: Turjumaadda wararka maamulka (owner article translation check)
+# Checks tools/owner_translate.py: offline tests, then a real translation of the newest owner article into all 8
+# languages through the admin Worker (Cloudflare Workers AI, GitHub OIDC sign-in). Nothing is written or committed.
+on:
+  pull_request:
+    paths: ['tools/owner_translate.py', 'workers/admin/src/ci.js', 'tools/translations.py', '.github/workflows/owner-translate-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Offline tests
+        run: python3 tools/owner_translate.py test
+      - name: Real translation of the newest owner article (8 languages, dry run)
+        timeout-minutes: 20
+        # before merge the Worker may not have /ci/translate yet; after merge run this workflow by hand (workflow_dispatch)
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
+        run: |
+          id=$(python3 -c "import glob,json,os;fs=sorted(glob.glob('data/news/*.json'),reverse=True);print(next(os.path.basename(f)[:-5] for f in fs if json.load(open(f)).get('by')=='admin' and json.load(open(f)).get('body')))")
+          echo "article: $id"
+          python3 tools/owner_translate.py dry "$id"
