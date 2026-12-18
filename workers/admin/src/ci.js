@@ -56,6 +56,6 @@ export async function ciTranslate(req, env, fetcher = fetch) {
   catch (e) {
     // the caller is our own workflow: give it the reason, and what the language model said before the fallback
     console.error('ci translate', b.lang, e && e.message);
-    return json({ error: 'failed', message: String((e && e.message) || e).slice(0, 300), llm: String(e && e.llm || '').slice(0, 300) }, 502);
+    return json({ error: 'failed', message: String((e && e.message) || e).slice(0, 600), llm: String(e && e.llm || "").slice(0, 600) }, 502);
   }
 }
