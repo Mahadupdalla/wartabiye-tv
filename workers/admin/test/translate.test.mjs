@@ -6,7 +6,7 @@ const art = { title: 'Muqdisho: 3 xarumood oo cusub', summary: 'Dowladda ayaa fu
 const post = b => new Request('https://x/api/translate', { method: 'POST', body: JSON.stringify(b) });
 
 test('translation uses the language model answer and keeps only the article fields', async () => {
-  const env = { AI: { run: async (m, i) => ({ response: '```json\n' + JSON.stringify({ title: 'Mogadishu: 3 new centres', summary: 'The government opened 3 centres in 2026.', body: 'Text.\n\n## What next\n\nEnd.', imageAlt: 'Photo', note: 'source: other outlet' }) + '\n```' }) } };
+  const env = { AI: { run: async (m, i) => /translation only/.test(i.messages[0].content) ? { response: 'Text.\n\n## What next\n\nEnd.' } : ({ response: '```json\n' + JSON.stringify({ title: 'Mogadishu: 3 new centres', summary: 'The government opened 3 centres in 2026.', body: 'Text.\n\n## What next\n\nEnd.', imageAlt: 'Photo', note: 'source: other outlet' }) + '\n```' }) } };
   const r = await (await translate(post({ lang: 'en', ...art }), env)).json();
   assert.equal(r.title, 'Mogadishu: 3 new centres');
   assert.equal(r.note, undefined);
@@ -25,4 +25,20 @@ test('without the AI binding the dashboard is told it is off', async () => {
   assert.equal((await (await translate(new Request('https://x/api/translate'), {})).json()).enabled, false);
   assert.equal((await translate(post({ lang: 'en', ...art }), {})).status, 503);
   assert.equal((await translate(post({ lang: 'xx', ...art }), { AI: { run() {} } })).status, 400);
+});
+
+test('a long article is translated in parts, and a failing model hands over to the next one', async () => {
+  const body = Array.from({ length: 30 }, (_, i) => 'Baaragaraaf ' + i + ' ' + 'x'.repeat(300)).join('\n\n');
+  const seen = [];
+  const env = { AI: { run: async (m, i) => {
+    seen.push(m);
+    if (m.includes('gemma')) throw new Error('5018: busy');
+    if (/translation only/.test(i.messages[0].content)) return { response: i.messages[1].content.replace(/Baaragaraaf/g, 'Paragraph') };
+    return { response: JSON.stringify({ title: 'T', summary: 'S' }) };
+  } } };
+  const r = await translateOne(env, 'en', { title: 'Cinwaan', summary: 'Soo koobid', body });
+  assert.equal(r.engine, 'llm');
+  assert.equal(r.body.split('\n\n').length, 30);
+  assert.match(r.body, /Paragraph 29/);
+  assert.ok(seen.filter(m => m.includes('llama')).length >= 4, 'body sent in several parts');
 });

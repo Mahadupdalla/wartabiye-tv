@@ -5,6 +5,15 @@ on:
   pull_request:
     paths: ['tools/owner_translate.py', 'workers/admin/src/ci.js', 'tools/translations.py', '.github/workflows/owner-translate-check.yml']
   workflow_dispatch:
+    inputs:
+      article:
+        description: 'Article id (empty = the newest owner article)'
+        required: false
+        default: ''
+      langs:
+        description: 'Languages, comma separated (empty = all 8)'
+        required: false
+        default: ''
 permissions:
   contents: read
   id-token: write
@@ -20,6 +29,7 @@ jobs:
         # before merge the Worker may not have /ci/translate yet; after merge run this workflow by hand (workflow_dispatch)
         continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: |
-          id=$(python3 -c "import glob,json,os;fs=sorted(glob.glob('data/news/*.json'),reverse=True);print(next(os.path.basename(f)[:-5] for f in fs if json.load(open(f)).get('by')=='admin' and json.load(open(f)).get('body')))")
+          id="${{ github.event.inputs.article }}"
+          [ -n "$id" ] || id=$(python3 -c "import glob,json,os;fs=sorted(glob.glob('data/news/*.json'),reverse=True);print(next(os.path.basename(f)[:-5] for f in fs if json.load(open(f)).get('by')=='admin' and json.load(open(f)).get('body')))")
           echo "article: $id"
-          python3 tools/owner_translate.py dry "$id"
+          python3 tools/owner_translate.py dry "$id" ${{ github.event.inputs.langs }}

@@ -28,15 +28,62 @@ function parse(out) {
   try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
 }
 
+// language models tried in order (a model that is busy, removed or refuses goes to the next one)
+export const MODELS = [MODEL, '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
+const CHUNK = 3500; // characters of body per request: long articles are translated in parts, so no answer is cut off
+
+function chunks(body) {
+  const out = []; let cur = '';
+  for (const p of clean(body).split(/\n{2,}/)) {
+    if (cur && cur.length + p.length > CHUNK) { out.push(cur); cur = ''; }
+    cur = cur ? cur + '\n\n' + p : p;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+async function ask(env, model, messages) {
+  const out = await env.AI.run(model, { messages, max_tokens: 4096, temperature: 0.2 });
+  const t = typeof out === 'string' ? out : out && (out.response ?? out.result?.response);
+  return t;
+}
+
+function bodyPrompt(lang, text) {
+  return [
+    { role: 'system', content: `You are the professional translator of Wartabiye TV, a Somali news website. Translate the Somali text you receive into ${LANGS[lang]}. Rules: translate faithfully and completely, in clear news style; keep every name, number, date and quotation exactly, with the same digits; keep the paragraph breaks (empty lines); keep a line starting with "## " as a subheading starting with "## ", a line starting with ">" as a quotation starting with ">", and **bold** marks; keep "Wartabiye TV" unchanged. Answer with the translation only: no title, no notes, no comments, no explanations.` },
+    { role: 'user', content: text },
+  ];
+}
+
+async function viaModel(env, model, lang, src) {
+  const head = { title: src.title, summary: src.summary, imageAlt: src.imageAlt };
+  const j = parse(await ask(env, model, prompt(lang, { ...head, body: '' })));
+  if (!j || !clean(j.title)) throw new Error(model + ': bad answer for the headline');
+  let body = '';
+  if (src.body) {
+    const parts = [];
+    for (const c of chunks(src.body)) {
+      const t = clean(await ask(env, model, bodyPrompt(lang, c))).replace(/^```\w*\s*|```$/g, '').trim();
+      if (!t || t.length < 0.4 * c.length) throw new Error(model + ': short or empty body answer');
+      parts.push(t);
+    }
+    body = parts.join('\n\n');
+  }
+  return { title: j.title, summary: j.summary, imageAlt: j.imageAlt, body };
+}
+
 async function viaLLM(env, lang, src) {
-  const out = await env.AI.run(MODEL, { messages: prompt(lang, src), max_tokens: 4096, temperature: 0.2 });
-  const j = parse(out);
-  if (!j || !clean(j.title) || (src.body && !clean(j.body))) throw new Error('bad model answer');
-  return j;
+  const errs = [];
+  for (const m of MODELS) {
+    try { return await viaModel(env, m, lang, src); }
+    catch (e) { errs.push(String((e && e.message) || e).slice(0, 200)); }
+  }
+  throw new Error(errs.join(' | '));
 }
 
 // plain machine translation, paragraph by paragraph (used when the language model gives no usable answer)
 async function viaM2M(env, lang, src) {
+  if (clean(src.body).split(/\n{2,}/).length > 40) throw new Error('too many paragraphs for the plain machine translation');
   const one = async s => {
     if (!clean(s)) return '';
     const head = /^##\s+/.test(s);

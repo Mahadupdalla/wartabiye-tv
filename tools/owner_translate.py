@@ -58,7 +58,7 @@ class Worker:
             with urllib.request.urlopen(req, timeout=240) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            raise RuntimeError(f'worker {e.code}: {e.read()[:200].decode("utf-8", "replace")}')
+            raise RuntimeError(f'worker {e.code}: {e.read()[:900].decode("utf-8", "replace")}')
 
 
 def connect():
