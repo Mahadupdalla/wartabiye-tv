@@ -111,7 +111,11 @@ def tidy(t, src):
     return res
 
 
-def translate(w, lang, src, tries=3):
+class Quota(Exception):
+    """Cloudflare's free daily allowance is used up: stop, the next publication (or the news task) goes on."""
+
+
+def translate(w, lang, src, tries=2):
     """Up to three answers from the Worker (language model, else machine translation). Returns (block, engine) or (None, why)."""
     why = []
     for i in range(tries):
@@ -124,6 +128,8 @@ def translate(w, lang, src, tries=3):
             why.append(p)
         except Exception as e:
             why.append(str(e))
+            if '"quota"' in str(e):
+                raise Quota(str(e))
             time.sleep(5 * (i + 1))
     return None, '; '.join(why)
 
@@ -163,14 +169,21 @@ def run(max_articles=6):
     if not cf:
         print(f'::notice::{len(jobs)} owner article(s) wait for translation; no translator access here, the news task translates them later')
         return 0
-    done_any = 0
+    done_any, stop = 0, False
     for f, need in jobs[:max_articles]:
+        if stop:
+            break
         n = T.load(f)
         src = source(n)
         nid = os.path.basename(f)[:-5]
         added, failed = [], []
         for lang in need:
-            t, info = translate(cf, lang, src)
+            try:
+                t, info = translate(cf, lang, src)
+            except Quota:
+                stop = True
+                failed.append(f'{lang} (daily translation allowance used up)')
+                break
             if t is None:
                 failed.append(f'{lang} ({info})'); continue
             # re-read: never overwrite a translation written meanwhile
@@ -201,7 +214,10 @@ def dry(nid, langs):
     bad = 0
     for lang in langs:
         t0 = time.time()
-        t, info = translate(cf, lang, src)
+        try:
+            t, info = translate(cf, lang, src)
+        except Quota as e:
+            print(f'--- {lang}: STOPPED, daily allowance used up ({str(e)[:200]})'); return 1
         if t is None:
             print(f'--- {lang}: FAILED {info}'); bad += 1; continue
         print(f'--- {lang} [{info}, {time.time() - t0:.0f}s] title: {t["title"]}')
@@ -233,8 +249,13 @@ def test():
     try:
         good = {**t, 'engine': 'llm'}
         assert translate(Fake([good]), 'en', src) == (t, 'llm')
-        assert translate(Fake([{**t, 'summary': 'In 2025.'}, RuntimeError('worker 502'), {**good, 'engine': 'm2m'}]), 'en', src) == (t, 'm2m')
-        r, why = translate(Fake([{'title': ''}] * 3), 'en', src)
+        assert translate(Fake([{**t, 'summary': 'In 2025.'}, RuntimeError('worker 502'), {**good, 'engine': 'm2m'}]), 'en', src, tries=3) == (t, 'm2m')
+        try:
+            translate(Fake([RuntimeError('worker 502: {"error":"quota"}')]), 'en', src)
+            assert False, 'quota must stop'
+        except Quota:
+            pass
+        r, why = translate(Fake([{'title': ''}] * 3), 'en', src, tries=3)
         assert r is None and 'no title' in why
     finally:
         time.sleep = real_sleep

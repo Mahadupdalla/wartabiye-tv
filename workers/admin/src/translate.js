@@ -6,7 +6,9 @@ import { json } from './util.js';
 
 export const LANGS = { en: 'English', ar: 'Arabic', fr: 'French', nl: 'Dutch', it: 'Italian', de: 'German', tr: 'Turkish', es: 'Spanish' };
 const FIELDS = ['title', 'summary', 'body', 'imageAlt'];
-export const MODEL = '@cf/google/gemma-3-12b-it';
+// Gemma 3 is not open to this Cloudflare account (error 5018, found 18 Dec 2026). Llama 4 Scout translates Somali well
+// and costs about a third of Llama 3.3 70B in the free daily allowance (10 000 neurons).
+export const MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
 const FALLBACK = '@cf/meta/m2m100-1.2b';
 
 const clean = s => String(s == null ? '' : s).replace(/\r\n/g, '\n').trim();
@@ -30,6 +32,7 @@ function parse(out) {
 
 // language models tried in order (a model that is busy, removed or refuses goes to the next one)
 export const MODELS = [MODEL, '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
+const QUOTA = /\b4006\b|daily free allocation/i;
 const CHUNK = 3500; // characters of body per request: long articles are translated in parts, so no answer is cut off
 
 function chunks(body) {
@@ -76,7 +79,11 @@ async function viaLLM(env, lang, src) {
   const errs = [];
   for (const m of MODELS) {
     try { return await viaModel(env, m, lang, src); }
-    catch (e) { errs.push(String((e && e.message) || e).slice(0, 200)); }
+    catch (e) {
+      const msg = String((e && e.message) || e);
+      if (QUOTA.test(msg)) { const q = new Error('quota: ' + msg.slice(0, 200)); q.quota = true; throw q; } // the day's allowance is used up
+      errs.push(msg.slice(0, 200));
+    }
   }
   throw new Error(errs.join(' | '));
 }
@@ -104,6 +111,7 @@ export async function translateOne(env, lang, input) {
   let t, engine = 'llm';
   try { t = await viaLLM(env, lang, src); }
   catch (e) {
+    if (e && e.quota) throw e;
     engine = 'm2m';
     try { t = await viaM2M(env, lang, src); }
     catch (e2) { e2.llm = (e && e.message) || String(e); throw e2; }
