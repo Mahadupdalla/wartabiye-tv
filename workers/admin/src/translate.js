@@ -56,7 +56,11 @@ export async function translateOne(env, lang, input) {
   const src = {}; for (const k of FIELDS) src[k] = clean(input[k]);
   let t, engine = 'llm';
   try { t = await viaLLM(env, lang, src); }
-  catch (e) { engine = 'm2m'; t = await viaM2M(env, lang, src); }
+  catch (e) {
+    engine = 'm2m';
+    try { t = await viaM2M(env, lang, src); }
+    catch (e2) { e2.llm = (e && e.message) || String(e); throw e2; }
+  }
   const res = {};
   for (const k of FIELDS) { const v = clean(t[k]); if (src[k] && v) res[k] = v; }
   // never add a different outlet's name or a note: the result has the same fields as the Somali text, nothing more
