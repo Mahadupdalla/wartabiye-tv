@@ -75,6 +75,12 @@ def connect():
 
 
 # ------------------------------------------------------------------ translation
+def nums(s):
+    # Arabic-Indic and Persian digits count as the same numbers
+    s = str(s or '').translate(str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789'))
+    return T.numbers(s)
+
+
 def problem(src, t):
     """Why a translation cannot be used, or '' when it is fine (the rules of tools/translations.py add)."""
     if not clean(t.get('title')):
@@ -85,8 +91,13 @@ def problem(src, t):
         return 'no summary'
     so = ' '.join(src.get(k) or '' for k in ('title', 'summary', 'body'))
     tr = ' '.join(t.get(k) or '' for k in ('title', 'summary', 'body'))
-    if T.numbers(so) != T.numbers(tr):
-        return f'numbers differ {T.numbers(so)} != {T.numbers(tr)}'
+    a, b = set(nums(so)), set(nums(tr))
+    if b - a:
+        return f'numbers not in the Somali text: {sorted(b - a)[:8]}'
+    # every number of the Somali must be there; a long article may lose at most 1 in 20 distinct numbers (a model
+    # writes "the eighties" for 1980), a short one none
+    if len(a - b) > len(a) // 20:
+        return f'numbers missing: {sorted(a - b)[:8]}'
     # far too short: the model stopped early or left most of the article out
     if src.get('body') and len(clean(t.get('body'))) < 0.45 * len(src['body']):
         return 'body much shorter than the Somali'
@@ -206,7 +217,9 @@ def test():
     t = tidy({'title': '## **President appoints 3 ministers**', 'summary': 'The president appointed in 2026.', 'body': 'First text.\n\n## Heading\n\nSecond text of 15 words.', 'imageAlt': 'Photo', 'engine': 'llm', 'note': 'x'}, src)
     assert t == {'title': 'President appoints 3 ministers', 'summary': 'The president appointed in 2026.', 'body': 'First text.\n\n## Heading\n\nSecond text of 15 words.'}, t
     assert problem(src, t) == '', problem(src, t)
-    assert problem(src, {**t, 'summary': 'The president appointed in 2025.'}).startswith('numbers differ')
+    assert problem(src, {**t, 'summary': 'The president appointed in 2025.'}).startswith('numbers not in')
+    assert problem(src, {**t, 'summary': 'The president appointed.'}).startswith('numbers missing')
+    assert problem(src, {**t, 'summary': 'الرئيس عين في ٢٠٢٦.'}) == ''
     assert problem(src, {**t, 'body': ''}) == 'no body'
     assert problem(src, {**t, 'body': 'Text 15.'}) == 'body much shorter than the Somali'
 
