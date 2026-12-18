@@ -53,5 +53,9 @@ export async function ciTranslate(req, env, fetcher = fetch) {
   if (!String(b.title || '').trim()) return json({ error: 'empty' }, 400);
   if (['title', 'summary', 'body', 'imageAlt'].reduce((n, k) => n + String(b[k] || '').length, 0) > 40000) return json({ error: 'too_long' }, 413);
   try { return json(await translateOne(env, b.lang, b)); }
-  catch (e) { console.error('ci translate', b.lang, e && e.message); return json({ error: 'failed' }, 502); }
+  catch (e) {
+    // the caller is our own workflow: give it the reason, and what the language model said before the fallback
+    console.error('ci translate', b.lang, e && e.message);
+    return json({ error: 'failed', message: String((e && e.message) || e).slice(0, 300), llm: String(e && e.llm || '').slice(0, 300) }, 502);
+  }
 }
