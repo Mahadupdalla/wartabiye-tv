@@ -1,0 +1,738 @@
+{
+ "about": "Automatic news writer for World News and Somalia & East Africa (tools/news_writer.py, Claude API). Counts per day (Africa/Nairobi); \"held\" = written but kept as a draft (Sugaya sawir) because no legal, relevant photo was found.",
+ "mode": "fallback",
+ "limits": {
+  "articlesPerDay": 2,
+  "usdPerDay": 1.0,
+  "perScheduledRun": 1,
+  "estimatedMaxPerStoryUsd": 0.6
+ },
+ "schedule": {
+  "times (Africa/Nairobi)": [
+   "08:00",
+   "18:00"
+  ],
+  "windowMinutes": 55,
+  "nextRun": "2026-12-19T18:00+03:00"
+ },
+ "lastCheckAt": "2026-12-19T15:52:49+03:00",
+ "lastRun": {
+  "skipped": 0,
+  "duplicates": 74
+ },
+ "lastWrittenAt": null,
+ "days": {
+  "2026-11-13": {
+   "written": 0,
+   "published": 0,
+   "held": 0,
+   "skipped": 51,
+   "refused": 0,
+   "failed": 8,
+   "usd": 0
+  },
+  "2026-11-21": {
+   "written": 0,
+   "published": 0,
+   "held": 0,
+   "skipped": 66,
+   "refused": 0,
+   "failed": 24,
+   "usd": 0
+  },
+  "2026-11-22": {
+   "written": 0,
+   "published": 0,
+   "held": 0,
+   "skipped": 40,
+   "refused": 0,
+   "failed": 24,
+   "usd": 0
+  },
+  "2026-11-29": {
+   "written": 0,
+   "published": 0,
+   "held": 0,
+   "skipped": 96,
+   "refused": 0,
+   "failed": 24,
+   "usd": 0
+  },
+  "2026-12-08": {
+   "written": 0,
+   "published": 0,
+   "held": 0,
+   "skipped": 73,
+   "refused": 0,
+   "failed": 24,
+   "usd": 0
+  },
+  "2026-12-09": {
+   "written": 0,
+   "published": 0,
+   "held": 0,
+   "skipped": 103,
+   "refused": 0,
+   "failed": 24,
+   "usd": 0
+  },
+  "2026-12-10": {
+   "written": 0,
+   "published": 0,
+   "held": 0,
+   "skipped": 72,
+   "refused": 0,
+   "failed": 24,
+   "usd": 0
+  },
+  "2026-12-11": {
+   "written": 0,
+   "published": 0,
+   "held": 0,
+   "skipped": 81,
+   "refused": 0,
+   "failed": 24,
+   "usd": 0
+  },
+  "2026-12-12": {
+   "written": 0,
+   "published": 0,
+   "held": 0,
+   "skipped": 98,
+   "refused": 0,
+   "failed": 24,
+   "usd": 0
+  },
+  "2026-12-13": {
+   "written": 0,
+   "published": 0,
+   "held": 0,
+   "skipped": 80,
+   "refused": 0,
+   "failed": 24,
+   "usd": 0
+  },
+  "2026-12-18": {
+   "written": 0,
+   "published": 0,
+   "held": 0,
+   "skipped": 89,
+   "refused": 0,
+   "failed": 24,
+   "usd": 0
+  },
+  "2026-12-19": {
+   "written": 0,
+   "published": 0,
+   "held": 0,
+   "skipped": 48,
+   "refused": 0,
+   "failed": 24,
+   "usd": 0
+  }
+ },
+ "recent": [
+  {
+   "at": "2026-12-19T01:06:31+03:00",
+   "section": "world",
+   "source": "aljazeera",
+   "title": "Luigi Mangione sentenced to over 35 years after health exec killing",
+   "url": "https://www.aljazeera.com/news/2026/12/18/luigi-mangione-sentenced-to-over-35-years-after-health-exec-killing?traffic_source=rss",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9x96hF9cuEQNBDTJ1bF, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T01:06:31+03:00",
+   "section": "somalia",
+   "source": "hiiraan",
+   "title": "Somaliland oo sheegtay in Soomaaliya ay wajahayso go’doon diblomaasiyadeed kadib khilaafka Imaaraadka",
+   "url": "https://www.hiiraan.com/news/2026/Dec/wararka_maanta18-195877.htm",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9x95NsKoQPxN3qYMknG, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:57:58+03:00",
+   "section": "world",
+   "source": "aljazeera",
+   "title": "‘We are one’: Hundreds gather in NYC to mourn Chinese immigrant Jacky Liang",
+   "url": "https://www.aljazeera.com/news/2026/12/18/we-are-one-hundreds-gather-in-nyc-to-mourn-chinese-immigrant-jacky-liang?traffic_source=rss",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9wVFpMkSawByNwn9iR8, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:57:58+03:00",
+   "section": "world",
+   "source": "aljazeera",
+   "title": "Luigi Mangione sentenced to over 35 years after health exec killing",
+   "url": "https://www.aljazeera.com/news/2026/12/18/luigi-mangione-sentenced-to-over-35-years-after-health-exec-killing?traffic_source=rss",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9wVEUk4LNqYQrHsn5pw, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:53:09+03:00",
+   "section": "world",
+   "source": "france24",
+   "title": "Luigi Mangione sentenced to 35 years in prison over healthcare CEO killing",
+   "url": "https://www.france24.com/en/americas/20261218-luigi-mangione-sentenced-35-years-in-prison-over-healthcare-ceo-killing",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9w7xwn5QxZhaG7uGSgs, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:53:09+03:00",
+   "section": "somalia",
+   "source": "radiotamazuj",
+   "title": "Sudan renews rejection of Abyei’s inclusion in South Sudan polls",
+   "url": "https://www.radiotamazuj.org/en/news/article/sudan-renews-rejection-of-abyeis-inclusion-in-south-sudan-polls",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9w7wdQBQXWA2kyRvNrd, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:43:05+03:00",
+   "section": "world",
+   "source": "france24",
+   "title": "Luigi Mangione sentenced to 35 years in prison over healthcare CEO killing",
+   "url": "https://www.france24.com/en/americas/20261218-luigi-mangione-sentenced-35-years-in-prison-over-healthcare-ceo-killing",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9vMVgx2oTC7M66st84i, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:43:05+03:00",
+   "section": "somalia",
+   "source": "radiotamazuj",
+   "title": "Sudan renews rejection of Abyei’s inclusion in South Sudan polls",
+   "url": "https://www.radiotamazuj.org/en/news/article/sudan-renews-rejection-of-abyeis-inclusion-in-south-sudan-polls",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9vMUPaBjngX17y8MUrH, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:38:25+03:00",
+   "section": "world",
+   "source": "swedenherald",
+   "title": "They compete in the \"Best in Test\" Christmas special",
+   "url": "https://swedenherald.com/article/they-compete-in-the-best-in-test-christmas-special-2",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9uzr2VNXSkjgMSrfuQv, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:38:25+03:00",
+   "section": "somalia",
+   "source": "radiotamazuj",
+   "title": "Sudan renews rejection of Abyei’s inclusion in South Sudan polls",
+   "url": "https://www.radiotamazuj.org/en/news/article/sudan-renews-rejection-of-abyeis-inclusion-in-south-sudan-polls",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9uzpiMiAYgNNuZUPWdG, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:33:26+03:00",
+   "section": "world",
+   "source": "swedenherald",
+   "title": "They compete in the \"Best in Test\" Christmas special",
+   "url": "https://swedenherald.com/article/they-compete-in-the-best-in-test-christmas-special-2",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9ucoECLaWhqXuqnFJvB, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:33:26+03:00",
+   "section": "somalia",
+   "source": "radiotamazuj",
+   "title": "Sudan renews rejection of Abyei’s inclusion in South Sudan polls",
+   "url": "https://www.radiotamazuj.org/en/news/article/sudan-renews-rejection-of-abyeis-inclusion-in-south-sudan-polls",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9ucmtLbKijFdoFqoCJV, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:27:51+03:00",
+   "section": "world",
+   "source": "bbc-world",
+   "title": "Chile firefighters and forestry workers get long jail terms for starting deadly blazes",
+   "url": "https://www.bbc.co.uk/news/articles/cw7v2vep53yvo?at_medium=RSS&at_campaign=rss",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9uC5TKA9mmcVqWLSX3N, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:27:51+03:00",
+   "section": "somalia",
+   "source": "radiotamazuj",
+   "title": "Sudan renews rejection of Abyei’s inclusion in South Sudan polls",
+   "url": "https://www.radiotamazuj.org/en/news/article/sudan-renews-rejection-of-abyeis-inclusion-in-south-sudan-polls",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9uC49SfwcCYcCHxL9ba, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:22:49+03:00",
+   "section": "world",
+   "source": "bbc-world",
+   "title": "Chile firefighters and forestry workers get long jail terms for starting deadly blazes",
+   "url": "https://www.bbc.co.uk/news/articles/cw7v2vep53yvo?at_medium=RSS&at_campaign=rss",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9toqEgrW7JhBehtkEaa, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:22:49+03:00",
+   "section": "somalia",
+   "source": "radiotamazuj",
+   "title": "Sudan renews rejection of Abyei’s inclusion in South Sudan polls",
+   "url": "https://www.radiotamazuj.org/en/news/article/sudan-renews-rejection-of-abyeis-inclusion-in-south-sudan-polls",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9toovosHThDYTHqE4mR, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:18:27+03:00",
+   "section": "somalia",
+   "source": "kbc",
+   "title": "Kenyans to enjoy more power from existing geothermal wells as new Olkaria I goes online",
+   "url": "https://www.kbc.co.ke/kenyans-to-enjoy-more-power-from-existing-geothermal-wells-as-new-olkaria-i-goes-online/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9tUWcyyrGXD2vMtvxh5, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:18:27+03:00",
+   "section": "somalia",
+   "source": "radiotamazuj",
+   "title": "Sudan renews rejection of Abyei’s inclusion in South Sudan polls",
+   "url": "https://www.radiotamazuj.org/en/news/article/sudan-renews-rejection-of-abyeis-inclusion-in-south-sudan-polls",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9tUVG8HL2RYJ22pcQV4, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:14:03+03:00",
+   "section": "somalia",
+   "source": "kbc",
+   "title": "Kenyans to enjoy more power from existing geothermal wells as new Olkaria I goes online",
+   "url": "https://www.kbc.co.ke/kenyans-to-enjoy-more-power-from-existing-geothermal-wells-as-new-olkaria-i-goes-online/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9t964pdnHohRojpfHyQ, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:14:03+03:00",
+   "section": "somalia",
+   "source": "radiotamazuj",
+   "title": "Sudan renews rejection of Abyei’s inclusion in South Sudan polls",
+   "url": "https://www.radiotamazuj.org/en/news/article/sudan-renews-rejection-of-abyeis-inclusion-in-south-sudan-polls",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9t94iy13Z13wkh7awCz, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:08:00+03:00",
+   "section": "somalia",
+   "source": "kbc",
+   "title": "Kenyans to enjoy more power from existing geothermal wells as new Olkaria I goes online",
+   "url": "https://www.kbc.co.ke/kenyans-to-enjoy-more-power-from-existing-geothermal-wells-as-new-olkaria-i-goes-online/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9sgLmrVTFRMAvZfX8T3, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:08:00+03:00",
+   "section": "somalia",
+   "source": "radiotamazuj",
+   "title": "Sudan renews rejection of Abyei’s inclusion in South Sudan polls",
+   "url": "https://www.radiotamazuj.org/en/news/article/sudan-renews-rejection-of-abyeis-inclusion-in-south-sudan-polls",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9sgKSVL5B94Jev7eJse, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:03:09+03:00",
+   "section": "somalia",
+   "source": "kbc",
+   "title": "Kenyans to enjoy more power from existing geothermal wells as new Olkaria I goes online",
+   "url": "https://www.kbc.co.ke/kenyans-to-enjoy-more-power-from-existing-geothermal-wells-as-new-olkaria-i-goes-online/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9sJuXycC9uKem1HineZ, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-19T00:03:09+03:00",
+   "section": "somalia",
+   "source": "radiotamazuj",
+   "title": "Sudan renews rejection of Abyei’s inclusion in South Sudan polls",
+   "url": "https://www.radiotamazuj.org/en/news/article/sudan-renews-rejection-of-abyeis-inclusion-in-south-sudan-polls",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci9sJtCcCTGcWBCtkLSPj, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:52:09+03:00",
+   "section": "somalia",
+   "source": "standard-ke",
+   "title": "Court rejects bid to scrap IEBC's 2027 manual voting, orders technology reforms",
+   "url": "https://www.standardmedia.co.ke/article/2001564535/court-rejects-bid-to-scrap-iebc-s-2027-manual-voting-orders-technology-reforms",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci99JgHs9Kd8TNKX8XS5z, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:52:09+03:00",
+   "section": "somalia",
+   "source": "eyeradio",
+   "title": "Machar tells court he was separated from wife for six months during detention",
+   "url": "https://eyeradio.org/machar-tells-court-he-was-separated-from-wife-for-six-months-during-detention/?utm_source=rss&utm_medium=rss&utm_campaign=machar-tells-court-he-was-separated-from-wife-for-six-months-during-detention",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci99JeQkkTdFJQ1tf1CGW, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:47:02+03:00",
+   "section": "somalia",
+   "source": "standard-ke",
+   "title": "Court rejects bid to scrap IEBC's 2027 manual voting, orders technology reforms",
+   "url": "https://www.standardmedia.co.ke/article/2001564535/court-rejects-bid-to-scrap-iebc-s-2027-manual-voting-orders-technology-reforms",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci98v3PibVXifWbNF4kUQ, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:47:02+03:00",
+   "section": "somalia",
+   "source": "eyeradio",
+   "title": "Machar tells court he was separated from wife for six months during detention",
+   "url": "https://eyeradio.org/machar-tells-court-he-was-separated-from-wife-for-six-months-during-detention/?utm_source=rss&utm_medium=rss&utm_campaign=machar-tells-court-he-was-separated-from-wife-for-six-months-during-detention",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci98v1Zqd3rSCyoHmwmdh, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:42:07+03:00",
+   "section": "somalia",
+   "source": "nilepost",
+   "title": "Kampala-Jinja Weekend Train Service Suspended for Track Repairs",
+   "url": "https://nilepost.co.ug/news/395748/kampala-jinja-weekend-train-service-suspended-for-track-repairs",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci98YJzU1HcMRWEFzahmk, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:42:07+03:00",
+   "section": "somalia",
+   "source": "capitalfm-ke",
+   "title": "Kenya to launch Taifa One platform to integrate government systems under one login",
+   "url": "https://capitalfm.africa/kenya-to-launch-taifa-one-platform-to-integrate-government-systems-under-one-login/?utm_source=rss&utm_medium=feed&utm_campaign=feed-news",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci98YH8cG1KMFtzybraKK, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:37:17+03:00",
+   "section": "somalia",
+   "source": "nilepost",
+   "title": "Kampala-Jinja Weekend Train Service Suspended for Track Repairs",
+   "url": "https://nilepost.co.ug/news/395748/kampala-jinja-weekend-train-service-suspended-for-track-repairs",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci98Au4iNUAymChoFkLsk, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:37:17+03:00",
+   "section": "somalia",
+   "source": "capitalfm-ke",
+   "title": "Kenya to launch Taifa One platform to integrate government systems under one login",
+   "url": "https://capitalfm.africa/kenya-to-launch-taifa-one-platform-to-integrate-government-systems-under-one-login/?utm_source=rss&utm_medium=feed&utm_campaign=feed-news",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci98AsFLD6kEXuUD3aeQp, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:32:50+03:00",
+   "section": "somalia",
+   "source": "caasimada",
+   "title": "Maxaa ka socda xerada Balidoogle? + Sawirro",
+   "url": "https://www.caasimada.net/maxaa-ka-socda-xerada-balidoogle-sawirro/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci97qBj1oRiwRU3ucee4J, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:32:50+03:00",
+   "section": "somalia",
+   "source": "radiotamazuj",
+   "title": "Op-Ed| The UK sanctions on four South Sudanese military leaders: targeting the elephant’s shadow",
+   "url": "https://www.radiotamazuj.org/en/news/article/op-ed-the-uk-sanctions-on-four-south-sudanese-military-leaders-targeting-the-elephants-shadow",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci97q9teKu7dAdd62sz1k, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:27:33+03:00",
+   "section": "somalia",
+   "source": "caasimada",
+   "title": "Maxaa ka socda xerada Balidoogle? + Sawirro",
+   "url": "https://www.caasimada.net/maxaa-ka-socda-xerada-balidoogle-sawirro/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci97RtWHxqkqkp19oYHxH, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:27:33+03:00",
+   "section": "somalia",
+   "source": "radiotamazuj",
+   "title": "Op-Ed| The UK sanctions on four South Sudanese military leaders: targeting the elephant’s shadow",
+   "url": "https://www.radiotamazuj.org/en/news/article/op-ed-the-uk-sanctions-on-four-south-sudanese-military-leaders-targeting-the-elephants-shadow",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci97RrfQJnVvSPfbZY5vx, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:22:02+03:00",
+   "section": "somalia",
+   "source": "nilepost",
+   "title": "What Rising Agency of the Year Means for NextCom",
+   "url": "https://nilepost.co.ug/opinions/395725/what-rising-agency-of-the-year-means-for-nextcom",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci971UPYJWdFTrG76sYWn, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:22:02+03:00",
+   "section": "somalia",
+   "source": "capitalfm-ke",
+   "title": "NEMA arrests five traders in Murang’a over banned plastic bags",
+   "url": "https://capitalfm.africa/nema-arrests-five-traders-in-muranga-over-banned-plastic-bags/?utm_source=rss&utm_medium=feed&utm_campaign=feed-news",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci971SUhGCNir9i7NHhEH, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:13:03+03:00",
+   "section": "somalia",
+   "source": "dailynews-tz",
+   "title": "Responsible reporting crucial in strengthening media credibility and combating misinformation in digital era",
+   "url": "https://dailynews.co.tz/responsible-reporting-crucial-in-strengthening-media-credibility-and-combating-misinformation-in-digital-era/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci96KhKJbHWqAVrsCJSTP, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:13:03+03:00",
+   "section": "somalia",
+   "source": "nilepost",
+   "title": "What Rising Agency of the Year Means for NextCom",
+   "url": "https://nilepost.co.ug/opinions/395725/what-rising-agency-of-the-year-means-for-nextcom",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci96KfTwDqXXmKgtSCQGx, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:02:33+03:00",
+   "section": "somalia",
+   "source": "ktpress",
+   "title": "UN Chief Guterres Mourns Fallen Rwandan Peacekeepers",
+   "url": "https://www.ktpress.rw/2026/12/un-chief-guterres-mourns-fallen-rwandan-peacekeepers/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci95XCJ1fdLRC1hpmAc55, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T14:02:33+03:00",
+   "section": "somalia",
+   "source": "hiiraan",
+   "title": "Hay’adda Socdaalka Soomaaliya oo sheegtay in baasaboorka cusub la soo bandhigi doono saddex toddobaad gudahood",
+   "url": "https://www.hiiraan.com/news/2026/Dec/wararka_maanta18-195873.htm",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci95XAS9q8ExoY7yrNmuE, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T13:57:09+03:00",
+   "section": "somalia",
+   "source": "dailynews-tz",
+   "title": "Tanzania, Russia deepen media ties through modern journalism school",
+   "url": "https://dailynews.co.tz/tanzania-russia-deepen-media-ties-through-modern-journalism-school/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci957PNcCXobaHcfHQuRm, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T13:57:09+03:00",
+   "section": "somalia",
+   "source": "ktpress",
+   "title": "UN Chief Guterres Mourns Fallen Rwandan Peacekeepers",
+   "url": "https://www.ktpress.rw/2026/12/un-chief-guterres-mourns-fallen-rwandan-peacekeepers/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci957MZCzxSFWxaH6yik8, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T13:52:53+03:00",
+   "section": "somalia",
+   "source": "nilepost",
+   "title": "Zeija Pushes for Integrated Digital Justice System, More Funding",
+   "url": "https://nilepost.co.ug/news/395715/zeija-pushes-for-integrated-digital-justice-system-more-funding",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci94nWGYk9FGMUoFfcgYE, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T13:52:53+03:00",
+   "section": "somalia",
+   "source": "dailynews-tz",
+   "title": "Tanzania, Russia deepen media ties through modern journalism school",
+   "url": "https://dailynews.co.tz/tanzania-russia-deepen-media-ties-through-modern-journalism-school/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci94nUSAkC7KFYyZ9DSk5, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T13:47:41+03:00",
+   "section": "somalia",
+   "source": "ktpress",
+   "title": "Rwanda Sets Mid-2027 Target for First Arrivals Under European Migration Partnership",
+   "url": "https://www.ktpress.rw/2026/12/rwanda-sets-mid-2027-target-for-first-arrivals-under-european-migration-partnership/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci94PXLQN9aFv7GqGviUe, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-18T13:47:41+03:00",
+   "section": "somalia",
+   "source": "nilepost",
+   "title": "Zeija Pushes for Integrated Digital Justice System, More Funding",
+   "url": "https://nilepost.co.ug/news/395715/zeija-pushes-for-integrated-digital-justice-system-more-funding",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Ci94PVWXPGrz757mM6KfP, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-13T00:57:12+03:00",
+   "section": "somalia",
+   "source": "standard-ke",
+   "title": "How Uhuru, Gachagua and Sifuna are reshaping the battle against Ruto",
+   "url": "https://www.standardmedia.co.ke/article/2001564151/how-uhuru-gachagua-and-sifuna-are-reshaping-the-battle-against-ruto",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011ChxaaGTxU3pRWHkJTaPrD, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-13T00:57:12+03:00",
+   "section": "somalia",
+   "source": "kbc",
+   "title": "Lekjaa re-elected FRMF President for fourth term unopposed",
+   "url": "https://www.kbc.co.ke/lekjaa-re-elected-frmf-president-for-fourth-term-unopposed/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011ChxaaFYe7UougAydBUqjS, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-13T00:50:15+03:00",
+   "section": "somalia",
+   "source": "standard-ke",
+   "title": "How Uhuru, Gachagua and Sifuna are reshaping the battle against Ruto",
+   "url": "https://www.standardmedia.co.ke/article/2001564151/how-uhuru-gachagua-and-sifuna-are-reshaping-the-battle-against-ruto",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Chxa3YoMPh4F2EuSG71wk, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-13T00:50:15+03:00",
+   "section": "somalia",
+   "source": "kbc",
+   "title": "Lekjaa re-elected FRMF President for fourth term unopposed",
+   "url": "https://www.kbc.co.ke/lekjaa-re-elected-frmf-president-for-fourth-term-unopposed/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011Chxa3XrotFTsg3AWMnGZx, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-13T00:47:26+03:00",
+   "section": "somalia",
+   "source": "standard-ke",
+   "title": "How Uhuru, Gachagua and Sifuna are reshaping the battle against Ruto",
+   "url": "https://www.standardmedia.co.ke/article/2001564151/how-uhuru-gachagua-and-sifuna-are-reshaping-the-battle-against-ruto",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011ChxZq1WLkhiLBLjmHpNfV, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-13T00:47:26+03:00",
+   "section": "somalia",
+   "source": "kbc",
+   "title": "Lekjaa re-elected FRMF President for fourth term unopposed",
+   "url": "https://www.kbc.co.ke/lekjaa-re-elected-frmf-president-for-fourth-term-unopposed/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011ChxZpzEx8iEm8kUwUypnG, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-13T00:42:27+03:00",
+   "section": "somalia",
+   "source": "standard-ke",
+   "title": "How Uhuru, Gachagua and Sifuna are reshaping the battle against Ruto",
+   "url": "https://www.standardmedia.co.ke/article/2001564151/how-uhuru-gachagua-and-sifuna-are-reshaping-the-battle-against-ruto",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011ChxZT24xqpTosMLL2qub1, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-13T00:42:27+03:00",
+   "section": "somalia",
+   "source": "kbc",
+   "title": "Lekjaa re-elected FRMF President for fourth term unopposed",
+   "url": "https://www.kbc.co.ke/lekjaa-re-elected-frmf-president-for-fourth-term-unopposed/",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011ChxZT11xzBTgeLF8ums2J, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-13T00:37:13+03:00",
+   "section": "somalia",
+   "source": "nilepost",
+   "title": "Jinja Access to Justice Run Puts ULS Leadership Dispute Back in Focus",
+   "url": "https://nilepost.co.ug/news/394582/jinja-access-to-justice-run-puts-uls-leadership-dispute-back-in-focus",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011ChxZ3r4ZYHiGq1HALPqV2, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-13T00:37:13+03:00",
+   "section": "somalia",
+   "source": "standard-ke",
+   "title": "How Uhuru, Gachagua and Sifuna are reshaping the battle against Ruto",
+   "url": "https://www.standardmedia.co.ke/article/2001564151/how-uhuru-gachagua-and-sifuna-are-reshaping-the-battle-against-ruto",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011ChxZ3q1a6tzUTgG1mistQ, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-13T00:32:05+03:00",
+   "section": "somalia",
+   "source": "nilepost",
+   "title": "Jinja Access to Justice Run Puts ULS Leadership Dispute Back in Focus",
+   "url": "https://nilepost.co.ug/news/394582/jinja-access-to-justice-run-puts-uls-leadership-dispute-back-in-focus",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011ChxYfA68pgV8UgwL1Qakb, path: /v1/messages, type: authentication_error)"
+  },
+  {
+   "at": "2026-12-13T00:32:05+03:00",
+   "section": "somalia",
+   "source": "standard-ke",
+   "title": "How Uhuru, Gachagua and Sifuna are reshaping the battle against Ruto",
+   "url": "https://www.standardmedia.co.ke/article/2001564151/how-uhuru-gachagua-and-sifuna-are-reshaping-the-battle-against-ruto",
+   "api": [],
+   "result": "failed",
+   "reason": "API error: 401 invalid x-api-key (request_id: req_011ChxYf92tpKayH6EmNJaw3, path: /v1/messages, type: authentication_error)"
+  }
+ ],
+ "model": "claude-opus-5-5",
+ "routineLastRunMinutesAgo": 1434
+}
