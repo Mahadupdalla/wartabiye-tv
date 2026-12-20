@@ -64,7 +64,9 @@ MONTHS = {'so': ['Janaayo', 'Febraayo', 'Maarso', 'Abriil', 'Maajo', 'Juun', 'Lu
           'it': ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'],
           'de': ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
           'tr': ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
-          'es': ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']}
+          'es': ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+          'zh': ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'],   # no digits: the month number is not in the Somali
+          'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']}
 
 # fixed sentences, one set per language. {h}/{a} home/away club, {w}/{l} winner/loser, {s} winner-loser score,
 # {d} "8 November", {r} round sentence part, {c} competition, {v} stadium part
@@ -105,12 +107,21 @@ T = {
         'swin': 'El {w} venció al {l} por {s} en la {c}{r} el {d}{v}.', 'sdraw': '{h} y {a} empataron {s} en la {c}{r} el {d}{v}.',
         'r': ' (jornada {n})', 'v': ', en el estadio {v}', 'ht': 'Al descanso el marcador era {x}.', 'goals': 'Goles:', 'nogoals': 'Los datos del partido no incluyen a los goleadores.',
         'pen': 'penalti', 'own': 'en propia puerta', 'src': 'Resultado: {p}. Resultados en directo, calendario y clasificaciones en la página Deportes en vivo de Wartabiye TV.'},
+ 'zh': {'win': '{c}：{w} {s} 战胜 {l}', 'draw': '{c}：{h} 与 {a} {s} 战平',
+        'swin': '{w} 于{d}在{c}{r}中以 {s} 战胜 {l}{v}。', 'sdraw': '{h} 与 {a} 于{d}在{c}{r}中以 {s} 战平{v}。',
+        'r': '（第{n}轮）', 'v': '，比赛在{v}进行', 'ht': '半场比分为 {x}。', 'goals': '进球：', 'nogoals': '比赛数据未包含进球者名单。',
+        'pen': '点球', 'own': '乌龙球', 'src': '比赛结果来自 {p}。实时比分、赛程和积分榜请见 Wartabiye TV 体育直播页面。'},
+ 'ru': {'win': '{c}: {w} обыграл {l} со счётом {s}', 'draw': '{c}: {h} и {a} сыграли вничью {s}',
+        'swin': '{w} обыграл {l} со счётом {s} в матче {c}{r} {d}{v}.', 'sdraw': '{h} и {a} сыграли вничью {s} в матче {c}{r} {d}{v}.',
+        'r': ' ({n}-й тур)', 'v': ', стадион {v}', 'ht': 'Первый тайм завершился со счётом {x}.', 'goals': 'Голы:', 'nogoals': 'В данных матча нет авторов голов.',
+        'pen': 'пенальти', 'own': 'автогол', 'src': 'Результат: {p}. Счёт в прямом эфире, расписание и таблицы на странице «Спорт онлайн» Wartabiye TV.'},
 }
 ALT = {'so': 'Kaarka natiijada: astaanta {h} iyo {a} iyo natiijada {x}', 'en': 'Result card: {h} and {a} crests and the {x} score',
        'ar': 'بطاقة النتيجة: شعارا {h} و{a} والنتيجة {x}', 'fr': 'Carte du résultat : écussons de {h} et {a} et le score {x}',
        'nl': 'Uitslagkaart: logo’s van {h} en {a} en de uitslag {x}', 'it': 'Scheda del risultato: stemmi di {h} e {a} e il punteggio {x}',
        'de': 'Ergebniskarte: Wappen von {h} und {a} und das Ergebnis {x}', 'tr': 'Sonuç kartı: {h} ve {a} armaları ve {x} skor',
-       'es': 'Tarjeta del resultado: escudos de {h} y {a} y el marcador {x}'}
+       'es': 'Tarjeta del resultado: escudos de {h} y {a} y el marcador {x}',
+       'zh': '比赛结果卡：{h} 和 {a} 的队徽及比分 {x}', 'ru': 'Карточка результата: эмблемы {h} и {a} и счёт {x}'}
 
 
 def now(): return datetime.datetime.now(EAT).replace(microsecond=0)
@@ -208,6 +219,7 @@ def collect_fd():
 
 def date_txt(lang, d):
     m = MONTHS[lang][d.month - 1]
+    if lang == 'zh': return f'{m}{d.day}日'
     return f'{d.day} {m}' if lang != 'de' else f'{d.day}. {m}'
 
 
