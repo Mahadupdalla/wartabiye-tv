@@ -470,7 +470,7 @@ IS.ALTERNATES['m'] = [({'ref': 'B'}, 'Jose Mourinho')]
 check('rescue: a photo already used by another story is replaced by the next certain photo',
       IS.attach_pick('m', ({'ref': 'A'}, 'Jose Mourinho')).get('published') is True and _tried == ['A', 'B'])
 IS.attach = _att
-check('captions: a rescued photo has its caption in all eight other languages', sorted(IS.file_alts('X')) == sorted(['en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es']))
+check('captions: a rescued photo has its caption in all ten other languages', sorted(IS.file_alts('X')) == sorted(['en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru']))
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
 if fails:

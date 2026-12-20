@@ -59,7 +59,8 @@ SKIP_WORDS = re.compile(r"\b(quiz|quizzes|live:|as it happened|live updates|live
                         r"podcast|betting|odds|tips|predictions?|fantasy|crossword|newsletter|highlights|how to watch|tv channel|"
                         r"pronos?|pronostics?|apuestas|cuotas|d[oó]nde ver|scommesse|pronostici|wett(en|tipps?)|in diretta|en directo|liveticker)\b", re.I)
 LANG_NAMES = {'en': 'English', 'ar': 'Modern Standard Arabic', 'fr': 'French', 'nl': 'Dutch', 'it': 'Italian',
-              'de': 'German', 'tr': 'Turkish', 'es': 'Spanish (Spain)'}
+              'de': 'German', 'tr': 'Turkish', 'es': 'Spanish (Spain)',
+              'zh': 'Simplified Chinese (write months as 十二月 and amounts as 5百万 so the digits stay the same)', 'ru': 'Russian'}
 
 
 def now():
@@ -431,7 +432,7 @@ def build(c, a, t, known_ids):
 
 
 RUMOUR = {'so': 'Xan:', 'en': 'Rumour:', 'ar': 'شائعة:', 'fr': 'Rumeur :', 'nl': 'Gerucht:', 'it': 'Indiscrezione:',
-          'de': 'Gerücht:', 'tr': 'Söylenti:', 'es': 'Rumor:'}
+          'de': 'Gerücht:', 'tr': 'Söylenti:', 'es': 'Rumor:', 'zh': '传闻：', 'ru': 'Слухи:'}
 
 
 def label(title, lang):

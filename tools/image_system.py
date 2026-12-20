@@ -1456,7 +1456,7 @@ def _pick_certain(n):
 
 
 FILE_PHOTO = {'en': 'file photo', 'ar': 'صورة أرشيفية', 'fr': "photo d'archives", 'nl': 'archieffoto', 'it': "foto d'archivio",
-              'de': 'Archivbild', 'tr': 'arşiv fotoğrafı', 'es': 'foto de archivo'}
+              'de': 'Archivbild', 'tr': 'arşiv fotoğrafı', 'es': 'foto de archivo', 'zh': '资料图片', 'ru': 'архивное фото'}
 
 
 def file_alts(name):
@@ -1736,7 +1736,8 @@ def card_publish(nid, publish=True):
     out = _put(n, fields, {k: v for k, v in rights.items() if v not in (None, '', [])})
     words = {'en': 'Wartabiye TV news card', 'ar': 'بطاقة أخبار Wartabiye TV', 'fr': 'Carte d\'actualité Wartabiye TV',
              'nl': 'Wartabiye TV-nieuwskaart', 'it': 'Scheda notizie Wartabiye TV', 'de': 'Wartabiye TV-Nachrichtenkarte',
-             'tr': 'Wartabiye TV haber kartı', 'es': 'Tarjeta de noticias de Wartabiye TV'}
+             'tr': 'Wartabiye TV haber kartı', 'es': 'Tarjeta de noticias de Wartabiye TV',
+             'zh': 'Wartabiye TV 新闻卡片', 'ru': 'Новостная карточка Wartabiye TV'}
     for lang, w in words.items():
         t = out.get(lang)
         if isinstance(t, dict) and t.get('title'):
