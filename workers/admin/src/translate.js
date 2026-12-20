@@ -11,12 +11,21 @@ const FIELDS = ['title', 'summary', 'body', 'imageAlt'];
 export const MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
 const FALLBACK = '@cf/meta/m2m100-1.2b';
 
+// Somali government words that models confuse (found in a real test, 20 Dec 2026: "Gaashaandhigga" became "Interior")
+const GLOSSARY = 'Somali terms (use exactly these meanings): Wasaaradda Gaashaandhigga / Wasiirka Gaashaandhigga = Ministry / Minister of Defence; '
+  + 'Wasaaradda Arrimaha Gudaha = Ministry of Interior; Wasaaradda Amniga Gudaha = Ministry of Internal Security; Wasaaradda Arrimaha Dibadda = Ministry of Foreign Affairs; '
+  + 'Wasaaradda Maaliyadda = Ministry of Finance; Ra\'iisul Wasaare = Prime Minister; Madaxweyne = President; Guddoomiye = Chairman/Speaker; Golaha Shacabka = House of the People (lower house of parliament); '
+  + 'Golaha Aqalka Sare = Upper House (Senate); Ciidanka Xoogga Dalka (XDS) = Somali National Army (SNA); Taliska Ciidanka Xoogga Dalka = Somali National Army Command; '
+  + 'Hay\'adda Sirdoonka iyo Nabad Sugidda Qaranka (NISA) = National Intelligence and Security Agency (NISA); Booliska = Police; Dowladda Federaalka = Federal Government; '
+  + 'Dowlad Goboleed / Maamul Goboleed = Federal Member State; Mucaaradka = the opposition; Shabeellaha Hoose = Lower Shabelle; Shabeellaha Dhexe = Middle Shabelle; '
+  + 'Jubbada Hoose = Lower Juba; Banaadir = Banadir. Never replace one ministry or office with another.';
+
 const clean = s => String(s == null ? '' : s).replace(/\r\n/g, '\n').trim();
 const digits = s => (String(s).match(/\d+/g) || []).sort().join(',');
 
 function prompt(lang, src) {
   return [
-    { role: 'system', content: `You are the professional translator of Wartabiye TV, a Somali news website. Translate the Somali news article you receive into ${LANGS[lang]}. Rules: translate faithfully and completely, in clear news style; keep every name, number, date and quotation exactly; keep the paragraph breaks (empty lines) and any line starting with "## " as a subheading starting with "## "; keep "Wartabiye TV" unchanged; do not add notes, comments, explanations, sources or any text that is not in the article. Answer with JSON only: {"title": "...", "summary": "...", "body": "...", "imageAlt": "..."} (an empty field stays empty).` },
+    { role: 'system', content: `You are the professional translator of Wartabiye TV, a Somali news website. Translate the Somali news article you receive into ${LANGS[lang]}. Rules: translate faithfully and completely, in clear news style; keep every name, number, date and quotation exactly; keep the paragraph breaks (empty lines) and any line starting with "## " as a subheading starting with "## "; keep "Wartabiye TV" unchanged; ${GLOSSARY} Do not add notes, comments, explanations, sources or any text that is not in the article. Answer with JSON only: {"title": "...", "summary": "...", "body": "...", "imageAlt": "..."} (an empty field stays empty).` },
     { role: 'user', content: JSON.stringify(src) },
   ];
 }
@@ -53,7 +62,7 @@ async function ask(env, model, messages) {
 
 function bodyPrompt(lang, text) {
   return [
-    { role: 'system', content: `You are the professional translator of Wartabiye TV, a Somali news website. Translate the Somali text you receive into ${LANGS[lang]}. Rules: translate faithfully and completely, in clear news style; keep every name, number, date and quotation exactly, with the same digits; keep the paragraph breaks (empty lines); keep a line starting with "## " as a subheading starting with "## ", a line starting with ">" as a quotation starting with ">", and **bold** marks; keep "Wartabiye TV" unchanged. Answer with the translation only: no title, no notes, no comments, no explanations.` },
+    { role: 'system', content: `You are the professional translator of Wartabiye TV, a Somali news website. Translate the Somali text you receive into ${LANGS[lang]}. Rules: translate faithfully and completely, in clear news style; keep every name, number, date and quotation exactly, with the same digits; keep the paragraph breaks (empty lines); keep a line starting with "## " as a subheading starting with "## ", a line starting with ">" as a quotation starting with ">", and **bold** marks; keep "Wartabiye TV" unchanged. ${GLOSSARY} Answer with the translation only: no title, no notes, no comments, no explanations.` },
     { role: 'user', content: text },
   ];
 }
