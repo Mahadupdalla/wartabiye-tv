@@ -1134,7 +1134,7 @@
   }
 
   // ---------- language ----------
-  var BRAND={so:['WARTABIYE','TV'],en:['NEWS REPORTER','TV'],fr:['WARTABIYÉ','TÉLÉ'],nl:['WARTABIJE','TV'],it:['VARTABIE','TV'],de:['WARTABIJE','TV'],tr:['VARTABİYE','TV'],es:['UARTABIYE','TV'],ar:['وارتابيي','تي في'],zh:['瓦尔塔比耶','电视'],ru:['ВАРТАБИЕ','ТВ']};
+  var BRAND={so:['WARTABIYE','TV'],en:['NEWS REPORTER','TV'],ar:['المراسل الإخباري','تي في'],fr:['REPORTER INFO','TV'],nl:['NIEUWS\u00adREPORTER','TV'],it:['CRONISTA','TV'],de:['NACHRICHTEN\u00adREPORTER','TV'],tr:['HABER MUHABİRİ','TV'],es:['REPORTERO DE NOTICIAS','TV'],zh:['新闻记者','电视'],ru:['НОВОСТНОЙ РЕПОРТЁР','ТВ']};
   function renderMotto(txt){var mo=$('motto');mo.innerHTML='';String(txt).split('·').map(function(w){return w.trim()}).filter(Boolean).forEach(function(w,i){if(i)mo.append(el('i',null,'◆'));mo.append(w)})}
   function applyLang(){
     var H=document.documentElement;H.lang=L;H.dir=LANGS[L].dir;
