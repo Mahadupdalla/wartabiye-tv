@@ -10,7 +10,7 @@ const SECTIONS = [
   { key: 'Sports news', route: 'ciyaaraha' },
   { key: 'Video News', route: 'muuqaal' },
 ];
-const LANGS = ['so', 'en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es'];
+const LANGS = ['so', 'en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru'];
 const bad = [];
 const bust = () => 'cb=' + Date.now();
 

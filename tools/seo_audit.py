@@ -19,7 +19,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://www.wartabiyetv.com/'
 NS = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'n': 'http://www.google.com/schemas/sitemap-news/0.9',
       'x': 'http://www.w3.org/1999/xhtml'}
-LANGS = ('so', 'en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es')
+LANGS = ('so', 'en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru')
 errors, warnings = [], []
 err = lambda where, msg: errors.append({'where': where, 'problem': msg})
 warn = lambda where, msg: warnings.append({'where': where, 'problem': msg})

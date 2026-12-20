@@ -24,7 +24,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE_URL = 'https://www.wartabiyetv.com/'
 esc = lambda s: html.escape(str(s or ''), quote=True)
 EAT = datetime.timezone(datetime.timedelta(hours=3))
-LANGS = ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es')
+LANGS = ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru')
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_min  # noqa: E402  minified JS/CSS for visitors (assets/min/, made by tools/build_min.py at every publish)
@@ -688,7 +688,7 @@ org = {'@context': 'https://schema.org', '@type': 'NewsMediaOrganization', '@id'
        'publishingPrinciples': SITE_URL + 'anshaxa/', 'ethicsPolicy': SITE_URL + 'anshaxa/', 'correctionsPolicy': SITE_URL + 'saxitaannada/',
        'verificationFactCheckingPolicy': SITE_URL + 'anshaxa/', 'actionableFeedbackPolicy': SITE_URL + 'xiriir/',
        'contactPoint': {'@type': 'ContactPoint', 'contactType': 'Newsroom', 'url': SITE_URL + 'xiriir/', 'availableLanguage': ['so', 'en', 'ar']},
-       'areaServed': 'SO', 'knowsLanguage': ['so', 'en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es']}
+       'areaServed': 'SO', 'knowsLanguage': ['so', 'en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru']}
 website = {'@context': 'https://schema.org', '@type': 'WebSite', '@id': SITE_URL + '#website', 'name': 'Wartabiye TV', 'alternateName': 'Wartabiye TV News',
            'url': SITE_URL, 'inLanguage': 'so', 'publisher': {'@id': ORG_ID}, 'copyrightHolder': {'@id': ORG_ID}}
 verif = ''.join(f'<meta name="google-site-verification" content="{esc(t)}">\n' for t in ((SEO.get('verification') or {}).get('google') or [])

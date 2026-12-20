@@ -278,6 +278,34 @@ collections:
           - {name: imageAlt, label: 'Sharaxaadda sawirka (ES)', widget: string, required: false}
           - {name: status, label: 'Xaaladda (ES)', widget: select, default: manual, options: [{label: 'Gacan: adiga ayaa qoray / saxay', value: manual}, {label: 'Otomaatig (mashiin)', value: auto}], hint: 'Marka aad saxdo turjumaad otomaatig ah, dooro Gacan. Bogga wuxuu ka saarayaa calaamadda "si otomaatig ah ayaa loo turjumay".'}
           - {name: hash, label: Hash, widget: hidden}
+      - name: zh
+        label: '🇨🇳 中文 (Shiinees)'
+        widget: object
+        collapsed: true
+        required: false
+        summary: '{{fields.title}}'
+        hint: 'Turjumaadda 中文 (Shiinees). Hawsha wararka waxay buuxisaa oo kaliya turjumaad maqan; waligeed ma beddesho mid jirta. Si ay mar kale u turjunto, faaruqi cinwaanka. Bogga: ?lang=zh'
+        fields:
+          - {name: title, label: 'Cinwaanka (ZH)', widget: string, required: false}
+          - {name: summary, label: 'Soo koobid (ZH)', widget: text, required: false}
+          - {name: body, label: 'Qoraalka buuxa (ZH)', widget: text, required: false}
+          - {name: imageAlt, label: 'Sharaxaadda sawirka (ZH)', widget: string, required: false}
+          - {name: status, label: 'Xaaladda (ZH)', widget: select, default: manual, options: [{label: 'Gacan: adiga ayaa qoray / saxay', value: manual}, {label: 'Otomaatig (mashiin)', value: auto}], hint: 'Marka aad saxdo turjumaad otomaatig ah, dooro Gacan. Bogga wuxuu ka saarayaa calaamadda "si otomaatig ah ayaa loo turjumay".'}
+          - {name: hash, label: Hash, widget: hidden}
+      - name: ru
+        label: '🇷🇺 Русский (Ruush)'
+        widget: object
+        collapsed: true
+        required: false
+        summary: '{{fields.title}}'
+        hint: 'Turjumaadda Русский (Ruush). Hawsha wararka waxay buuxisaa oo kaliya turjumaad maqan; waligeed ma beddesho mid jirta. Si ay mar kale u turjunto, faaruqi cinwaanka. Bogga: ?lang=ru'
+        fields:
+          - {name: title, label: 'Cinwaanka (RU)', widget: string, required: false}
+          - {name: summary, label: 'Soo koobid (RU)', widget: text, required: false}
+          - {name: body, label: 'Qoraalka buuxa (RU)', widget: text, required: false}
+          - {name: imageAlt, label: 'Sharaxaadda sawirka (RU)', widget: string, required: false}
+          - {name: status, label: 'Xaaladda (RU)', widget: select, default: manual, options: [{label: 'Gacan: adiga ayaa qoray / saxay', value: manual}, {label: 'Otomaatig (mashiin)', value: auto}], hint: 'Marka aad saxdo turjumaad otomaatig ah, dooro Gacan. Bogga wuxuu ka saarayaa calaamadda "si otomaatig ah ayaa loo turjumay".'}
+          - {name: hash, label: Hash, widget: hidden}
 
   - name: settings
     label: Dejinta bogga

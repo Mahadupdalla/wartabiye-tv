@@ -20,7 +20,8 @@
     ar: ['إعلان', 'إعدادات الخصوصية وملفات تعريف الارتباط'], fr: ['Publicité', 'Paramètres de confidentialité et de cookies'],
     nl: ['Advertentie', 'Privacy- en cookie-instellingen'], it: ['Pubblicità', 'Impostazioni privacy e cookie'],
     de: ['Anzeige', 'Datenschutz- und Cookie-Einstellungen'], tr: ['Reklam', 'Gizlilik ve çerez ayarları'],
-    es: ['Publicidad', 'Configuración de privacidad y cookies']
+    es: ['Publicidad', 'Configuración de privacidad y cookies'],
+    zh: ['广告', '隐私和 Cookie 设置'], ru: ['Реклама', 'Настройки конфиденциальности и файлов cookie']
   };
   function t(i) { var l = (document.documentElement.lang || 'so').slice(0, 2); return (TXT[l] || TXT.so)[i]; }
 

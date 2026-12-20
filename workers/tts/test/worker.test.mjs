@@ -192,7 +192,7 @@ test('validation, limits and switches', async () => {
   const evil = await go('/v1/listen?id=2026-11-24-madaxweyne-wafdi&lang=so', { Origin: 'https://evil.example' });
   assert.equal(evil.headers.get('Access-Control-Allow-Origin'), null);
   const h = await (await go('/health')).json();
-  assert.equal(h.ok, true); assert.equal(h.configured, true); assert.equal(h.languages.length, 9);
+  assert.equal(h.ok, true); assert.equal(h.configured, true); assert.equal(h.languages.length, 11);
   assert.ok(!JSON.stringify(h).includes(KEY));
 });
 
@@ -259,7 +259,7 @@ test('voices: one per language, configurable, Somali-trained voice for Somali', 
   assert.equal(voiceFor('so', { VOICE_SO: 'so-SO-MuuseNeural' }).voice, 'so-SO-MuuseNeural');
   assert.equal(voiceFor('so', { VOICE_SO: 'bad voice<' }).voice, 'so-SO-UbaxNeural');
   assert.equal(voiceFor('so', { RATE_SO: '-3%' }).rate, '-3%');
-  for (const l of ['so', 'en', 'ar', 'fr', 'de', 'it', 'es', 'nl', 'tr']) assert.ok(voiceFor(l, {}).voice.startsWith(voiceFor(l, {}).locale));
+  for (const l of ['so', 'en', 'ar', 'fr', 'de', 'it', 'es', 'nl', 'tr', 'zh', 'ru']) assert.ok(voiceFor(l, {}).voice.startsWith(voiceFor(l, {}).locale));
 });
 
 test('the hash depends on text, voice and settings only', async () => {

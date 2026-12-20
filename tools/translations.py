@@ -1,7 +1,7 @@
-"""Article translations (English, Arabic, French, Dutch, Italian, German, Turkish, Spanish) for the daily task and for checks.
+"""Article translations (English, Arabic, French, Dutch, Italian, German, Turkish, Spanish, Chinese (Simplified), Russian) for the daily task and for checks.
 
 Each article file data/news/<id>.json keeps the original Somali text in title/summary/body/imageAlt.
-A translation is stored in the same file under "en", "ar", "fr", "nl", "it", "de", "tr" or "es":
+A translation is stored in the same file under "en", "ar", "fr", "nl", "it", "de", "tr", "es", "zh" or "ru":
   "en": {"title": ..., "summary": ..., "body": ..., "imageAlt": ..., "status": "auto", "hash": ...}
 "status" is "auto" for a machine translation and "manual" for one the owner wrote or corrected in /admin/.
 "hash" fingerprints the text as it was machine-translated; if someone edits it later, build_news.py
@@ -22,7 +22,7 @@ import json, os, sys, glob, re, hashlib, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NEWS = os.path.join(root, 'data', 'news')
-LANGS = ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es')
+LANGS = ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru')
 FIELDS = ('title', 'summary', 'body', 'imageAlt')
 
 

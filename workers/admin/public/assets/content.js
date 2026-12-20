@@ -7,7 +7,7 @@
   'use strict';
   var VIEWS = window.WTV_VIEWS = {};
   var GH = '/api/github/api/v3', GQL = '/api/github/api/graphql';
-  var LANGS = [['en', 'English'], ['ar', 'Arabic'], ['fr', 'French'], ['nl', 'Dutch'], ['it', 'Italian'], ['de', 'German'], ['tr', 'Turkish'], ['es', 'Spanish']];
+  var LANGS = [['en', 'English'], ['ar', 'Arabic'], ['fr', 'French'], ['nl', 'Dutch'], ['it', 'Italian'], ['de', 'German'], ['tr', 'Turkish'], ['es', 'Spanish'], ['zh', 'Chinese'], ['ru', 'Russian']];
   var SECTIONS = [['somalia', 'Somalia & East Africa'], ['world', 'World'], ['sports', 'Sports']];
   var W = function () { return window.WTV; };
   var h = function () { return W().h.apply(null, arguments); };
