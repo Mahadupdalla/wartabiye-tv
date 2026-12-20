@@ -336,6 +336,29 @@ def tile(n, big=False):
 
 
 public = [n for n in news if not n.get('_preview')]
+
+
+def _ts(x):
+    try:
+        t = datetime.datetime.fromisoformat(str(x.get('publishedAt') or '').replace('Z', '+00:00'))
+        return t if t.tzinfo else t.replace(tzinfo=datetime.timezone.utc)
+    except ValueError:
+        return None
+
+
+def keep_today(items, least=50):
+    """The newest stories of a list page (newest first): at least `least`, and never fewer than every story of the last 24
+    hours and of the newest publishing day in Somalia time (UTC+3), so today's news never drops off its page when a busy day
+    brings more than 50 (owner's request, 20 Dec 2026; the same rule as assets/app.js capOf)."""
+    items = sorted(items, key=lambda x: _ts(x) or datetime.datetime.min.replace(tzinfo=datetime.timezone.utc), reverse=True)
+    ts = [t for t in map(_ts, items) if t]
+    if not ts:
+        return items[:least]
+    eat = datetime.timezone(datetime.timedelta(hours=3))
+    day = max(ts).astimezone(eat).replace(hour=0, minute=0, second=0, microsecond=0)
+    since = min(day, datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24))
+    n = sum(1 for t in map(_ts, items) if t and t >= since)
+    return items[:max(least, n)]
 by_id = {n['id']: n for n in public}
 FOOT_TREND = ''.join(f'<a href="{art_href(n)}"><span>{esc(n.get("title"))}</span><small>{esc(show_date(n.get("publishedAt"), "so", False))}</small></a>' for n in [x for x in public if section(x) != 'sports'][:3])
 # the DEGDEG ticker: the newest headlines as real links (never a "loading" placeholder in the HTML)
@@ -589,7 +612,7 @@ for route, (title, desc, key) in SECTIONS.items():
         pre = (f'<article class="article"><h1>{esc(title)}</h1><p>{esc(p.get("intro"))}</p>'
                + ''.join(f'<h2>{esc(s.get("h"))}</h2><p>{esc(s.get("p"))}</p>' for s in p.get('sections', [])) + '</article>')
     elif route in HUBS:
-        items = [x for x in public if HUBS[route](x)][:50]
+        items = keep_today([x for x in public if HUBS[route](x)])
         if items:
             newest_of[route] = max(x.get('updatedAt') or x.get('publishedAt') or '' for x in items)
         cls = HUB_CLASS.get(route, 'somalia')
@@ -617,7 +640,7 @@ CAT_DESC = {'Siyaasadda': 'Wararka siyaasadda Soomaaliya iyo gobolka: dowladda f
             'Dhaqaalaha': 'Wararka dhaqaalaha Soomaaliya iyo caalamka: ganacsiga, maalgashiga, qiimaha iyo horumarinta.',
             'Adduunka': 'Wararka adduunka oo af-Soomaali ah.', 'Ciyaaraha': 'Wararka ciyaaraha oo af-Soomaali ah.'}
 for k in CATS:
-    items = [x for x in public if x.get('category') == k][:50]
+    items = keep_today([x for x in public if x.get('category') == k])
     if not items:
         continue
     route, url = f'qayb/{slug(k)}', f'{SITE_URL}qayb/{slug(k)}/'

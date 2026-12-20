@@ -354,9 +354,16 @@
   // "Load more" draws the rest of the 50; older stories stay on their own pages and in the archive (advanced search).
   var PAGE_MAX=50,PAGE_FIRST=20;
   function tms(x){var t=new Date(x.publishedAt).getTime();return isNaN(t)?0:t}
+  // Today's news never drops off (owner's request, 20 Dec 2026): every story of the last 24 hours, and every story of the
+  // newest publishing day (Somalia time, UTC+3) even when nothing new came today, stays on its page however many there are;
+  // the 50-story limit only trims older days, which stay reachable through "Older news" (advanced search) and the archive.
+  var EAT_MS=3*3600e3;
+  function keepFrom(list){var top=0;list.forEach(function(x){var t=tms(x);if(t>top)top=t});if(!top)return Infinity;
+    var day=Math.floor((top+EAT_MS)/864e5)*864e5-EAT_MS;return Math.min(day,Date.now()-864e5)}
+  function capOf(list,min){var from=keepFrom(list);var n=0;list.forEach(function(x){if(tms(x)>=from)n++});return Math.max(min==null?PAGE_MAX:min,n)}
   function newestFirst(list){return list.map(function(x,i){return {x:x,t:tms(x),i:i}}).sort(function(a,b){return b.t-a.t||a.i-b.i}).map(function(o){return o.x})}
-  function pager(box,list,draw,archive){var n=0;var more=el('div','loadmore');
-    function step(){var next=list.slice(n,n+PAGE_FIRST);n+=next.length;draw(next);more.innerHTML='';
+  function pager(box,list,draw,archive,first){var n=0;var more=el('div','loadmore');
+    function step(){var next=list.slice(n,n+(n?PAGE_FIRST:first||PAGE_FIRST));n+=next.length;draw(next);more.innerHTML='';
       if(n<list.length){var b=el('button','btn primary',tr('loadMore'));b.type='button';b.addEventListener('click',step);more.append(b)}
       else if(archive){var a=el('a','btn primary',tr('olderNews'));a.href=archive;more.append(a)}}
     step();box.after(more);return more}
@@ -401,9 +408,9 @@
     var shown=[];if(sec('latest')||cat||query){
       // newest first by the publisher's time. Home: the Somalia & East Africa section shows its 6 newest (its page has the rest);
       // a category or search list shows up to 50 with "load more"
-      shown=newestFirst(rest).slice(0,home?6:PAGE_MAX);var k=0;
+      var nf=newestFirst(rest);shown=nf.slice(0,capOf(nf,home?6:PAGE_MAX));var k=0;
       pager(LI,shown,function(part){part.forEach(function(it){LI.append(row(it));if(home&&k===3){var ad=adSlot('card');if(ad)LI.append(ad)}k++})},
-        !home&&rest.length>shown.length?'#raadi'+(cat&&catSo?'?c='+encodeURIComponent(catSo):''):null)}
+        !home&&rest.length>shown.length?'#raadi'+(cat&&catSo?'?c='+encodeURIComponent(catSo):''):null,home?6:0)}
     var em=$('empty');em.hidden=!loaded||rest.length>0||(showMosaic&&list.length>0);
     if(loadError){em.hidden=false;em.textContent=tr('loadError').replace('{e}',loadError)}else em.textContent=em.hidden?'':(cat||query)&&!list.length?tr('noMatch'):tr('noNews');
     var lu=window.WARTABIYE_LAST_OK;$('updated').textContent=lu&&ago(lu)?tr('updated')+ago(lu):'';
@@ -417,14 +424,19 @@
       // Soomaaliya (owner's request, 10 Nov 2026): every Somalia story of the Somalia page (up to 50, newest first) is also
       // reachable on the homepage: 6 cards, "load more" 6 at a time, "see all" opens #soomaaliya. Stories already in the
       // headlines or in the regional list above are not repeated.
-      var soL=newestFirst(items.filter(function(x){return inHub(x,'soomaaliya')&&!x.sponsored})).slice(0,PAGE_MAX).filter(function(x){return shown.indexOf(x)<0&&(!showMosaic||inMosaic.indexOf(x)<0)});
+      var soA=newestFirst(items.filter(function(x){return inHub(x,'soomaaliya')&&!x.sponsored}));var soL=soA.slice(0,capOf(soA)).filter(function(x){return shown.indexOf(x)<0&&(!showMosaic||inMosaic.indexOf(x)<0)});
       if(soL.length){var ss0=el('section','secblock is-soomaaliya');ss0.setAttribute('aria-label',tr('somaliaNav'));var sg=cardsGrid([]);ss0.append(head(tr('somaliaNav'),'red','#soomaaliya'),sg);
         var sm=el('div','loadmore');var sn=0;(function more(){soL.slice(sn,sn+6).forEach(function(it){sg.append(card(it))});sn+=6;sm.innerHTML='';
           if(sn<soL.length){var b=el('button','btn primary',tr('loadMore'));b.type='button';b.addEventListener('click',more);sm.append(b)}})();
         ss0.append(sm);B.append(ss0)}
       [['world','worldBlock','navy','#caalamka']].forEach(function(b){
-        var l=items.filter(function(x){return section(x)===b[0]&&!x.sponsored&&shown.indexOf(x)<0&&(!showMosaic||inMosaic.indexOf(x)<0)});if(!l.length)return;
-        var s=el('section','secblock is-'+b[0]);s.setAttribute('aria-label',tr(b[1]));s.append(head(tr(b[1]),b[2],b[3]),cardsGrid(l.slice(0,6)));B.append(s)});
+        // 6 cards, then "load more" 6 at a time through all of today's stories of the section (and its 50 newest)
+        var wa=newestFirst(items.filter(function(x){return section(x)===b[0]&&!x.sponsored}));
+        var l=wa.slice(0,capOf(wa)).filter(function(x){return shown.indexOf(x)<0&&(!showMosaic||inMosaic.indexOf(x)<0)});if(!l.length)return;
+        var s=el('section','secblock is-'+b[0]);s.setAttribute('aria-label',tr(b[1]));var g=cardsGrid([]);s.append(head(tr(b[1]),b[2],b[3]),g);
+        var wm=el('div','loadmore');var wn=0;(function more(){l.slice(wn,wn+6).forEach(function(it){g.append(card(it))});wn+=6;wm.innerHTML='';
+          if(wn<l.length){var bt=el('button','btn primary',tr('loadMore'));bt.type='button';bt.addEventListener('click',more);wm.append(bt)}})();
+        s.append(wm);B.append(s)});
       var lnb=liveNewsTeaser(true);if(lnb)B.append(lnb);
       if(window.WT_MEDIA)WT_MEDIA.homeStrip(B);
     }
@@ -560,7 +572,7 @@
     if(!loaded&&h===window.WARTABIYE_ROUTE&&$('pageView').querySelector('.hubhead'))return;
     var V=$('pageView');V.innerHTML='';var P=hashParams(h);
     setTitle(tr(HUBK[kind].t));
-    var all=newestFirst(items.filter(function(x){return inHub(x,kind)}));var list=all.slice(0,PAGE_MAX);
+    var all=newestFirst(items.filter(function(x){return inHub(x,kind)}));var list=all.slice(0,capOf(all));
     var lay=el('div','wrap layout');var main=el('div');var side=el('aside','sidebar');lay.append(main,side);
     function draw(){main.innerHTML='';var q='';var l=list;var hidden=L==='so'?0:ALL.filter(function(x){return inHub(x,kind)&&items.indexOf(x)<0}).length;if(hidden){var gp=trGap();if(gp){gp.firstChild.textContent=trf('trHidden',{n:hidden});main.append(gp)}}
       if(!l.length){main.append(head(tr(HUBK[kind].l)),el('p','empty',loaded?(q?tr('noMatch'):tr(HUBK[kind].n)):tr('loadingStory')));return}
