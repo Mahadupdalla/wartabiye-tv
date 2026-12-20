@@ -1134,7 +1134,7 @@
   }
 
   // ---------- language ----------
-  var BRAND={so:['WARTABIYE','TV'],ar:['وارتابيي','تي في'],zh:['瓦尔塔比耶','电视'],ru:['ВАРТАБИЕ','ТВ']};
+  var BRAND={so:['WARTABIYE','TV'],en:['WARTABIYE','TV'],fr:['WARTABIYÉ','TÉLÉ'],nl:['WARTABIJE','TV'],it:['VARTABIE','TV'],de:['WARTABIJE','TV'],tr:['VARTABİYE','TV'],es:['UARTABIYE','TV'],ar:['وارتابيي','تي في'],zh:['瓦尔塔比耶','电视'],ru:['ВАРТАБИЕ','ТВ']};
   function renderMotto(txt){var mo=$('motto');mo.innerHTML='';String(txt).split('·').map(function(w){return w.trim()}).filter(Boolean).forEach(function(w,i){if(i)mo.append(el('i',null,'◆'));mo.append(w)})}
   function applyLang(){
     var H=document.documentElement;H.lang=L;H.dir=LANGS[L].dir;
@@ -1142,8 +1142,8 @@
     document.querySelectorAll('[data-i18n]').forEach(function(e){e.textContent=tr(e.dataset.i18n)});
     document.querySelectorAll('[data-i18n-ph]').forEach(function(e){e.placeholder=tr(e.dataset.i18nPh)});
     document.querySelectorAll('[data-i18n-aria]').forEach(function(e){e.setAttribute('aria-label',tr(e.dataset.i18nAria));if(e.title)e.title=tr(e.dataset.i18nAria)});
-    // the WARTABIYE TV name in the header and footer follows the language too (owner, 20 Dec 2026): Latin-script languages keep
-    // WARTABIYE TV, Arabic, Chinese and Russian write it in their own script; the red TV box stays
+    // the WARTABIYE TV name in the header and footer follows the language too (owner, 20 Dec 2026): every language has its own
+    // spelling (owner: "all languages"); Arabic, Chinese and Russian write it in their own script; the red TV box stays
     var BN=BRAND[L]||BRAND.so;document.querySelectorAll('.brand b').forEach(function(b){var tv=b.querySelector('span');if(!tv)return;
       [].slice.call(b.childNodes).forEach(function(n){if(n!==tv)b.removeChild(n)});b.insertBefore(document.createTextNode(BN[0]),tv);tv.textContent=BN[1]});
     renderMotto(tr('motto'));$('today').textContent=fullDate(new Date());
