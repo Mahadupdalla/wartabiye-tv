@@ -31,9 +31,9 @@ SOURCES = os.path.join(root, 'data', 'world', 'sources.json')
 STATUS = os.path.join(root, 'data', 'world', 'status.json')
 UA = 'WartabiyeTV-WorldNews/1.0 (+https://www.wartabiyetv.com/)'
 EAT = datetime.timezone(datetime.timedelta(hours=3))
-FRESH_HOURS = 5.5   # owner's rule: stories older than this are never published as new (2 h with hourly runs; 3.5 h with the
-# 3-hour runs of 10 Nov 2026; 5.5 h since the 18 Dec 2026 switch to a run about every 5 hours: 5 h between runs + 30 min
-# for a late start, so no story falls between two runs)
+FRESH_HOURS = 2.5   # owner's rule: stories older than this are never published as new (2 h with hourly runs; 3.5 h with the
+# 3-hour runs of 10 Nov 2026; 5.5 h with the 5-hour runs of 18 Dec 2026; 2.5 h since the 20 Dec 2026 switch to a run every
+# 2 hours: 2 h between runs + 30 min for a late start, so no story falls between two runs)
 # Somalia catch-up (owner's decision, 9 Nov 2026): Somali outlets publish a few stories a day, often hours before an hourly
 # run sees them, so a Somalia story (country "so") not yet on the site stays eligible for 24 hours. It keeps the publisher's
 # own time, is marked "catchUp" when older than FRESH_HOURS, and is never breaking. Duplicate checks still apply.

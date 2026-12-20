@@ -186,11 +186,11 @@ push_main() {
 
 sports_pool_cycle() {
   # the checked 24-hour sports list for the 3-hourly news task (owner's decision of 17 November 2026: 15 sports stories
-  # every run). The runs start at :08 Africa/Nairobi about every 5 hours (00:08, 05:08, 10:08, 15:08, 20:08 Nairobi =
-  # UTC hours 21, 2, 7, 12, 17 at :08; owner's decision of 18 Dec 2026); the list is built from :15 of the hour before
-  # (UTC hour 20, 1, 6, 11, 16), once per run, in the background so the 5-minute checks keep their clock. The news task
+  # every run). The runs start at :18 Africa/Nairobi every 2 hours (01:18, 03:18 ... 23:18 Nairobi = every even UTC
+  # hour at :18; owner's decision of 20 Dec 2026); the list is built from :15 of the hour before (every odd UTC hour),
+  # once per run, in the background so the 5-minute checks keep their clock. The news task
   # then reads sports-pool.json from branch world-feed in seconds (tools/news_task_prompt.md).
-  case $(( 10#$(date -u +%H) )) in 1|6|11|16|20) ;; *) return 0 ;; esac
+  case $(( 10#$(date -u +%H) )) in 1|3|5|7|9|11|13|15|17|19|21|23) ;; *) return 0 ;; esac
   [ $(( 10#$(date -u +%M) )) -ge 15 ] || return 0
   [ -f /tmp/fast/sports-pool.lock ] && return 0
   built=$(git show FETCH_HEAD:sports-pool.json 2>/dev/null | python3 -c "import json,sys;print(json.load(sys.stdin).get('builtAt',''))" 2>/dev/null || true)
