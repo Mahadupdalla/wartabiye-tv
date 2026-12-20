@@ -56,7 +56,7 @@ AUTO_SUBJECT = re.compile(r'^(Wararka |Daabac:|Ciyaaraha:|Faahfaahin)')
 TEXT_KEYS = ('title', 'summary', 'body', 'category', 'section', 'country', 'publishedAt')
 EXPAND_KEYS = {'title', 'summary', 'body', 'verification', 'developing', 'limitedFacts', 'lengthNote', 'expandedAt',
                'updatedAt', 'autoHash', 'translationsBehind'} | set(LANGS)
-END_OK = tuple('.!?…"”»\')]۔؟।') + ('.»', '."')
+END_OK = tuple('.!?…"”»\')]۔؟।') + ('.»', '."') + tuple('。！？」』）')   # Chinese full stops (20 Dec 2026: every zh paragraph was refused)
 # endings that promise more without saying anything (Somali + the eight translation languages)
 PLACEHOLDER = re.compile(r'(faahfaahin(o)? (dheeraad|kale|intaa ka badan)[^.]{0,40}(soo socota|soo socda|kala soco|la socda)'
                          r'|warbixin (dheeraad|kale)[^.]{0,30}soo socota|wixii ku soo kordha (kala|la) soco|nala soco'
@@ -64,7 +64,7 @@ PLACEHOLDER = re.compile(r'(faahfaahin(o)? (dheeraad|kale|intaa ka badan)[^.]{0,
                          r'|plus de détails|à suivre|meer details volgen|weitere details folgen|maggiori dettagli'
                          r'|daha fazla ayrıntı|más detalles|مزيد من التفاصيل|التفاصيل لاحقا)', re.I)
 DANGLING = re.compile(r'(\b(iyo|oo|ee|ama|laakiin|in|ku|ka|u|la|and|or|the|of|to|with|that|et|ou|und|oder|e|o|ve|y)'
-                      r'|[,;:\-–—(])\s*$', re.I)
+                      r'|[,;:\-–—(，、；：（])\s*$', re.I)
 
 
 def paras(body):
@@ -84,7 +84,7 @@ def sentences(body):
     for p in paras(body):
         if is_head(p):
             continue
-        out += [re.sub(r'\W+', ' ', s).strip().lower() for s in re.split(r'(?<=[.!?؟])\s+', p) if len(s.split()) >= 6]
+        out += [re.sub(r'\W+', ' ', s).strip().lower() for s in re.split(r'(?<=[.!?؟])\s+|(?<=[。！？])', p) if len(s.split()) >= 6]
     return out
 
 
