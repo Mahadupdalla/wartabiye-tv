@@ -1103,7 +1103,9 @@
   var NAVLIVE={'#wararka-tooska':1,'#toos':1,'#ciyaaraha-toos':1};
   function applySite(){
     if(!SITE)return;var S=SITE;var T=L!=='so'&&S[L]&&typeof S[L]==='object'?S[L]:{};
-    function v(k,so){var t=T[k];if(L!=='so'&&typeof t==='string'&&t.trim())return {t:t,so:false};return {t:so,so:L!=='so'}}
+    // a language with no text of its own in data/site.json (Chinese, Russian, or a key the admin left empty) uses the site's built-in
+    // translation (assets/i18n.js), so the header tagline, motto and city never stay in Somali after the visitor changes language
+    function v(k,so){var t=T[k];if(L!=='so'&&typeof t==='string'&&t.trim())return {t:t,so:false};var d=L!=='so'&&I18N[L]&&I18N[L][k];if(typeof d==='string'&&d.trim())return {t:d,so:false};return {t:so,so:L!=='so'}}
     function put(id,k,so){var x=v(k,so);if(typeof x.t==='string'&&x.t.trim()&&$(id)){$(id).textContent=x.t;soAttr($(id),x.so)}}
     if(Array.isArray(S.categories)){var cs=S.categories.map(function(c){return typeof c==='string'?c:c&&c.name}).filter(Boolean);if(cs.length)CATS=cs}
     put('city','city',S.city);put('tagline','tagline',S.tagline);put('about','about',S.about);
