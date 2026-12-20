@@ -1355,7 +1355,7 @@ HOLD_NOTE = 'Sawir sax ah oo sharci ah oo warkan khuseeya lama helin. Fadlan gac
 def _hold(n, reason, held_by=None):
     """No image, no publication: drop a category graphic / broken image, keep the story as a draft in "Sugaya sawir"."""
     out = {k: v for k, v in n.items() if k not in IMAGE_FIELDS and k != '_deleted'}
-    for lang in ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es'):
+    for lang in ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru'):
         if isinstance(out.get(lang), dict):
             out[lang] = {k: v for k, v in out[lang].items() if k != 'imageAlt'}
     r = dict(n.get('imageRights') or {})
@@ -2166,7 +2166,7 @@ def _args(a):
 
 
 def _alts(o):
-    return {l: o.get('--alt-' + l) for l in ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es') if o.get('--alt-' + l)}
+    return {l: o.get('--alt-' + l) for l in ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru') if o.get('--alt-' + l)}
 
 
 def main(a):

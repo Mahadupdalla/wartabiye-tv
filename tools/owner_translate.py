@@ -81,7 +81,7 @@ def nums(s):
     return T.numbers(s)
 
 
-def problem(src, t):
+def problem(src, t, lang=''):
     """Why a translation cannot be used, or '' when it is fine (the rules of tools/translations.py add)."""
     if not clean(t.get('title')):
         return 'no title'
@@ -99,7 +99,7 @@ def problem(src, t):
     if len(a - b) > len(a) // 20:
         return f'numbers missing: {sorted(a - b)[:8]}'
     # far too short: the model stopped early or left most of the article out
-    if src.get('body') and len(clean(t.get('body'))) < 0.45 * len(src['body']):
+    if src.get('body') and len(clean(t.get('body'))) < (0.15 if lang == 'zh' else 0.45) * len(src['body']):
         return 'body much shorter than the Somali'
     return ''
 
@@ -122,7 +122,7 @@ def translate(w, lang, src, tries=2):
         try:
             r = w.translate(lang, src)
             t = tidy(r, src)
-            p = problem(src, t)
+            p = problem(src, t, lang)
             if not p:
                 return t, r.get('engine') or 'llm'
             why.append(p)

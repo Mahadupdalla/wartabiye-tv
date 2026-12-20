@@ -32,7 +32,7 @@ for n in items:
         elif not os.path.isfile(os.path.join(root, img)): errors.append(f'{nid}: image file missing {img}')
         elif _image_problem(n, root): errors.append(f'{nid}: broken featured image: {_image_problem(n, root)}')
         if n.get('by') != 'admin' and (not n.get('imageCredit') or not n.get('imageLicense')): errors.append(f'{nid}: image without credit/licence')
-    for lang in ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es'):
+    for lang in ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru'):
         t = n.get(lang)
         if t is None: continue
         if not isinstance(t, dict): errors.append(f'{nid}: translation {lang} is not an object')
@@ -123,11 +123,11 @@ print('updatedAt', meta)
 # /admin/ whose translation fields were left blank) counts as missing. `python3 tools/translations.py missing` lists them.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from translations import has as _has_tr  # noqa: E402
-_TL = ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es')
+_TL = ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru')
 print('translated', ' '.join(f"{l}={sum(1 for n in items if _has_tr(n, l))}/{len(items)}" for l in _TL))
 _untr = [n.get('id', '?') for n in items if any(not _has_tr(n, l) for l in _TL)]
 if _untr:
-    print(f'WARNING: {len(_untr)} article(s) not yet in all nine languages: ' + ', '.join(_untr[:10]) + (' …' if len(_untr) > 10 else ''))
+    print(f'WARNING: {len(_untr)} article(s) not yet in all eleven languages: ' + ', '.join(_untr[:10]) + (' …' if len(_untr) > 10 else ''))
 # Video News, LIVE TV, LIVE Sports (data/videos.json, data/live.json, data/sports.json). A wrong link is never turned into a
 # player by the site (assets/media.js), so these are warnings for the admin, not reasons to stop publishing the news.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

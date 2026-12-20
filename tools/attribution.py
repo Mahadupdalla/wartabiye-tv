@@ -192,7 +192,7 @@ def _alt(words):
 
 
 ART = r"(?:the |The |la |La |le |Le |l'|L'|el |El |il |Il |lo |die |der |het |de |De )?"
-JOIN = {'so': 'iyo', 'en': 'and', 'fr': 'et', 'nl': 'en', 'it': 'e', 'de': 'und', 'tr': 've', 'es': 'y', 'ar': 'و'}
+JOIN = {'so': 'iyo', 'en': 'and', 'fr': 'et', 'nl': 'en', 'it': 'e', 'de': 'und', 'tr': 've', 'es': 'y', 'ar': 'و', 'zh': '和', 'ru': 'и'}
 
 # Somali verbs of reporting: "Sida ay werisay X", "X ayaa sheegtay in"
 SO_V = r'(?:werisay|wariyay|wariyeen|weriyeen|sheegtay|sheegay|sheegeen|qortay|qoray|qoreen|xustay|xusay|tebisay|tabisay|baahisay|faafisay|ku warantay|ku waramay|soo warisay|soo wariyay|soo wariyeen)'
@@ -395,7 +395,7 @@ def _compiled(lang, extra):
 # no fact changes, and no outlet is named. Not used on a story ABOUT an outlet (its name in the headline): that one is
 # held or listed for an editor instead.
 GENERIC = {'so': 'warbaahinta', 'en': 'the press', 'fr': 'la presse', 'nl': 'de pers', 'it': 'la stampa', 'de': 'die Presse',
-           'es': 'la prensa', 'tr': 'basın', 'ar': 'وسائل الإعلام'}
+           'es': 'la prensa', 'tr': 'basın', 'ar': 'وسائل الإعلام', 'zh': '媒体', 'ru': 'СМИ'}
 _gen = {}
 
 
@@ -416,6 +416,20 @@ def _generic_rx(lang, extra):
         chain = one + r'(?:\s*(?:،|و)\s*' + one + r')*'
         rx = r'(?<![\w])(?P<p>و?[لب]?)' + r'(?:' + AR_D + r'(?P<l1>ل)?' + NA + r'|(?P<l0>ل)?' + N + r')(?:\s*(?:،\s*|\s+و\s*|\s*و)' + one + r')*' \
              + r'(?:\s*،?\s*(?:نقلا|نقلاً) عن ' + chain + r')?(?:\s*\([^)]{0,40}\))?(?![\w])'
+        _gen[key] = re.compile(rx)
+        return _gen[key]
+    if lang in ('zh', 'ru'):
+        # Chinese and Russian (20 Dec 2026): an outlet name, optionally after a word like "newspaper" and inside 《》 / «»,
+        # possibly a list of them, becomes 媒体 / СМИ ("据BBC报道" -> "据媒体报道", "газета «Marca»" -> "СМИ")
+        if lang == 'zh':
+            D = r'(?:(?:英国|美国|法国|西班牙|意大利|德国|土耳其|卡塔尔|肯尼亚|索马里|体育)?(?:报纸|日报|报|网站|新闻网|通讯社|电视台|电台|广播公司|媒体|杂志|门户网站))?'
+            one = D + r'《?' + NA + r'》?'
+            rx = r'(?<![A-Za-z0-9])' + one + r'(?:\s*(?:、|，|和|及|与)\s*' + one + r')*(?![A-Za-z0-9])'
+        else:
+            D = r'(?:(?:британск|французск|испанск|итальянск|американск|немецк|турецк|катарск|кенийск|сомалийск|спортивн|государственн)\w* )?' \
+                r'(?:(?:газет|издани|агентств|информагентств|телеканал|сайт|портал|радиостанци|журнал|телерадиокомпани)\w* )?'
+            one = D + r'«?' + NA + r'»?'
+            rx = r'(?<![\w])' + one + r'(?:\s*(?:,\s*|\s+и\s+)' + one + r')*(?![\w])'
         _gen[key] = re.compile(rx)
         return _gen[key]
     W = r'[\w’\'-]'
@@ -608,6 +622,8 @@ def neutralize(text, lang='so', extra=()):
                 out = prep + ' der Presse'
             else:
                 out = 'der Presse' if a in ('dem', 'des') else 'die Presse'
+        elif lang in ('zh', 'ru'):
+            out = GENERIC[lang]
         elif lang in _PREP_OUT:
             out = _PREP_OUT[lang]((g.get('prep') or '').strip().lower())
         else:  # en

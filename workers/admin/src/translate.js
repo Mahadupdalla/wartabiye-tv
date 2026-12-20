@@ -1,10 +1,10 @@
-// One-tick translation for the owner's articles: Somali -> en, ar, fr, nl, it, de, tr, es.
+// One-tick translation for the owner's articles: Somali -> en, ar, fr, nl, it, de, tr, es, zh, ru.
 // Runs on Cloudflare Workers AI through the Worker's own "AI" binding (free plan: 10 000 neurons a day, about 15
 // articles in all eight languages). No API key, no paid service. Without the binding the dashboard says so and the
 // automatic news task translates the article later, as before.
 import { json } from './util.js';
 
-export const LANGS = { en: 'English', ar: 'Arabic', fr: 'French', nl: 'Dutch', it: 'Italian', de: 'German', tr: 'Turkish', es: 'Spanish' };
+export const LANGS = { en: 'English', ar: 'Arabic', fr: 'French', nl: 'Dutch', it: 'Italian', de: 'German', tr: 'Turkish', es: 'Spanish', zh: 'Simplified Chinese', ru: 'Russian' };
 const FIELDS = ['title', 'summary', 'body', 'imageAlt'];
 // Gemma 3 is not open to this Cloudflare account (error 5018, found 18 Dec 2026). Llama 4 Scout translates Somali well
 // and costs about a third of Llama 3.3 70B in the free daily allowance (10 000 neurons).

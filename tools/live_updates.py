@@ -48,7 +48,7 @@ import sys
 import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from translations import LANGS  # noqa: E402  ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es')
+from translations import LANGS  # noqa: E402  ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru')
 
 EAT = D.timezone(D.timedelta(hours=3))
 # OFF unless the owner switches it on (repository variable LIVE_UPDATES_MODE=on): paid API use needs his approval

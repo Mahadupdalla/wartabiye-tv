@@ -2,7 +2,7 @@
 // hear the same Wartabiye TV narrator. Somali uses Microsoft's Somali-trained voices (so-SO), not a multilingual voice that
 // "also speaks" Somali. A voice can be changed without a code change with the Worker variable VOICE_<LANG>
 // (e.g. VOICE_SO = "so-SO-MuuseNeural"), or switched off for a language with VOICE_<LANG> = "off".
-export const LANGS = ['so', 'en', 'ar', 'fr', 'de', 'it', 'es', 'nl', 'tr'];
+export const LANGS = ['so', 'en', 'ar', 'fr', 'de', 'it', 'es', 'nl', 'tr', 'zh', 'ru'];
 
 export const VOICES = {
   so: { locale: 'so-SO', voice: 'so-SO-UbaxNeural', alt: ['so-SO-MuuseNeural'], name: 'Af-Soomaali' },
@@ -14,6 +14,8 @@ export const VOICES = {
   es: { locale: 'es-ES', voice: 'es-ES-ElviraNeural', alt: ['es-ES-AlvaroNeural'], name: 'Español' },
   nl: { locale: 'nl-NL', voice: 'nl-NL-FennaNeural', alt: ['nl-NL-MaartenNeural'], name: 'Nederlands' },
   tr: { locale: 'tr-TR', voice: 'tr-TR-EmelNeural', alt: ['tr-TR-AhmetNeural'], name: 'Türkçe' },
+  zh: { locale: 'zh-CN', voice: 'zh-CN-XiaoxiaoNeural', alt: ['zh-CN-YunxiNeural'], name: '中文' },
+  ru: { locale: 'ru-RU', voice: 'ru-RU-SvetlanaNeural', alt: ['ru-RU-DmitryNeural'], name: 'Русский' },
 };
 
 // Speaking rate per language (SSML prosody rate). Somali news is read a little slower than the voice's default, so long

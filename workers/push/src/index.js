@@ -157,7 +157,7 @@ async function subscribe(req, env) {
   if (unb64u(s.keys.p256dh).length !== 65 || unb64u(s.keys.auth).length !== 16) return { status: 400, body: { ok: false, error: 'bad keys' } };
   let cats = Array.isArray(b.categories) ? b.categories.filter(c => CATEGORIES.includes(c)) : [];
   if (!cats.includes('breaking')) cats.unshift('breaking'); // breaking news is the point of subscribing; categories add to it
-  const lang = /^(so|en|ar|fr|nl|it|de|tr|es)$/.test(b.lang) ? b.lang : 'so';
+  const lang = /^(so|en|ar|fr|nl|it|de|tr|es|zh|ru)$/.test(b.lang) ? b.lang : 'so';
   const id = await sha256hex(s.endpoint);
   const rec = { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth }, categories: [...new Set(cats)], lang, at: new Date().toISOString() };
   await env.SUBS.put('sub:' + id, JSON.stringify(rec), { metadata: { c: rec.categories.join(','), l: lang } });
@@ -185,7 +185,7 @@ async function appRegister(req, env) {
   const cats = Array.isArray(b.categories) ? [...new Set(b.categories.filter(c => CATEGORIES.includes(c)))] : ['breaking'];
   const id = 'app:' + await sha256hex(b.token);
   if (!cats.length) { await env.SUBS.delete(id); return { status: 200, body: { ok: true, categories: [] } }; }
-  const lang = /^(so|en|ar|fr|nl|it|de|tr|es)$/.test(b.lang) ? b.lang : 'so';
+  const lang = /^(so|en|ar|fr|nl|it|de|tr|es|zh|ru)$/.test(b.lang) ? b.lang : 'so';
   const platform = b.platform === 'ios' ? 'ios' : 'android';
   const rec = { token: b.token, categories: cats, lang, platform, at: new Date().toISOString() };
   await env.SUBS.put(id, JSON.stringify(rec), { metadata: { c: cats.join(','), l: lang, p: platform } });
