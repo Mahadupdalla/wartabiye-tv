@@ -42,7 +42,10 @@
   function trf(k,o){return String(tr(k)).replace(/\{(\w+)\}/g,function(_,x){return o[x]!=null?o[x]:''})}
   function taxName(kind,key){var t=TAX[kind]&&TAX[kind][key];return t?(t[LANGS[L].i]||t[0]):key}
   function catName(k){if(L==='so'||!k)return k;var o=SITE&&SITE[L];if(o&&Array.isArray(o.categories)){var m=o.categories.find(function(c){return c&&c.so===k&&c.name});if(m)return m.name}return CATN[L]&&CATN[L][k]||k}
-  function trOf(it){var x=L!=='so'&&it&&it[L];return x&&typeof x==='object'&&typeof x.title==='string'&&x.title.trim()?x:null}
+  // Chinese and Russian (owner, 20 Dec 2026: "the article disappears, only the photo stays"): an article page that has no
+  // translation in these two newer languages yet shows its English text with a short note, instead of only the photo
+  var FB_LANGS={zh:1,ru:1},FBK=null;
+  function trOf(it){var x=L!=='so'&&it&&it[L];if(x&&typeof x==='object'&&typeof x.title==='string'&&x.title.trim())return x;return FBK&&it&&FBK.it===it?FBK.t:null}
   function F(it,f){var x=trOf(it);if(x)return typeof x[f]==='string'?x[f]:'';return typeof it[f]==='string'?it[f]:''}
   function isSo(it){return L!=='so'&&!trOf(it)}
   function soAttr(e,on){if(on){e.lang='so';e.dir='ltr'}else{e.removeAttribute('lang');e.removeAttribute('dir')}return e}
@@ -473,8 +476,9 @@
     A.append(cr);
     var ct=catTag(it);if(ct)A.append(ct);
     if(it.sponsored)A.append(el('p','spon-note',tr('sponsored')+(it.sponsor?' · '+tr('sponsoredBy')+': '+it.sponsor:'')));
-    var tx=trOf(it);
-    if(L!=='so'&&!tx&&!it._preview){
+    FBK=null;var tx=trOf(it),fb=null;
+    if(L!=='so'&&!tx&&!it._preview&&FB_LANGS[L]){var e0=it.en;if(e0&&typeof e0==='object'&&typeof e0.title==='string'&&e0.title.trim()&&typeof e0.body==='string'&&e0.body.trim()){fb=e0;FBK={it:it,t:e0}}}
+    if(L!=='so'&&!tx&&!fb&&!it._preview){
       // no translation in the chosen language: say so plainly and offer the languages this article does exist in. No Somali text is shown here.
       setTitle(tr('trNoneTitle'));var un=el('section','trnone');un.setAttribute('role','status');
       un.append(el('h1',null,tr('trNoneTitle')),el('p',null,tr('trNoneText')));var bs=el('div','trnone-btns');
@@ -484,7 +488,9 @@
       var bk0=el('a','back',tr('back'));bk0.href='./';A.append(bk0);
       fillSide($('storySide'),[sideTrending(),sideLatest(items.filter(function(x){return x!==it})),sideFollow()]);return}
     // small inline notice: shown only when the text on screen really is a machine translation (manual translations get none)
-    if(L!=='so'&&(!tx||tx.status!=='manual')){var nt=el('p','trnote');nt.setAttribute('role','note');
+    if(fb){var fn=el('p','trnote');fn.setAttribute('role','note');fn.append(el('span',null,tr('trFallback')),' ');
+      var rs1=el('button',null,tr('readSo'));rs1.type='button';rs1.lang='so';rs1.addEventListener('click',function(){setLang('so')});fn.append(rs1);A.append(fn)}
+    else if(L!=='so'&&(!tx||tx.status!=='manual')){var nt=el('p','trnote');nt.setAttribute('role','note');
       if(tx){nt.title=tr('autoTr');nt.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9M8.5 3v2M11 5c-.6 3.6-3 6.6-6.5 8.2M6.5 8.6c1.2 2 3 3.6 5.2 4.6M13 21l4.5-10L22 21M14.6 17.5h5.8"/></svg>';
         nt.append(el('span',null,tr('autoTrS')),' ');
         var rs=el('button',null,tr('readSo'));rs.type='button';rs.lang='so';rs.addEventListener('click',function(){setLang('so')});nt.append(rs)}
@@ -1022,7 +1028,7 @@
   // a page opened at its own address (soomaaliya/, war/<id>.html …) keeps the title written for search engines
   function setTitle(t){if(!location.hash&&(window.WARTABIYE_ROUTE||window.WARTABIYE_STORY)&&L===(window.WARTABIYE_LANG||'so')){document.title=PAGE_TITLE;return}document.title=t?t+' | Wartabiye TV':DEFAULT_TITLE}
   var lastKey=null;
-  function route(){
+  function route(){FBK=null;
     var h=decodeURIComponent((location.hash||'').slice(1));
     if(!h&&window.WARTABIYE_STORY)h='war-'+window.WARTABIYE_STORY;
     if(!h&&window.WARTABIYE_ROUTE)h=window.WARTABIYE_ROUTE;
