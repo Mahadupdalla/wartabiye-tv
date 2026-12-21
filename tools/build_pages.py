@@ -63,11 +63,33 @@ except Exception:
     SITE = {}
 LOGO = SITE_URL + 'img/logo.png'
 ORG_ID = SITE_URL + '#organization'
-SAME_AS = ['https://www.facebook.com/share/18bkUUeoJx/?mibextid=wwXIfr', 'https://www.youtube.com/@WarTabiye-channel',
+# the official social profiles (data/site.json "social", editable in /admin/), so search engines and AI assistants
+# connect the website, YouTube, Facebook and TikTok to one organisation
+SAME_AS = [u for u in ((SITE.get('social') or {}).get(k) for k in ('facebook', 'youtube', 'tiktok', 'x', 'twitter', 'instagram', 'whatsapp'))
+           if isinstance(u, str) and u.startswith('https://')] or [
+           'https://www.facebook.com/share/18bkUUeoJx/?mibextid=wwXIfr', 'https://www.youtube.com/@WarTabiye-channel',
            'https://www.tiktok.com/@wartabiyetv']
+CONTACT_EMAIL = (SITE.get('contact') or {}).get('email') or ''
+CONTACT_EMAIL = CONTACT_EMAIL if re.fullmatch(r'[^@\s]+@[^@\s]+\.[A-Za-z]{2,}', CONTACT_EMAIL) else ''
 PUBLISHER = {'@type': 'NewsMediaOrganization', '@id': ORG_ID, 'name': 'Wartabiye TV', 'url': SITE_URL,
              'logo': {'@type': 'ImageObject', 'url': LOGO, 'width': 512, 'height': 512}, 'sameAs': SAME_AS,
              'publishingPrinciples': SITE_URL + 'anshaxa/', 'correctionsPolicy': SITE_URL + 'saxitaannada/'}
+# the full organisation record: on the homepage and, as the main subject, on the About page (nagu-saabsan)
+ORG = {'@context': 'https://schema.org', '@type': 'NewsMediaOrganization', '@id': ORG_ID, 'name': 'Wartabiye TV',
+       'alternateName': ['Wartabiye', 'WarTabiye TV', 'Wartabiye TV News'], 'url': SITE_URL,
+       'description': ('Wartabiye TV is a Somali news media outlet: a Somali-language news website (www.wartabiyetv.com) '
+                       'and YouTube channel covering Somalia, East Africa, world news and sport, updated every hour, '
+                       'readable in Somali, English, Arabic, French, Dutch, Italian, German, Turkish and Spanish.'),
+       'logo': {'@type': 'ImageObject', 'url': LOGO, 'width': 512, 'height': 512}, 'image': LOGO, 'sameAs': SAME_AS,
+       'publishingPrinciples': SITE_URL + 'anshaxa/', 'ethicsPolicy': SITE_URL + 'anshaxa/', 'correctionsPolicy': SITE_URL + 'saxitaannada/',
+       'verificationFactCheckingPolicy': SITE_URL + 'anshaxa/', 'actionableFeedbackPolicy': SITE_URL + 'xiriir/',
+       'contactPoint': dict({'@type': 'ContactPoint', 'contactType': 'Newsroom', 'url': SITE_URL + 'xiriir/', 'availableLanguage': ['so', 'en', 'ar']},
+                            **({'email': CONTACT_EMAIL} if CONTACT_EMAIL else {})),
+       'areaServed': [{'@type': 'Country', 'name': 'Somalia'}, {'@type': 'Place', 'name': 'East Africa'}],
+       'knowsAbout': ['Somalia', 'Somali politics', 'East Africa', 'Somali diaspora', 'World news', 'Sport'],
+       'knowsLanguage': ['so', 'en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru']}
+if CONTACT_EMAIL:
+    ORG['email'] = CONTACT_EMAIL
 ROBOTS = '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">\n'
 
 
@@ -626,7 +648,10 @@ for route, (title, desc, key) in SECTIONS.items():
     crumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
         {'@type': 'ListItem', 'position': 1, 'name': 'Hoyga', 'item': SITE_URL}, {'@type': 'ListItem', 'position': 2, 'name': title, 'item': url}]}
     page_type = 'AboutPage' if route == 'nagu-saabsan' else 'ContactPage' if route == 'xiriir' else 'CollectionPage' if route in HUBS else 'WebPage'
-    extra = (ld({'@context': 'https://schema.org', '@type': page_type, 'name': title, 'url': url, 'inLanguage': 'so', 'publisher': PUBLISHER})
+    page_ld = {'@context': 'https://schema.org', '@type': page_type, 'name': title, 'url': url, 'inLanguage': 'so', 'publisher': PUBLISHER}
+    if route == 'nagu-saabsan':  # the About page is about the organisation itself
+        page_ld.update({'description': desc, 'about': {'@id': ORG_ID}, 'mainEntity': {k: v for k, v in ORG.items() if k != '@context'}})
+    extra = (ld(page_ld)
              + ld(crumbs) + f'<script>window.WARTABIYE_ROUTE={json.dumps(route)}</script>')
     seo_title = f'{title} | Wartabiye TV'
     write(os.path.join(root, route, 'index.html'), subpage(head(seo_title, desc, url, LOGO, 'website', extra), pre, 'pageView',
@@ -683,12 +708,6 @@ for route, key, sec in (('caalamka', 'latestWorld', 'world'),):
 HOME_TITLE = 'Wartabiye TV | Wararka Soomaaliya, Muqdisho, Caalamka iyo Ciyaaraha'
 HOME_DESC = ('Wartabiye TV: wararkii ugu dambeeyay ee Soomaaliya iyo Muqdisho, Bariga Afrika, caalamka iyo ciyaaraha, '
              'af-Soomaali. Warar la hubiyay oo maalin kasta la cusbooneysiiyo.')
-org = {'@context': 'https://schema.org', '@type': 'NewsMediaOrganization', '@id': ORG_ID, 'name': 'Wartabiye TV', 'alternateName': 'Wartabiye',
-       'url': SITE_URL, 'logo': {'@type': 'ImageObject', 'url': LOGO, 'width': 512, 'height': 512}, 'sameAs': SAME_AS,
-       'publishingPrinciples': SITE_URL + 'anshaxa/', 'ethicsPolicy': SITE_URL + 'anshaxa/', 'correctionsPolicy': SITE_URL + 'saxitaannada/',
-       'verificationFactCheckingPolicy': SITE_URL + 'anshaxa/', 'actionableFeedbackPolicy': SITE_URL + 'xiriir/',
-       'contactPoint': {'@type': 'ContactPoint', 'contactType': 'Newsroom', 'url': SITE_URL + 'xiriir/', 'availableLanguage': ['so', 'en', 'ar']},
-       'areaServed': 'SO', 'knowsLanguage': ['so', 'en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru']}
 website = {'@context': 'https://schema.org', '@type': 'WebSite', '@id': SITE_URL + '#website', 'name': 'Wartabiye TV', 'alternateName': 'Wartabiye TV News',
            'url': SITE_URL, 'inLanguage': 'so', 'publisher': {'@id': ORG_ID}, 'copyrightHolder': {'@id': ORG_ID}}
 verif = ''.join(f'<meta name="google-site-verification" content="{esc(t)}">\n' for t in ((SEO.get('verification') or {}).get('google') or [])
@@ -696,7 +715,7 @@ verif = ''.join(f'<meta name="google-site-verification" content="{esc(t)}">\n' f
 bing = (SEO.get('verification') or {}).get('bing')
 if bing and re.fullmatch(r'[A-Fa-f0-9]{20,64}', str(bing)):
     verif += f'<meta name="msvalidate.01" content="{esc(bing)}">\n'
-home_seo = ('<!--seo-->\n' + head(HOME_TITLE, HOME_DESC, SITE_URL, LOGO, 'website', verif + ld(org) + ld(website)) + '<!--/seo-->')
+home_seo = ('<!--seo-->\n' + head(HOME_TITLE, HOME_DESC, SITE_URL, LOGO, 'website', verif + ld(ORG) + ld(website)) + '<!--/seo-->')
 home = tpl[:a] + home_seo + tpl[b:]
 home = region(home, 'mosaic', ''.join(tile(x, i == 0) for i, x in enumerate(mosaic)) if mosaic else
               '<a class="tile big" href="./"><span class="ph none"></span><span class="in"><span class="cat" data-i18n="news">Wararka</span><h2 data-i18n="mosaicLoading">Wararkii ugu danbeeyay ayaa soo dhacaya</h2></span></a>')

@@ -7,5 +7,34 @@ Disallow: /workers/
 Disallow: /tools/
 Disallow: /*.md$
 
+# Search engines and AI assistants are welcome to read and cite Wartabiye TV news (same rules as above, named so
+# there is no doubt). ChatGPT: GPTBot, OAI-SearchBot, ChatGPT-User. Claude: ClaudeBot, Claude-SearchBot, Claude-User.
+# Perplexity: PerplexityBot, Perplexity-User. Google Gemini: Google-Extended. Microsoft Copilot: Bingbot.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Googlebot
+User-agent: Googlebot-News
+User-agent: Bingbot
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: DuckAssistBot
+User-agent: Meta-ExternalAgent
+User-agent: Amazonbot
+User-agent: CCBot
+Allow: /
+Disallow: /admin/
+Disallow: /mobile/
+Disallow: /workers/
+Disallow: /tools/
+Disallow: /*.md$
+
 Sitemap: https://www.wartabiyetv.com/sitemap.xml
 Sitemap: https://www.wartabiyetv.com/news-sitemap.xml
