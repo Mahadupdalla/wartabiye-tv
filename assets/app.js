@@ -61,7 +61,7 @@
   function slug(c){return String(c||'').toLowerCase()}
   // Every link is a real address (war/<id>.html, soomaaliya/, qayb/siyaasadda/ …) that search engines can follow; the click
   // handler below (realNav) keeps the fast in-page navigation for visitors by turning a click into the matching #route.
-  var ROUTES=['soomaaliya','bariga-afrika','caalamka','ciyaaraha','wararka-tooska','muuqaal','toos','ciyaaraha-toos','xayeysiimaha','xiriir','nagu-saabsan','anshaxa','saxitaannada','asturnaanta','siyaasadda-xayeysiiska','shuruudaha'];
+  var ROUTES=['soomaaliya','bariga-afrika','caalamka','ciyaaraha','wararka-tooska','muuqaal','toos','ciyaaraha-toos','xayeysiimaha','nala-shaqee','xiriir','nagu-saabsan','anshaxa','saxitaannada','asturnaanta','siyaasadda-xayeysiiska','shuruudaha'];
   function R(h){h=String(h||'');if(h==='#hoyga')return './';var m=/^#war-([\w-]+)$/.exec(h);if(m)return 'war/'+m[1]+'.html';m=/^#qayb-([\w-]+)$/.exec(h);if(m)return 'qayb/'+m[1]+'/';if(h.charAt(0)==='#'&&ROUTES.indexOf(h.slice(1))>=0)return h.slice(1)+'/';return h}
   function href(it){return 'war/'+encodeURIComponent(it._id)+'.html'}
   function articleUrl(it){try{return new URL('war/'+encodeURIComponent(it._id)+'.html',document.baseURI).href}catch(e){return location.href}}
@@ -152,7 +152,9 @@
   var PICK_MS=6*3600e3;
   function pickLive(it){if(!it)return false;var t=new Date(it.publishedAt).getTime();return !isNaN(t)&&Date.now()-t<PICK_MS}
   function isBreaking(it){if(!it.breaking)return false;var d=new Date(it.publishedAt);return !isNaN(d)&&Date.now()-d.getTime()<BREAK_MS}
-  function catTag(it){if(it.sponsored)return el('span','cat spon',tr('sponsored'));if(isBreaking(it))return el('span','cat red',tr('breaking'));
+  // partner content (21 Dec 2026): sponsorKind "notice" = OGEYSIIS, "partner" = ISKAASHI, otherwise XAYEYSIIS
+  function sponLabel(it){return it.sponsorKind==='notice'?tr('noticeLabel'):it.sponsorKind==='partner'?tr('partnerLabel'):tr('sponsored')}
+  function catTag(it){if(it.sponsored)return el('span','cat spon',sponLabel(it));if(isBreaking(it))return el('span','cat red',tr('breaking'));
     var s=section(it);if(s==='sports'||s==='world')return el('span','cat',tr(s));
     return it.category?el('span','cat',catName(it.category)):null}
   function whenText(it){var d=new Date(it.publishedAt);if(isNaN(d))return tr('timeUnknown');if(it.timeVerified===false)return dayMonth(d)+' · '+tr('timeUnverified');return ago(it.publishedAt)}
@@ -475,7 +477,7 @@
     if(it.category&&!(s!=='somalia'&&catName(it.category)===tr(s==='sports'?'sports':'world'))){var c0=el('a',null,catName(it.category));c0.href=R('#qayb-'+slug(it.category));cr.append(c0)}
     A.append(cr);
     var ct=catTag(it);if(ct)A.append(ct);
-    if(it.sponsored)A.append(el('p','spon-note',tr('sponsored')+(it.sponsor?' · '+tr('sponsoredBy')+': '+it.sponsor:'')));
+    if(it.sponsored)A.append(el('p','spon-note',sponLabel(it)+(it.sponsor?' · '+tr('sponsoredBy')+': '+it.sponsor:'')));
     FBK=null;var tx=trOf(it),fb=null;
     if(L!=='so'&&!tx&&!it._preview&&FB_LANGS[L]){var e0=it.en;if(e0&&typeof e0==='object'&&typeof e0.title==='string'&&e0.title.trim()&&typeof e0.body==='string'&&e0.body.trim()){fb=e0;FBK={it:it,t:e0}}}
     if(L!=='so'&&!tx&&!fb&&!it._preview){
@@ -747,7 +749,7 @@
     if(extra)Object.keys(extra).forEach(function(k){if(k==='options')extra.options.forEach(function(o){var op=el('option',null,o[1]);op.value=o[0];i.append(op)});else i.setAttribute(k,extra[k])});
     var er=el('span','err');er.id='e-'+name+'-'+Math.random().toString(36).slice(2,7);i.setAttribute('aria-describedby',er.id);l.append(i,er);return l;
   }
-  function buildForm(kind,fields,subjectFn,sendLabel){
+  function buildForm(kind,fields,subjectFn,sendLabel,mail){
     var f=el('form','form');f.noValidate=true;var started=Date.now();
     fields.forEach(function(x){f.append(x)});
     var hp=el('label','hp');hp.setAttribute('aria-hidden','true');var hpi=el('input');hpi.type='checkbox';hpi.name='botcheck';hpi.tabIndex=-1;hpi.autocomplete='off';hp.append('Do not tick',hpi);f.append(hp);
@@ -755,7 +757,7 @@
     var pv=el('p','priv');pv.innerHTML=svg('M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z');pv.append(tr('fPrivate'));
     var pl=el('a',null,' '+tr('privacy')+' →');pl.href='#asturnaanta';pl.style.color='var(--link)';pv.append(pl);f.append(pv);
     var btn=el('button','send',sendLabel||tr('fSend'));btn.type='submit';var st=el('p','status');st.hidden=true;st.setAttribute('role','status');f.append(btn,st);
-    var cfg=formCfg();if(!cfg.key){var off=el('p','status bad',tr('fOff'));off.setAttribute('role','note');f.append(off)}
+    var cfg=formCfg();if(!cfg.key&&mail&&mail.to){var mn=el('p','trend-note',mail.note);f.append(mn)}else if(!cfg.key){var off=el('p','status bad',tr('fOff'));off.setAttribute('role','note');f.append(off)}
     function check(){var ok=true;f.querySelectorAll('input,textarea,select').forEach(function(i){if(i.name==='botcheck')return;var er=i.type==='checkbox'?cer:document.getElementById(i.getAttribute('aria-describedby'));var v=(i.type==='checkbox'?(i.checked?'1':''):i.value.trim());var m='';
       if(i.required&&!v)m=tr('fRequired');else if(v&&i.type==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v))m=tr('fBadEmail');else if(v&&i.type==='tel'&&!/^\+?[0-9 ()-]{7,20}$/.test(v))m=tr('fBadPhone');
       if(i.maxLength>0&&v.length>i.maxLength)m=tr('fRequired');i.setAttribute('aria-invalid',m?'true':'false');if(er)er.textContent=m;if(m&&ok){ok=false;i.focus()}});return ok}
@@ -763,7 +765,13 @@
       if(hpi.checked)return; // a bot ticked the hidden box: drop silently
       if(Date.now()-started<3000){st.hidden=false;st.className='status bad';st.textContent=tr('fTooFast');return}
       var last=parseInt(lsGet(LS.sent),10)||0;if(Date.now()-last<60000){st.hidden=false;st.className='status bad';st.textContent=tr('fTooFast');return}
-      var cfg=formCfg();if(!cfg.key){st.hidden=false;st.className='status bad';st.textContent=tr('fOff');return}
+      var cfg=formCfg();
+      // no form service key yet: the request opens in the visitor's own e-mail app, addressed to the contact e-mail set in /admin/
+      if(!cfg.key&&mail&&mail.to){var md={};f.querySelectorAll('input,textarea,select').forEach(function(i){if(i.name&&i.name!=='botcheck'&&i.name!=='consent'&&i.value.trim())md[i.name]=i.value.trim()});
+        var lines=[].map.call(f.querySelectorAll('label'),function(l){var i=l.querySelector('input:not([type=checkbox]),textarea,select');var sp=l.querySelector('span');return i&&md[i.name]&&sp?sp.firstChild.textContent.trim()+': '+md[i.name]:null}).filter(Boolean);
+        location.href='mailto:'+mail.to+'?subject='+encodeURIComponent(subjectFn(md))+'&body='+encodeURIComponent(lines.join('\n\n'));
+        st.hidden=false;st.className='status ok';st.textContent=mail.opened.replace('{e}',mail.to);return}
+      if(!cfg.key){st.hidden=false;st.className='status bad';st.textContent=tr('fOff');return}
       var data={access_key:cfg.key,from_name:'Wartabiye TV website',botcheck:false,form:kind,language:L,page:location.href.split('#')[0]};
       f.querySelectorAll('input,textarea,select').forEach(function(i){if(i.name&&i.name!=='botcheck'&&i.name!=='consent')data[i.name]=i.value.trim()});
       data.subject=subjectFn(data);if(data.email)data.replyto=data.email;
@@ -1022,6 +1030,58 @@
     fs.append(f,el('p','trend-note',tr('adNote')));var pl=el('a',null,tr('adPolicy')+' →');pl.href='#siyaasadda-xayeysiiska';pl.style.color='var(--link)';pl.style.fontWeight='700';fs.append(pl);w.append(fs);V.append(w);
   }
 
+  // ---------- NALA SHAQEE (Partner with us, 21 Dec 2026): services for embassies, organisations, institutions and businesses ----------
+  function PT(){var P=window.WT_PARTNER||{};return P[L]||P.en||{}}
+  var PT_SVC=['M3 11v2a1 1 0 001 1h2l5 4V6L6 10H4a1 1 0 00-1 1zM15 9a3 3 0 010 6M18 6a7 7 0 010 12','M4 6h16v14H4zM4 10h16M9 3v5M15 3v5M8 14h3v3H8z',
+    'M12 21s-7-5.5-7-11a7 7 0 0114 0c0 5.5-7 11-7 11zM12 7v6M9 10h6','M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3',
+    'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18','M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
+    'M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z','M4 5h16v11H4zM8 20h8M12 16v4M7 9h4M7 12h7'];
+  var PT_WHO=['M5 21V4M5 4h11l-2 4 2 4H5','M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18','M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-6 10 6z',
+    'M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6 3 3 0 000 6zM2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 14.3c.6-.2 1.3-.3 2-.3 3.3 0 6 2.7 6 6','M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5','M4 8h16v12H4zM9 8V5h6v3M4 13h16'];
+  var PT_WHY=['M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18','M7 3h10v18H7zM11 18h2','M20 12l-8 8-9-9V3h8zM7.5 7.5h.01','M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'];
+  function renderPartnerPage(){
+    var V=$('pageView');V.innerHTML='';var D=PT();setTitle(D.title);
+    function toForm(e){if(e)e.preventDefault();var t=$('ptForm');if(t){t.scrollIntoView({behavior:reduceMotion()?'auto':'smooth'});var i=t.querySelector('input');if(i)setTimeout(function(){i.focus({preventScroll:true})},500)}}
+    function ctas(){var c=el('div','ctas');var b1=el('a','btn primary',D.cta);b1.href='#nala-shaqee';b1.addEventListener('click',toForm);var b2=el('a','btn ghost',D.contact);b2.href=R('#xiriir');c.append(b1,b2);return c}
+    function icon(p){var s=el('span','aci');s.innerHTML=svg(p,'pti');return s}
+    // 1. hero
+    var hero=el('section','adhero pthero');var hw=el('div','wrap');var l=el('div','htext');l.append(el('span','kick',D.kick),el('h1',null,D.title),el('p',null,D.sub),ctas());
+    var wy=el('div','ptwhy');(D.why||[]).forEach(function(x,i){var d=el('div');d.innerHTML=svg(PT_WHY[i]);d.append(el('b',null,x[0]),el('span',null,x[1]));wy.append(d)});
+    hw.append(l,wy);hero.append(hw);V.append(hero);
+    var w=el('div','wrap page');
+    // 2. services
+    var sv=el('section','secblock');sv.append(head(D.svcTitle,'red'),el('p','trend-note',D.svcSub));var sg=el('div','adcats ptsvc');
+    (D.svc||[]).forEach(function(x,i){var d=el('div','acat');d.append(icon(PT_SVC[i]),el('b',null,x[0]),el('span',null,x[1]));
+      if(i===(D.svc.length-1)){var a=el('a','ptmore',D.adsLink+' →');a.href=R('#xayeysiimaha');d.append(a)}sg.append(d)});
+    sv.append(sg);w.append(sv);
+    // 3. who we work with
+    var wh=el('section','secblock');wh.append(head(D.whoTitle),el('p','trend-note',D.whoSub));var wg=el('div','adcats ptwho');
+    (D.who||[]).forEach(function(x,i){var d=el('div','acat');d.append(icon(PT_WHO[i]),el('b',null,x[0]),el('span',null,x[1]));wg.append(d)});
+    wh.append(wg);w.append(wh);
+    // 4. how partner content is labelled
+    var lb=el('section','secblock');lb.append(head(D.lblTitle,'red'),el('p','trend-note',D.lblSub));var lg=el('div','ptlbl');
+    (D.lbl||[]).forEach(function(x){var d=el('div');d.append(el('span','cat spon',x[0]),el('span',null,x[1]));lg.append(d)});
+    lb.append(lg,el('p','ptnote',D.lblNote));w.append(lb);
+    // 5. how it works
+    var hs=el('section','secblock');hs.append(head(D.howTitle));var hg=el('ol','adsteps');
+    (D.how||[]).forEach(function(x,i){var li=el('li');li.append(el('span','n',String(i+1)),el('b',null,x[0]),el('span',null,x[1]));hg.append(li)});
+    hs.append(hg);w.append(hs);
+    // 6. band
+    var cb=el('section','adband');var ct=el('div');ct.append(el('span','k',D.bandK),el('h2',null,D.bandH),el('p',null,D.bandP));cb.append(ct,ctas());w.append(cb);
+    // 7. request form: sent privately by the site's form service, or (while its key is not set) through the visitor's e-mail app
+    var fs=el('section','secblock adformbox');fs.id='ptForm';fs.append(head(D.formTitle,'red'),el('p','trend-note',D.formSub));
+    var g1=el('div','grid2'),g2=el('div','grid2'),g3=el('div','grid2');
+    var types=(D.who||[]).map(function(x){return [x[0],x[0]]}).concat([[D.other,D.other]]);var svcs=(D.svc||[]).map(function(x){return [x[0],x[0]]}).concat([[D.several,D.several]]);
+    g1.append(field('text','organisation',D.fOrg,true,{maxlength:'160',autocomplete:'organization'}),field('select','org_type',D.fType,true,{options:types}));
+    g2.append(field('text','name',D.fPerson,true,{maxlength:'120',autocomplete:'name'}),field('email','email',tr('fEmail'),true,{maxlength:'160',autocomplete:'email'}));
+    g3.append(field('tel','phone',tr('fPhone'),false,{maxlength:'20',autocomplete:'tel'}),field('text','country',D.fCountry,false,{maxlength:'80',autocomplete:'country-name'}));
+    var mailTo=String(SITE&&SITE.contact&&SITE.contact.email||'').trim();if(!MAIL_RE.test(mailTo))mailTo='';
+    var f=buildForm('partnership',[g1,g2,g3,field('select','service',D.fService,true,{options:svcs}),field('textarea','message',D.fMsg,true,{rows:'5',maxlength:'3000'})],
+      function(d){return 'Wartabiye TV · Nala Shaqee · '+(d.organisation||'')},D.send,{to:mailTo,note:D.mailNote,opened:D.mailOpen});
+    fs.append(f);if(mailTo){var mp=el('p','trend-note');var ma=el('a',null,mailTo);ma.href='mailto:'+mailTo;ma.style.color='var(--link)';ma.style.fontWeight='700';mp.append(D.mailUs+' ',ma);fs.append(mp)}
+    w.append(fs);V.append(w);
+  }
+
   // ---------- routing ----------
   var DEFAULT_TITLE=(!window.WARTABIYE_STORY&&!window.WARTABIYE_ROUTE&&document.title)||'Wartabiye TV';
   var PAGE_TITLE=document.title;
@@ -1037,7 +1097,7 @@
     var cat=base.indexOf('qayb-')===0?base.slice(5):null;
     // public match results are off (data/site.json sections.liveSports): the old LIVE Sports address opens the Sports news page
     if(base==='ciyaaraha-toos'&&(!SITE||!sec('liveSports'))){base=h='ciyaaraha';if(SITE&&(location.hash||'').indexOf('#ciyaaraha-toos')===0)history.replaceState(null,'',location.pathname+location.search+'#ciyaaraha')}
-    var page=!story&&!cat&&['ciyaaraha','caalamka','bariga-afrika','soomaaliya','wararka-tooska','muuqaal','toos','ciyaaraha-toos','raadi','kaydsan','xiriir','xayeysiimaha','ilaha-xaaladda','kaydka'].concat(Object.keys(PAGE_ROUTES)).indexOf(base)>=0?base:null;
+    var page=!story&&!cat&&['ciyaaraha','caalamka','bariga-afrika','soomaaliya','wararka-tooska','muuqaal','toos','ciyaaraha-toos','raadi','kaydsan','xiriir','xayeysiimaha','nala-shaqee','ilaha-xaaladda','kaydka'].concat(Object.keys(PAGE_ROUTES)).indexOf(base)>=0?base:null;
     var isHome=!story&&!page;
     $('homeView').hidden=!isHome;$('storyView').hidden=!story;$('pageView').hidden=!page;$('barnaamijyada').hidden=!isHome||!sec('programmes');
     var navKey=story?'':cat?'qayb-'+cat:page?page:(base===''||base==='hoyga'?'hoyga':'');
@@ -1046,7 +1106,7 @@
     if(story)renderStory(story);
     else if(page==='muuqaal')mediaPage('renderVideos',h);else if(page==='toos')mediaPage('renderLive',h);else if(page==='ciyaaraha-toos')mediaPage('renderSports',h);else if(page==='ciyaaraha')renderHub('sports',h);else if(page==='caalamka')renderHub('world',h);else if(page==='bariga-afrika')renderHub('somalia',h);else if(page==='soomaaliya')renderHub('soomaaliya',h);else if(page==='wararka-tooska')renderLiveNews();else if(page==='ilaha-xaaladda'){if(window.WT_MEDIA&&WT_MEDIA.sourceHealth)WT_MEDIA.sourceHealth($('pageView'))}
     else if(page==='kaydka'){setTitle(document.title.split(' | ')[0]);archiveLang()}
-    else if(page==='raadi')renderSearch(h);else if(page==='kaydsan')renderSaved();else if(page==='xiriir')renderContact();else if(page==='xayeysiimaha')renderAdsPage();
+    else if(page==='raadi')renderSearch(h);else if(page==='kaydsan')renderSaved();else if(page==='xiriir')renderContact();else if(page==='xayeysiimaha')renderAdsPage();else if(page==='nala-shaqee')renderPartnerPage();
     else if(page)renderStatic(PAGE_ROUTES[page]);
     else{setTitle(cat?catName(CATS.find(function(k){return slug(k)===cat})||cat):'');renderHome(cat);var target=h&&!cat&&h!=='hoyga'?document.getElementById(h):null;if(target)target.scrollIntoView();else if(cat||h==='hoyga')window.scrollTo(0,0)}
     if(key!==lastKey&&(story||page)){window.scrollTo(0,0)}lastKey=key;
@@ -1098,7 +1158,7 @@
 
   // ---------- site settings (data/site.json) ----------
   function sec(k){return !(SITE&&SITE.sections&&SITE.sections[k]===false)}
-  var NAVMAP={'#hoyga':'home','#soomaaliya':'somaliaNav','#bariga-afrika':'eastAfrica','#wararka-tooska':'liveNewsNav','#ciyaaraha':'sports','#caalamka':'world','#muuqaal':'videoNewsNav','#toos':'liveTvNav','#ciyaaraha-toos':'navLiveSports','#xayeysiimaha':'advertise','#nagu-saabsan':'aboutUs','#xiriir':'contact','#kaydsan':'saved','#raadi':'advSearch','games/':'gamesNav'};
+  var NAVMAP={'#hoyga':'home','#soomaaliya':'somaliaNav','#bariga-afrika':'eastAfrica','#wararka-tooska':'liveNewsNav','#ciyaaraha':'sports','#caalamka':'world','#muuqaal':'videoNewsNav','#toos':'liveTvNav','#ciyaaraha-toos':'navLiveSports','#xayeysiimaha':'advertise','#nala-shaqee':'workWith','#nagu-saabsan':'aboutUs','#xiriir':'contact','#kaydsan':'saved','#raadi':'advSearch','games/':'gamesNav'};
   var NAVSEC={'#muuqaal':'videos','#wararka-tooska':'liveNews','#toos':'live','#ciyaaraha-toos':'liveSports'};
   var NAVLIVE={'#wararka-tooska':1,'#toos':1,'#ciyaaraha-toos':1};
   function applySite(){
@@ -1114,7 +1174,7 @@
     if(Array.isArray(S.nav)&&S.nav.length){var Ln=$('links');Ln.innerHTML='';S.nav.forEach(function(n){if(!n||!n.label)return;var u=safeLink(n.link);if(NAVSEC[u]&&!sec(NAVSEC[u]))return;
       var lab=n.label,so=false;if(L!=='so'){var ck=/^#qayb-/.test(u)?CATS.find(function(k){return '#qayb-'+slug(k)===u}):null;
         if(NAVMAP[u])lab=tr(NAVMAP[u]);else if(ck)lab=catName(ck);else if(u==='#barnaamijyada')lab=v('programmesTitle','').t||tr('programmes');else so=true}
-      var a=soAttr(el('a',null,lab),so);a.href=R(u);if(/^#/.test(u)&&u!=='#barnaamijyada')a.dataset.nav=u.slice(1);if(u==='#xayeysiimaha')a.className='ad-link';if(NAVLIVE[u])a.className='navlive';if(/^https?:/.test(u)){a.target='_blank';a.rel='noopener'}Ln.append(a)})}
+      var a=soAttr(el('a',null,lab),so);a.href=R(u);if(/^#/.test(u)&&u!=='#barnaamijyada')a.dataset.nav=u.slice(1);if(u==='#xayeysiimaha'||u==='#nala-shaqee')a.className='ad-link';if(NAVLIVE[u])a.className='navlive';if(/^https?:/.test(u)){a.target='_blank';a.rel='noopener'}Ln.append(a)})}
     var nb=S.announcement||{};$('notice').hidden=!(nb.enabled&&nb.text);if(!$('notice').hidden){put('noticeLab','announcementLabel',nb.label);var nx=v('announcementText',nb.text);var nt=$('noticeText');nt.innerHTML='';soAttr(nt,nx.so);if(nb.link){var na=el('a',null,nx.t);na.href=safeLink(nb.link);nt.append(na)}else nt.textContent=nx.t}
     var bn=S.banner||{},old=document.querySelector('.logoband .promo');if(old)old.remove();
     // the Somali flag panel (style "calan") is no longer shown in the header: that space now holds the social, theme and language controls
