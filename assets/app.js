@@ -32,7 +32,7 @@
   // The reader's own choice (saved when they pick a language) always wins, on every page and after every refresh (owner's
   // report of 17 Nov 2026: on a translated page such as en/war/<id>.html the page's language used to override it, so a
   // refresh "changed the language by itself"). Order: ?lang= in the link, the saved choice, the page's language, English.
-  var L=(function(){var u=PARAMS.get('lang');if(LANGS[u])return u;var s=lsGet(LS.lang);if(LANGS[s])return s;if(LANGS[window.WARTABIYE_LANG])return window.WARTABIYE_LANG;return /bot|crawl|spider|slurp|facebookexternalhit|preview|lighthouse/i.test(navigator.userAgent||'')?'so':'en'})();
+  var L=(function(){var u=PARAMS.get('lang');if(LANGS[u])return u;var s=lsGet(LS.lang);if(LANGS[s])return s;if(LANGS[window.WARTABIYE_LANG])return window.WARTABIYE_LANG;return /bot|crawl|spider|slurp|google|facebookexternalhit|preview|lighthouse/i.test(navigator.userAgent||'')?'so':'en'})();
   // a link with ?lang= (and a first visit that lands on a translated page) also becomes the saved choice, so the next page
   // and every refresh stay in that language instead of falling back to Somali.
   // Owner's request of 18 Dec 2026: a new visitor with no saved choice starts in English; they can switch from the menu
