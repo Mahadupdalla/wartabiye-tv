@@ -878,7 +878,11 @@ COMMONS_LIC = [(r'cc-zero|\{\{\s*CC0', 'CC0'), (r'cc-by-sa-4\.0', 'CC BY-SA 4.0'
                (r'cc-by-sa-2\.5', 'CC BY-SA 2.5'), (r'cc-by-sa-2\.0', 'CC BY-SA 2.0'), (r'cc-by-4\.0', 'CC BY 4.0'),
                (r'cc-by-3\.0', 'CC BY 3.0'), (r'cc-by-2\.5', 'CC BY 2.5'), (r'cc-by-2\.0', 'CC BY 2.0'), (r'\{\{\s*PD-USGov', 'Public domain'),
                (r'\{\{\s*PD-(self|author|old|US|Highsmith|LOC|ineligible)', 'Public domain'), (r'\{\{\s*AMISOM', 'CC0'),
-               (r'\{\{\s*VOA', 'Public domain')]
+               (r'\{\{\s*VOA', 'Public domain'),
+               # news-agency and source licence tags that Commons uses instead of a plain cc-by-* tag. Without them the
+               # photo plan refused correct, free photos as "no free licence on the file page" (21 Dec 2026: the Sadio
+               # Mane photos from Mehr and Tasnim, so the Al-Nassr story kept waiting). Each template states its licence.
+               (r'\{\{\s*(Mehr|Tasnim|Fars|Kremlin\.ru)\s*[|}]', 'CC BY 4.0'), (r'\{\{\s*YouTube CC-BY', 'CC BY 3.0')]
 
 
 def commons_licence(wt):

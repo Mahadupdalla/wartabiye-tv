@@ -471,6 +471,9 @@ check('rescue: a photo already used by another story is replaced by the next cer
       IS.attach_pick('m', ({'ref': 'A'}, 'Jose Mourinho')).get('published') is True and _tried == ['A', 'B'])
 IS.attach = _att
 check('captions: a rescued photo has its caption in all ten other languages', sorted(IS.file_alts('X')) == sorted(['en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru']))
+check('licence: agency tags Mehr, Tasnim, Fars, Kremlin.ru and YouTube CC-BY are read as their CC licence',
+      [IS.commons_licence(w) for w in ('{{Mehr}}', '{{Tasnim|1=x}}', '{{Fars}}', '{{Kremlin.ru}}', '{{YouTube CC-BY|x}}')] == ['CC BY 4.0'] * 4 + ['CC BY 3.0'])
+check('licence: a YouTube source tag alone is not a licence', IS.commons_licence('{{YouTube|x}}') is None)
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
 if fails:
