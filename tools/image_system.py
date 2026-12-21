@@ -882,7 +882,9 @@ COMMONS_LIC = [(r'cc-zero|\{\{\s*CC0', 'CC0'), (r'cc-by-sa-4\.0', 'CC BY-SA 4.0'
                # news-agency and source licence tags that Commons uses instead of a plain cc-by-* tag. Without them the
                # photo plan refused correct, free photos as "no free licence on the file page" (21 Dec 2026: the Sadio
                # Mane photos from Mehr and Tasnim, so the Al-Nassr story kept waiting). Each template states its licence.
-               (r'\{\{\s*(Mehr|Tasnim|Fars|Kremlin\.ru)\s*[|}]', 'CC BY 4.0'), (r'\{\{\s*YouTube CC-BY', 'CC BY 3.0')]
+               (r'\{\{\s*(Mehr|Tasnim|Fars|Kremlin\.ru)\s*[|}]', 'CC BY 4.0'), (r'\{\{\s*YouTube CC-BY', 'CC BY 3.0'),
+               # Polish government sites (gov.pl) publish under CC BY 3.0 PL (21 Dec 2026: the Catherine Pollard photo)
+               (r'\{\{\s*Gov\.pl\s*[|}]', 'CC BY 3.0')]
 
 
 def commons_licence(wt):
@@ -930,7 +932,11 @@ def commons_candidate(title, wt=None):
 def commons_batch(params, limit=12):
     """ONE Commons API call that returns the files AND their description pages (licence, author), instead of one
     action=raw call per file (13 Dec 2026: 13 calls per search were what made Commons answer HTTP 429)."""
-    p = dict(params, action='query', format='json', formatversion=2, prop='revisions', rvprop='content', rvslots='main', maxlag=5)
+    # imageinfo too: Commons' own licence field (extmetadata) and the real size, for files whose licence template the
+    # list in COMMONS_LIC does not know (21 Dec 2026: {{YouTube|...}} on the Devin Haney photo is CC BY 3.0, but the
+    # story waited because the template was not recognised)
+    p = dict(params, action='query', format='json', formatversion=2, prop='revisions|imageinfo', rvprop='content', rvslots='main',
+             iiprop='extmetadata|size', iiextmetadatafilter='LicenseShortName|License|LicenseUrl|Artist', maxlag=5)
     d = fetch('https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode(p), tries=3, wait=5)
     try:
         pages = (json.loads(d) if d else {}).get('query', {}).get('pages', [])
@@ -948,8 +954,30 @@ def commons_batch(params, limit=12):
             wt = None
         c = commons_candidate(t, wt) if wt else None
         if c:
+            _apply_extmetadata(c, (pg.get('imageinfo') or [{}])[0], wt)
             out.append(c)
     return out[:limit]
+
+
+def _apply_extmetadata(c, ii, wt):
+    """Fill the licence and width from Commons' structured file metadata when the wikitext did not give them. The
+    licence must still be one licence_info() knows as free (CC0, PD, CC BY, CC BY-SA); NC / ND / fair use stay refused."""
+    if not c.get('width') and ii.get('width'):
+        c['width'] = int(ii['width'])
+    if c.get('license'):
+        return
+    if re.search(r'\{\{\s*(non-free|fair use|cc-by-nc|cc-by-nd|copyvio|delete|speedy)', wt or '', re.I):
+        return
+    m = ii.get('extmetadata') or {}
+    short = re.sub(r'<[^>]+>', '', str((m.get('LicenseShortName') or {}).get('value') or '')).strip()
+    li = licence_info(short, (m.get('LicenseUrl') or {}).get('value'))
+    if not li or not li.get('free') or li.get('code') in ('NC', 'ND', 'PERMISSION'):
+        return
+    c['license'] = li['name']
+    if not c.get('author'):
+        a = re.sub(r'<[^>]+>', '', str((m.get('Artist') or {}).get('value') or '')).strip()
+        if a and not re.fullmatch(r'(unknown|unknown author|anonymous)', a, re.I):
+            c['author'] = a[:120]
 
 
 def search_commons(q, limit=12):
@@ -1796,7 +1824,10 @@ def run_plan(budget=900):
             items.pop(nid)
             print(f'{nid}: article not found, removed from the plan')
             continue
-        if n.get('published') is not False or not image_problem(n) or not _card_backlog_ok(dict(n, imagePending=True)):
+        # "replace": true = an editor swaps a WRONG photo on a story that is already live (21 Dec 2026: an automatic
+        # search gave the Catherine Pollard story a photo of the Secretary-General instead of her); the story stays live
+        swap = it.get('replace') is True and n.get('published') is not False and n.get('image')
+        if not swap and (n.get('published') is not False or not image_problem(n) or not _card_backlog_ok(dict(n, imagePending=True))):
             items.pop(nid)
             if n.get('imagePlan'):
                 n.pop('imagePlan')
@@ -1849,7 +1880,8 @@ def run_plan(budget=900):
 
 def resolve(ref, args):
     if ref.startswith('File:'):
-        c = commons_candidate(ref)
+        # the API first: it also carries Commons' structured licence for templates COMMONS_LIC does not know
+        c = (commons_batch({'titles': ref}, 1) or [None])[0] or commons_candidate(ref)
         if not c:
             raise ValueError(f'{ref}: Commons page not found')
         if not c['license']:
