@@ -474,6 +474,41 @@ check('captions: a rescued photo has its caption in all ten other languages', so
 check('licence: agency tags Mehr, Tasnim, Fars, Kremlin.ru and YouTube CC-BY are read as their CC licence',
       [IS.commons_licence(w) for w in ('{{Mehr}}', '{{Tasnim|1=x}}', '{{Fars}}', '{{Kremlin.ru}}', '{{YouTube CC-BY|x}}')] == ['CC BY 4.0'] * 4 + ['CC BY 3.0'])
 check('licence: a YouTube source tag alone is not a licence', IS.commons_licence('{{YouTube|x}}') is None)
+# 21 Dec 2026 (owner: "war dambe i nuu hakado ma rabo"): a sports story whose player has no free photo gets its club's
+# ground (Wikidata home venue -> the stadium's own Commons category); never a seat plan or a logo, alternates kept
+_f = IS.fetch
+def _wd(url, *a, **k):
+    if 'titles=Celtic' in url:
+        return json.dumps({'entities': {'Q19593': {'claims': {'P115': [{'mainsnak': {'datavalue': {'value': {'id': 'Q207624'}}}}]}}}})
+    if 'ids=Q207624' in url:
+        return json.dumps({'entities': {'Q207624': {'labels': {'en': {'value': 'Celtic Park'}}, 'claims': {'P373': [{'mainsnak': {'datavalue': {'value': 'Celtic Park'}}}]}}}})
+    return json.dumps({'entities': {'-1': {'missing': ''}}})
+IS.fetch = _wd
+_qs = []
+def _vg(S, qs, prov=None):
+    _qs.extend(qs)
+    return [{'ref': 'File:Celtic Park seating plan.png', 'title': 'Celtic Park seating plan', 'query': 'cat:Celtic Park', 's': 0.9},
+            {'ref': 'File:Celtic Park 2023 01.jpg', 'title': 'Celtic Park September 2023 01', 'query': 'cat:Celtic Park', 's': 0.9},
+            {'ref': 'File:Inside the ground.jpg', 'title': 'Inside the ground', 'query': 'cat:Celtic Park', 's': 0.9},
+            {'ref': 'File:Glasgow street.jpg', 'title': 'Glasgow street', 'query': 'Celtic Park', 's': 0.9}]
+IS.gather = _vg
+_ce = {'id': 'ce', 'title': 'Celtic oo 3-0 kaga adkaatay Aberdeen', 'category': 'Ciyaaraha', 'section': 'sports',
+       'en': {'title': 'Celtic beat Aberdeen 3-0'}, 'imageHints': {'people': ['Camilo Durán'], 'orgs': ['Celtic F.C.']}}
+_pk = IS._pick_subject(_ce)
+check('venue: a sports story without a player photo gets its club\'s stadium from Wikidata and the stadium\'s category',
+      bool(_pk) and _pk[0]['ref'] == 'File:Celtic Park 2023 01.jpg' and _pk[1] == 'Celtic Park' and 'cat:Celtic Park' in _qs, str(_pk))
+check('venue: the next stadium photos are kept for when the first is already used',
+      [c['ref'] for c, _ in IS.ALTERNATES.get('ce') or []] == ['File:Inside the ground.jpg'], str(IS.ALTERNATES.get('ce')))
+_seen = []
+_att2 = IS.attach
+IS.attach = lambda nid, c, alt, alts=None, *a, **k: _seen.append((alt, alts['en'])) or {'published': True}
+IS.attach_pick('ce', _pk)
+check('venue: caption "Garoonka <stadium>" in Somali and "<stadium>, file photo" in English',
+      _seen == [('Garoonka Celtic Park, sawir hore', 'Celtic Park, file photo')], str(_seen))
+IS.attach = _att2
+_nh = dict(_ce, imageHints={'people': ['Camilo Durán']})
+check('venue: no club and no stadium named: nothing is taken', IS._pick_subject(_nh) is None)
+IS.fetch = _f
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
 if fails:
