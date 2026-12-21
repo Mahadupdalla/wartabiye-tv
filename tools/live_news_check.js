@@ -48,7 +48,9 @@ const HDRS = ['cache-control', 'age', 'last-modified', 'etag', 'x-cache', 'x-cac
   // 2. what a visitor sees: the newest article of each section is on the homepage and on its section page,
   //    and its own article page opens (desktop and mobile, a fresh browser with no cache)
   const tops = {
-    home: want.slice(0, 3),
+    // sports stories never appear on the homepage (owner's rule of 29 Nov 2026, assets/app.js noSport): only in Ciyaaraha
+    home: want.filter(n => section(n) !== 'sports').slice(0, 3),
+    ciyaaraha: want.filter(n => section(n) === 'sports').slice(0, 1),
     soomaaliya: want.filter(n => section(n) === 'somalia' && n.country === 'so').slice(0, 1),
     'bariga-afrika': want.filter(n => section(n) === 'somalia' && n.country && n.country !== 'so').slice(0, 1),
     caalamka: want.filter(n => section(n) === 'world').slice(0, 1),

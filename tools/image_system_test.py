@@ -524,6 +524,18 @@ _bu = {'id': 'bu', 'title': 'Imaaraadka oo isbitaal ka dhisaya Burco', 'category
 _pk = IS._pick_subject(_bu)
 check('place: a place the news run named is searched in its own Commons category; flags and portraits are refused',
       bool(_pk) and _pk[0]['ref'] == 'File:Burco city, Somaliland.jpg' and 'cat:Burao' in _qs, str(_pk))
+# 21 Dec 2026: a fresh draft that goes live when its photo is found is dated when it goes live (writtenAt keeps the
+# time it was written); a backlog draft over a day old keeps its date, and an already published story is not touched
+from datetime import datetime as _dt, timedelta as _td
+_w = (_dt.now(IS.EAT) - _td(hours=3)).isoformat(timespec='seconds')
+_o = IS._went_live({'publishedAt': _w}, {'published': False, 'imagePending': True, 'publishedAt': _w})
+check('went live: a fresh draft gets the time it went live, writtenAt keeps when it was written',
+      _o['writtenAt'] == _w and _o['publishedAt'] > _w, str(_o))
+_old = (_dt.now(IS.EAT) - _td(days=5)).isoformat(timespec='seconds')
+check('went live: a backlog draft from 5 days ago keeps its date',
+      IS._went_live({'publishedAt': _old}, {'published': False, 'imagePending': True, 'publishedAt': _old}) == {'publishedAt': _old})
+check('went live: an already published story keeps its date',
+      IS._went_live({'publishedAt': _w}, {'published': True, 'publishedAt': _w}) == {'publishedAt': _w})
 IS.fetch = _f
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
