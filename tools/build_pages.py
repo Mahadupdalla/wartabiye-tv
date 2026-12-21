@@ -590,7 +590,7 @@ for lang in LANGS:
 
 # ---------- 2. section and information pages: route -> (title, description, key in pages.json or None) ----------
 # which AdSense setting each route follows ("sections" = news lists, "info" = advertising, contact, about, policies)
-INFO_ROUTES = {'xayeysiimaha', 'xiriir', 'nagu-saabsan', 'anshaxa', 'saxitaannada', 'asturnaanta', 'siyaasadda-xayeysiiska', 'shuruudaha'}
+INFO_ROUTES = {'xayeysiimaha', 'nala-shaqee', 'xiriir', 'nagu-saabsan', 'anshaxa', 'saxitaannada', 'asturnaanta', 'siyaasadda-xayeysiiska', 'shuruudaha'}
 SECTIONS = {
     'ciyaaraha': ('Wararka Ciyaaraha', 'Wararka ciyaaraha ugu muhiimsan ee maalinta, hal meel: kubadda cagta, kubadda koleyga, teniska, Formula 1, feerka, orodka, esports iyo kuwo kale.', None),
     'soomaaliya': ('Wararka Soomaaliya', 'Wararka Soomaaliya ee la hubiyay: dowladda iyo baarlamaanka, dowlad goboleedyada, siyaasadda, dhaqaalaha, waxbarashada, gargaarka, horumarinta iyo wararka degdegga ah.', None),
@@ -601,6 +601,7 @@ SECTIONS = {
     'toos': ('LIVE TV', 'Baahinta tooska ah ee rasmiga ah ee Wartabiye TV iyo jadwalka baahinta soo socota.', None),
     'ciyaaraha-toos': ('Ciyaaraha Toos', 'Natiijooyinka tooska ah ee kubadda cagta, ciyaaraha soo socda, natiijooyinka iyo kala sarreynta.', None),
     'xayeysiimaha': ('Ku Xayeysiiso Ganacsigaaga Wartabiye TV', 'Gaadhsii ganacsigaaga akhristayaasha iyo daawadayaasha Wartabiye TV. Codso xayeysiis.', None),
+    'nala-shaqee': ('Nala Shaqee Wartabiye TV', 'Safaaradaha, hay\'adaha, xafiisyada dowladda iyo ganacsiyada: ogeysiisyo, daboolidda munaasabadaha, wareysiyo, war-saxaafadeedyo 9 luqadood iyo xayeysiis. Codso iskaashi.', None),
     'xiriir': ('Nala Soo Xiriir', 'La xiriir tifaftirka Wartabiye TV: talo, sixitaan ama war.', None),
     'nagu-saabsan': (None, None, 'about'),
     'anshaxa': (None, None, 'editorial'),
