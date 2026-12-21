@@ -882,7 +882,9 @@ COMMONS_LIC = [(r'cc-zero|\{\{\s*CC0', 'CC0'), (r'cc-by-sa-4\.0', 'CC BY-SA 4.0'
                # news-agency and source licence tags that Commons uses instead of a plain cc-by-* tag. Without them the
                # photo plan refused correct, free photos as "no free licence on the file page" (21 Dec 2026: the Sadio
                # Mane photos from Mehr and Tasnim, so the Al-Nassr story kept waiting). Each template states its licence.
-               (r'\{\{\s*(Mehr|Tasnim|Fars|Kremlin\.ru)\s*[|}]', 'CC BY 4.0'), (r'\{\{\s*YouTube CC-BY', 'CC BY 3.0')]
+               (r'\{\{\s*(Mehr|Tasnim|Fars|Kremlin\.ru)\s*[|}]', 'CC BY 4.0'), (r'\{\{\s*YouTube CC-BY', 'CC BY 3.0'),
+               # Polish government sites (gov.pl) publish under CC BY 3.0 PL (21 Dec 2026: the Catherine Pollard photo)
+               (r'\{\{\s*Gov\.pl\s*[|}]', 'CC BY 3.0')]
 
 
 def commons_licence(wt):
@@ -1822,7 +1824,10 @@ def run_plan(budget=900):
             items.pop(nid)
             print(f'{nid}: article not found, removed from the plan')
             continue
-        if n.get('published') is not False or not image_problem(n) or not _card_backlog_ok(dict(n, imagePending=True)):
+        # "replace": true = an editor swaps a WRONG photo on a story that is already live (21 Dec 2026: an automatic
+        # search gave the Catherine Pollard story a photo of the Secretary-General instead of her); the story stays live
+        swap = it.get('replace') is True and n.get('published') is not False and n.get('image')
+        if not swap and (n.get('published') is not False or not image_problem(n) or not _card_backlog_ok(dict(n, imagePending=True))):
             items.pop(nid)
             if n.get('imagePlan'):
                 n.pop('imagePlan')
@@ -1875,7 +1880,8 @@ def run_plan(budget=900):
 
 def resolve(ref, args):
     if ref.startswith('File:'):
-        c = commons_candidate(ref)
+        # the API first: it also carries Commons' structured licence for templates COMMONS_LIC does not know
+        c = (commons_batch({'titles': ref}, 1) or [None])[0] or commons_candidate(ref)
         if not c:
             raise ValueError(f'{ref}: Commons page not found')
         if not c['license']:
