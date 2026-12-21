@@ -47,6 +47,7 @@ def main(spec_path, out_dir):
     spec = json.load(open(spec_path, encoding='utf-8'))
     os.makedirs(out_dir, exist_ok=True)
     allc = {}
+    reg = I._json(I.REGISTRY, {}) or None   # which photos other stories already use (a reused photo is refused later)
     for nid, queries in spec.items():
         S = {'people': [], 'places': [], 'orgs': [], 'keywords': [], 'date': '', 'category': None, 'section': None}
         cands = []
@@ -69,6 +70,13 @@ def main(spec_path, out_dir):
             if not ok and c.get('directUrl') and c.get('directUrl') != u:
                 ok = I.fetch(c['directUrl'], out=p, tries=2, wait=4)   # Openverse thumbnails of Commons files often fail
             paths.append(p if ok else None)
+        used = []
+        for c, p in zip(cands, paths):
+            try:
+                conf = I.reuse_conflicts(nid, p, (c.get('pageUrl'), c.get('directUrl')), (), reg) if reg else []
+            except Exception:  # noqa: BLE001
+                conf = []
+            used.append(conf[0]['article'] if conf else None)
         if cands:
             sheet(paths, os.path.join(out_dir, nid + '.jpg'))
         for p in paths:
@@ -76,7 +84,7 @@ def main(spec_path, out_dir):
                 os.remove(p)
         allc[nid] = [{'n': i + 1, 'ref': c['ref'], 'license': c.get('license'), 'author': c.get('author'), 'width': c.get('width'),
                       'height': c.get('height'), 'title': c.get('title'), 'description': (c.get('description') or '')[:200],
-                      'date': c.get('date'), 'pageUrl': c.get('pageUrl'), 'source': c.get('source'), 'query': c.get('query')} for i, c in enumerate(cands)]
+                      'date': c.get('date'), 'pageUrl': c.get('pageUrl'), 'source': c.get('source'), 'query': c.get('query'), 'usedBy': used[i]} for i, c in enumerate(cands)]
         print(f'{nid}: {len(cands)} candidates')
     json.dump(allc, open(os.path.join(out_dir, 'candidates.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
