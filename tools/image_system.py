@@ -761,7 +761,7 @@ def score(S, c, nid=None, reg=None, continuing=(), kind='illustrative', min_widt
 # process skips that host for its cool-down (the other providers keep answering); (4) one Commons API call returns the
 # licence text of a whole page of results (search_commons), instead of one call per file, so far fewer 429s happen.
 COMMONS_COOL = 180
-COOL_HOSTS = ('commons.wikimedia.org', 'api.openverse.org', 'en.wikipedia.org')
+COOL_HOSTS = ('commons.wikimedia.org', 'api.openverse.org', 'en.wikipedia.org', 'www.wikidata.org')
 COMMONS_COOL_FILE = os.path.join(tempfile.gettempdir(), 'wartabiye-commons-429-until')
 
 
@@ -1397,7 +1397,8 @@ def attach_pick(nid, pick, by='image-rescue'):
     last = None
     for c, name in [pick] + list(ALTERNATES.get(nid) or [])[:5]:
         try:
-            return attach(nid, c, f'{name}, sawir hore', file_alts(name), 'illustrative', by=by)
+            so = f'Garoonka {name}, sawir hore' if name in VENUES else f'{name}, sawir hore'
+            return attach(nid, c, so, file_alts(name), 'illustrative', by=by)
         except Exception as e:  # noqa: BLE001  the next photo is tried
             last = e
             print(f'{nid}: {c.get("ref")}: {e}')
@@ -1999,6 +2000,7 @@ CITIES = set('sydney melbourne manchester liverpool barcelona milan turin naples
              'durban casablanca chicago boston miami dallas houston atlanta denver seattle phoenix toronto vancouver montreal '
              'shanghai hong kong mumbai karachi lahore dhaka singapore gaza jerusalem tel aviv kharkiv odesa lviv'.split()) | \
          {'cape town', 'hong kong', 'tel aviv', 'new york', 'los angeles', 'san francisco', 'abu dhabi', 'dar es salaam', 'addis ababa'}
+NOT_VENUE = ('seat', 'seats', 'toilet', 'urinal', 'ticket', 'tickets', 'turnstile', 'turnstiles', 'construction', 'demolition', 'plan')
 NOT_PHOTO = ('map', 'svg', 'vector', 'art', 'painting', 'drawing', 'illustration', 'logo', 'flag', 'poster', 'coat', 'emblem',
              'diagram', 'chart', 'stamp', 'banknote', 'sketch', 'cartoon', 'render', 'rendering', 'model', 'icon', 'seal',
              'funeral', 'memorial', 'state', 'protest', 'crash', 'fire', 'concert', 'festival', 'wedding', 'interior', 'rotunda')
@@ -2044,7 +2046,9 @@ def _subject_targets(n, S):
     wide = set(CAPITALS) | {'puntland', 'jubaland', 'somaliland', 'hirshabelle', 'galmudug', 'africa', 'europe', 'asia'}
     places = sorted(found, key=lambda p: (p in wide, hf.find(p)))   # a city named in the headline before a country
     if n.get('section') == 'sports' or n.get('category') == 'Ciyaaraha':
-        return []   # a city photo says nothing about a match or a player
+        # a city photo says nothing about a match or a player; the home ground of the story's club does (21 Dec 2026:
+        # 24 sports drafts waited all night because their players had no free photo that no other story used)
+        return _venue_targets(n)
     for p in places:
         p = fold(CAPITALS[p]) if p in CAPITALS else p
         if p in seen:
@@ -2053,6 +2057,77 @@ def _subject_targets(n, S):
         nm = ' '.join(w.capitalize() for w in p.split())
         out.append((p, 'place', [nm + ' city view', nm + ' skyline', nm + ' street', nm]))
     return out[:4]
+
+
+# ------------------------------------------------------------------------------------------------ stadium of the story
+# Sports stories whose player has no free photo (or only photos other stories already use) waited in "Sugaya sawir" for
+# hours (owner, 21 Dec 2026: "war dambe i nuu hakado ma rabo"). Their subject is still certain: the club's own ground,
+# named by the news run (imageHints: a stadium in "places", the club in "orgs"). The ground of a club comes from Wikidata
+# (home venue, P115) and its photos from the stadium's own Commons category, so the photo is of that stadium and no other.
+VENUE_WORDS = ('stadium', 'stadion', 'stade', 'estadio', 'estadi', 'stadio', 'arena', 'park', 'ground', 'field')
+VENUES = set()
+_VENUE_CACHE = {}
+
+
+def _wd_entity(params):
+    d = fetch('https://www.wikidata.org/w/api.php?' + urllib.parse.urlencode(dict(params, action='wbgetentities', format='json')),
+              tries=3, wait=5)
+    try:
+        ents = (json.loads(d) if d else {}).get('entities') or {}
+    except ValueError:
+        return None
+    for e in ents.values():
+        if 'missing' not in e:
+            return e
+    return None
+
+
+def _claim_id(e, prop):
+    for c in ((e or {}).get('claims') or {}).get(prop) or []:
+        v = ((c.get('mainsnak') or {}).get('datavalue') or {}).get('value')
+        if isinstance(v, dict) and v.get('id'):
+            return v['id']
+        if isinstance(v, str):
+            return v
+    return None
+
+
+def club_venue(club):
+    """(stadium name, its Commons category) of a club named as its English Wikipedia article, e.g. "Celtic F.C."."""
+    if club in _VENUE_CACHE:
+        return _VENUE_CACHE[club]
+    out = None
+    try:
+        e = _wd_entity({'sites': 'enwiki', 'titles': club, 'props': 'claims'})
+        q = _claim_id(e, 'P115')
+        v = _wd_entity({'ids': q, 'props': 'labels|claims', 'languages': 'en'}) if q else None
+        name = (((v or {}).get('labels') or {}).get('en') or {}).get('value')
+        if name:
+            out = (name, _claim_id(v, 'P373') or name)
+    except Exception as ex:  # noqa: BLE001  no venue: the story keeps waiting for its person
+        print(f'  wikidata: {club}: {ex}', file=sys.stderr)
+    _VENUE_CACHE[club] = out
+    return out
+
+
+def _venue_targets(n):
+    H = n.get('imageHints') if isinstance(n.get('imageHints'), dict) else {}
+    out, seen = [], set()
+
+    def add(name, cat):
+        f = fold(name)
+        if f and f not in seen and len(f) >= 5:
+            seen.add(f)
+            VENUES.add(name)
+            out.append((name, 'venue', ['cat:' + cat, name]))
+    for p in H.get('places') or []:   # a stadium the news run named
+        if any(w in fold(p).split() or w in fold(p) for w in VENUE_WORDS):
+            add(p, p)
+    for o in (H.get('orgs') or [])[:2]:   # the home ground of the story's club
+        v = club_venue(o)
+        if v:
+            add(*v)
+    return out[:3]
 
 
 def _pick_subject(n, budget_s=90):
@@ -2065,6 +2140,21 @@ def _pick_subject(n, budget_s=90):
         words = CLUB_WORDS if kind == 'club' else SCENE_WORDS
         cands = gather(S, qs, ['commons', 'openverse'])
         _, ranked = rank(n, cands)
+        if kind == 'venue':
+            goods = []
+            for c in ranked:
+                hard = [w for w in c.get('rejected') or [] if not w.startswith(SOFT_WHY)]
+                title = fold(' '.join(str(c.get(k) or '') for k in ('title', 'alt')))
+                if hard or any(w in title.split() for w in NOT_PHOTO + NOT_VENUE):
+                    continue
+                # a file of the stadium's own category, or one whose title names the whole stadium
+                if str(c.get('query') or '').startswith('cat:') or re.search(r'\b' + re.escape(fold(name)) + r'\b', title):
+                    goods.append(c)
+            if goods:
+                label = name if name in VENUES else ' '.join(w.capitalize() for w in name.split())
+                ALTERNATES[n.get('id')] = [(c, label) for c in goods[1:6]]
+                return goods[0], label
+            continue
         for c in ranked:
             hard = [w for w in c.get('rejected') or [] if not w.startswith(SOFT_WHY)]
             if hard:

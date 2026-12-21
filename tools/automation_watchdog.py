@@ -32,6 +32,16 @@ SO_ISSUE_TITLE = 'Wararka Soomaaliya: daabacaaddu way istaagtay (Somalia publish
 SO_STALE_H = 12      # no new Somalia article for this long while the sources had newer Somalia stories: alert the owner
 SO_SILENT_H = 24     # or the Somali sources found nothing at all for this long
 PHOTO_RULE_FROM = '2026-11-02'
+# stories the news runs wrote that still wait for a photo (owner, 21 Dec 2026: "war dambe i nuu hakado ma rabo", after
+# 24 stories waited all night): after PHOTO_RETRY_MIN the photo rescue (photos-now.yml) is started again, at most once
+# every PHOTO_RETRY_EVERY_MIN; when PHOTO_ALERT_COUNT or more still wait after PHOTO_ALERT_MIN, ONE issue is opened
+# (GitHub e-mails the owner) listing them, and it closes by itself when they are published.
+PHOTO_ISSUE_TITLE = 'Wararka sugaya sawir: way xayirmeen (stories stuck waiting for a photo)'
+PHOTO_RETRY_MIN = 60
+PHOTO_RETRY_EVERY_MIN = 60
+PHOTO_ALERT_MIN = 180
+PHOTO_ALERT_COUNT = 3
+PHOTO_WINDOW_H = 48
 
 
 def now():
@@ -153,6 +163,40 @@ def somalia_state(t, articles, wstatus):
 
 
 # ---------------------------------------------------------------- the decision (pure, tested offline)
+
+def photo_wait_state(t, articles, wd):
+    """Fresh stories of the automatic runs that wait only for a photo. Pure: tested offline. Returns (actions, state)."""
+    waiting = []
+    for n in articles:
+        if n.get('published', True) is not False or not n.get('imagePending') or n.get('by') in ('admin', 'auto-results'):
+            continue
+        m = mins(t, ptime(n.get('publishedAt')))
+        if m is None or m < 0 or m > PHOTO_WINDOW_H * 60:
+            continue
+        waiting.append((m, n))
+    waiting.sort(key=lambda x: -x[0])
+    late = [(m, n) for m, n in waiting if m >= PHOTO_RETRY_MIN]
+    stuck = [(m, n) for m, n in waiting if m >= PHOTO_ALERT_MIN]
+    actions = []
+    last = ptime(wd.get('photoRetryAt'))
+    if late and (last is None or mins(t, last) >= PHOTO_RETRY_EVERY_MIN):
+        actions.append('photos')
+        wd['photoRetryAt'] = t.isoformat(timespec='seconds')
+    state = {'waiting': len(waiting), 'late': len(late), 'stuck': len(stuck), 'alert': len(stuck) >= PHOTO_ALERT_COUNT,
+             'oldestMinutes': round(waiting[0][0]) if waiting else None,
+             'stories': [{'id': n.get('id'), 'title': n.get('title'), 'waitingMinutes': round(m)} for m, n in stuck[:30]]}
+    return actions, state
+
+
+def all_articles():
+    out = []
+    for f in glob.glob(os.path.join(root, 'data', 'news', '*.json')):
+        try:
+            out.append(json.load(open(f, encoding='utf-8')))
+        except Exception:
+            continue
+    return out
+
 
 def decide(t, runs, content_at, repo_news, live_news, wd):
     """runs: publish.yml runs on main, newest first ({status, conclusion, created_at, head_sha, html_url, event}).
@@ -321,6 +365,30 @@ def run(state_dir):
             http(f'{api}/issues/{num}/comments', 'POST', {'body': 'A new Somalia article is live again. Closing.'}, token)
             http(f'{api}/issues/{num}', 'PATCH', {'state': 'closed', 'state_reason': 'completed'}, token)
         wd['soAlerted'] = False
+    # stories waiting for a photo: start the photo rescue again, and tell the owner when they stay stuck
+    pacts, photos = photo_wait_state(t, all_articles(), wd)
+    if 'photos' in pacts:
+        c, _ = http(f'{api}/actions/workflows/photos-now.yml/dispatches', 'POST', {'ref': 'main'}, token)
+        print(f"watchdog: {photos['late']} stories wait for a photo for over {PHOTO_RETRY_MIN} min: photo rescue started again: HTTP {c}")
+    if photos['alert'] and not wd.get('photoAlerted'):
+        body = (f"{photos['stuck']} stories written by the news runs have waited more than {PHOTO_ALERT_MIN // 60} hours for a photo "
+                '(' + datetime.datetime.now(EAT).strftime('%Y-%m-%d %H:%M') + ' Africa/Nairobi). The photo rescue was started again '
+                'automatically; they stay unpublished until they have a correct free photo:\n\n'
+                + '\n'.join(f"- {x['title']} (`{x['id']}`, {x['waitingMinutes'] // 60} h)" for x in photos['stories'])
+                + '\n\nA photo can be added in /admin/ -> "Sugaya sawir", or chosen in data/photo-plan.json. '
+                  'This issue closes by itself when they are published.')
+        num = find_issue(api, token, PHOTO_ISSUE_TITLE)
+        if num:
+            http(f'{api}/issues/{num}/comments', 'POST', {'body': body}, token)
+        else:
+            http(f'{api}/issues', 'POST', {'title': PHOTO_ISSUE_TITLE, 'body': body}, token)
+        wd['photoAlerted'] = True
+    elif photos['stuck'] == 0 and wd.get('photoAlerted'):
+        num = find_issue(api, token, PHOTO_ISSUE_TITLE)
+        if num:
+            http(f'{api}/issues/{num}/comments', 'POST', {'body': 'No story waits for a photo for long any more. Closing.'}, token)
+            http(f'{api}/issues/{num}', 'PATCH', {'state': 'closed', 'state_reason': 'completed'}, token)
+        wd['photoAlerted'] = False
     failures = sum(1 for r in runs if r.get('conclusion') == 'failure' and (mins(t, ptime(r.get('created_at'))) or 1e9) < 1440)
     newest = max((n.get('publishedAt') or '' for n in (live_news or repo_news or {}).get('news', [])), default=None)
     out = {
@@ -346,6 +414,7 @@ def run(state_dir):
         'hourlyRoutineLastRunAt': routine.get('lastRunAt'),
         'writers': writers,
         'somalia': so,
+        'photoWait': photos,
     }
     json.dump(out, open(os.path.join(state_dir, 'automation-status.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     json.dump(wd, open(wd_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -415,6 +484,18 @@ def self_test():
     check(not so['stale'], 'somalia: quiet night, no newer story than the last article: no alert')
     so = somalia_state(T(0), [art(2), art(1, published=False, imagePending=True)], ws(30))
     check(so['stale'] and so['waitingForImage'] == 1, 'somalia: sources silent for 30 hours: alert; photo-pending counted')
+    pa = lambda m, **k: dict({'id': f'p{m}', 'title': 't', 'by': 'claude', 'published': False, 'imagePending': True,
+                              'publishedAt': T(-m).isoformat()}, **k)
+    w = {}
+    a, ph = photo_wait_state(T(0), [pa(30)], w)
+    check(a == [] and ph['waiting'] == 1 and not ph['alert'], 'photos: a fresh draft waits quietly')
+    a, ph = photo_wait_state(T(0), [pa(70), pa(30)], w)
+    check(a == ['photos'] and ph['late'] == 1, 'photos: a draft waiting over an hour starts the photo rescue')
+    a, ph = photo_wait_state(T(20), [pa(90)], w)
+    check(a == [], 'photos: the rescue is not started again within the hour')
+    a, ph = photo_wait_state(T(0), [pa(200), pa(250), pa(300), pa(400, by='admin'), pa(300, published=True), pa(3000)], {})
+    check(ph['alert'] and ph['stuck'] == 3 and a == ['photos'], 'photos: 3 stories stuck for 3 hours: alert (owner and old ones left out)')
+    check([x['id'] for x in ph['stories']] == ['p300', 'p250', 'p200'], 'photos: the longest-waiting story is listed first')
     print('WATCHDOG OK' if ok else 'WATCHDOG FAILED')
     return 0 if ok else 1
 
