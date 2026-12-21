@@ -1329,12 +1329,24 @@ def attach(nid, cand, alt, alts=None, kind='illustrative', continuing=(), by='im
             out[lang]['imageAlt'] = t
     if _may_autopublish(n):
         out['published'] = True
+        _went_live(out, n)
     save(p, out)
     print(f"{nid}: {rel} ({rights['license']}, {credit}) status {st}")
     return out
 
 
 AUTO_PUBLISH_HOURS = 24
+
+
+def _went_live(out, before):
+    """A fresh draft that goes live only once its photo is found is dated when it goes live, so it is not hidden under
+    the stories published while it waited (owner, 21 Dec 2026: stories rescued after 2 hours were listed below the newer
+    ones and looked missing). The time the news run wrote it is kept in writtenAt. Older backlog drafts keep their date."""
+    if before.get('published') is not False or not _may_autopublish(dict(before, heldBy=None, imagePending=True, published=False)):
+        return out
+    out.setdefault('writtenAt', before.get('publishedAt'))
+    out['publishedAt'] = datetime.now(EAT).isoformat(timespec='seconds')
+    return out
 
 
 def _may_autopublish(n, now=None):
@@ -1811,6 +1823,7 @@ def run_plan(budget=900):
                 attach(nid, c, it.get('alt') or f'{label}, sawir hore', it.get('alts') or {}, it.get('kind') or 'illustrative',
                        by=it.get('by') or 'photo-plan')
                 p2, out = load(nid)
+                _went_live(out, n)
                 out['published'] = True
                 for k in ('heldBy', 'heldAt', 'imagePending', 'imageNote', 'imagePlan'):
                     out.pop(k, None)
@@ -2398,6 +2411,7 @@ def main(a):
                         c, name = pick
                         out = attach(nid, c, f'{name}, sawir hore', file_alts(name), 'illustrative', by='image-backlog')
                         p2, out = load(nid)
+                        _went_live(out, n)
                         out['published'] = True
                         for k in ('heldBy', 'heldAt', 'imagePending', 'imageNote'):
                             out.pop(k, None)
