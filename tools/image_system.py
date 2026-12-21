@@ -2056,7 +2056,21 @@ def _subject_targets(n, S):
         seen.add(p)
         nm = ' '.join(w.capitalize() for w in p.split())
         out.append((p, 'place', [nm + ' city view', nm + ' skyline', nm + ' street', nm]))
-    return out[:4]
+    # the places the news run named (imageHints), also when the built-in lists do not know them (21 Dec 2026: Burao,
+    # Lampedusa and Mwanza stories waited because only listed cities were searched): the place's own Commons category
+    # (Wikidata, P373) first, then its name
+    H = n.get('imageHints') if isinstance(n.get('imageHints'), dict) else {}
+    for p in H.get('places') or []:
+        f = fold(p)
+        if f in CAPITALS:   # a country is shown only through its capital
+            p = CAPITALS[f]
+            f = fold(p)
+        if not f or f in seen or f in generic or f in COUNTRY_WORDS or len(f) < 4:
+            continue
+        seen.add(f)
+        cat = commons_category(p)
+        out.append((f, 'place', (['cat:' + cat] if cat else []) + [p + ' city view', p]))
+    return out[:5]
 
 
 # ------------------------------------------------------------------------------------------------ stadium of the story
@@ -2110,6 +2124,17 @@ def club_venue(club):
     return out
 
 
+def commons_category(title):
+    """The Commons category (Wikidata P373) of an English Wikipedia article title, e.g. "Burao" -> "Burao"."""
+    key = 'cat:' + title
+    if key not in _VENUE_CACHE:
+        try:
+            _VENUE_CACHE[key] = _claim_id(_wd_entity({'sites': 'enwiki', 'titles': title, 'props': 'claims'}), 'P373')
+        except Exception:  # noqa: BLE001
+            _VENUE_CACHE[key] = None
+    return _VENUE_CACHE[key]
+
+
 def _venue_targets(n):
     H = n.get('imageHints') if isinstance(n.get('imageHints'), dict) else {}
     out, seen = [], set()
@@ -2160,7 +2185,9 @@ def _pick_subject(n, budget_s=90):
             if hard:
                 continue
             title = fold(' '.join(str(c.get(k) or '') for k in ('title', 'alt')))
-            if not _has(title, name) or not any(w in title.split() for w in words) or any(w in title.split() for w in NOT_PHOTO):
+            # a file of the place's own Commons category needs only to be a scene (the category names the place)
+            in_cat = kind == 'place' and str(c.get('query') or '').startswith('cat:')
+            if (not in_cat and not _has(title, name)) or not any(w in title.split() for w in words) or any(w in title.split() for w in NOT_PHOTO):
                 continue
             # a PLACE must be named in full: _has() lets two words of a name match (right for people), but "South West
             # State" then matched "A South West View of the City of New York" (14 Dec 2026, a published Somalia story)

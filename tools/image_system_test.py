@@ -508,6 +508,22 @@ check('venue: caption "Garoonka <stadium>" in Somali and "<stadium>, file photo"
 IS.attach = _att2
 _nh = dict(_ce, imageHints={'people': ['Camilo Durán']})
 check('venue: no club and no stadium named: nothing is taken', IS._pick_subject(_nh) is None)
+# 21 Dec 2026: a place the news run named but the built-in lists do not know (Burao) is searched in its own category
+def _wd2(url, *a, **k):
+    if 'titles=Burao' in url:
+        return json.dumps({'entities': {'Q1': {'claims': {'P373': [{'mainsnak': {'datavalue': {'value': 'Burao'}}}]}}}})
+    return json.dumps({'entities': {'-1': {'missing': ''}}})
+IS.fetch = _wd2
+_qs.clear()
+IS.gather = lambda S, qs, prov=None: _qs.extend(qs) or [
+    {'ref': 'File:Flag of Burao.png', 'title': 'Flag of Burao', 'query': 'cat:Burao', 's': 0.9},
+    {'ref': 'File:Ahmed Ali.jpg', 'title': 'Ahmed Ali portrait', 'query': 'cat:Burao', 's': 0.9},
+    {'ref': 'File:Burco city, Somaliland.jpg', 'title': 'Burco city, Somaliland', 'query': 'cat:Burao', 's': 0.9}]
+_bu = {'id': 'bu', 'title': 'Imaaraadka oo isbitaal ka dhisaya Burco', 'category': 'Caafimaad', 'section': 'somalia',
+       'en': {'title': 'UAE to build a hospital in Burco'}, 'imageHints': {'places': ['Burao'], 'orgs': ['Khalifa Foundation']}}
+_pk = IS._pick_subject(_bu)
+check('place: a place the news run named is searched in its own Commons category; flags and portraits are refused',
+      bool(_pk) and _pk[0]['ref'] == 'File:Burco city, Somaliland.jpg' and 'cat:Burao' in _qs, str(_pk))
 IS.fetch = _f
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
