@@ -84,6 +84,9 @@ ORG = {'@context': 'https://schema.org', '@type': 'NewsMediaOrganization', '@id'
        'logo': {'@type': 'ImageObject', 'url': LOGO, 'width': 512, 'height': 512}, 'image': LOGO, 'sameAs': SAME_AS,
        'publishingPrinciples': SITE_URL + 'anshaxa/', 'ethicsPolicy': SITE_URL + 'anshaxa/', 'correctionsPolicy': SITE_URL + 'saxitaannada/',
        'verificationFactCheckingPolicy': SITE_URL + 'anshaxa/', 'actionableFeedbackPolicy': SITE_URL + 'xiriir/',
+       # the About page holds the mission, the coverage, who prepares the stories (the newsroom) and how to reach it
+       'masthead': SITE_URL + 'nagu-saabsan/', 'missionCoveragePrioritiesPolicy': SITE_URL + 'nagu-saabsan/',
+       'address': {'@type': 'PostalAddress', 'addressLocality': 'Mogadishu', 'addressCountry': 'SO'},
        'contactPoint': dict({'@type': 'ContactPoint', 'contactType': 'Newsroom', 'url': SITE_URL + 'xiriir/', 'availableLanguage': ['so', 'en', 'ar']},
                             **({'email': CONTACT_EMAIL} if CONTACT_EMAIL else {})),
        'areaServed': [{'@type': 'Country', 'name': 'Somalia'}, {'@type': 'Place', 'name': 'East Africa'}],
@@ -543,7 +546,8 @@ for n in public:
                'datePublished': pub, 'dateModified': mod, 'inLanguage': lang, 'mainEntityOfPage': {'@type': 'WebPage', '@id': url},
                'url': url, 'articleSection': cat_name(n.get('category'), lang) if n.get('category') else None,
                'isAccessibleForFree': True,
-               'author': {'@type': 'Organization', '@id': ORG_ID, 'name': 'Wartabiye TV', 'url': SITE_URL + 'nagu-saabsan/'},
+               # author = the visible byline ("Warkaan waxaa daabacay Wartabiye TV"): the newsroom, with the About page as its author page
+               'author': {'@type': 'NewsMediaOrganization', 'name': 'Wartabiye TV', 'url': SITE_URL + 'nagu-saabsan/'},
                'publisher': PUBLISHER, 'copyrightHolder': {'@id': ORG_ID}}
         if str(pub or '')[:4].isdigit():
             art['copyrightYear'] = int(str(pub)[:4])  # the article text; photo rights stay with the photo's credit/licence
@@ -595,9 +599,10 @@ for n in public:
         if n.get('image'):
             cap = photo_caption(n, lang)
             fig = f'<figure class="figure{" small" if n.get("imageSize") == "small" else ""}">{ph(n, big=True, hero=True, lang=lang)}' + (f'<figcaption>{cap}</figcaption>' if cap else '') + '</figure>'
-        # byline on every article (owner's rule of 23 Nov 2026, same as assets/app.js): "Warkaan waxaa daabacay Wartabiye TV"
+        # byline on every article (owner's rule of 23 Nov 2026, same as assets/app.js): "Warkaan waxaa daabacay Wartabiye TV",
+        # the name linked to the About page (the author page that NewsArticle.author.url points to)
         by_txt = esc(T('wroteBy', lang))
-        by_html = '<span class="by">' + (by_txt.replace('Wartabiye TV', '<b>Wartabiye TV</b>', 1) if 'Wartabiye TV' in by_txt else by_txt) + '</span>'
+        by_html = '<span class="by">' + (by_txt.replace('Wartabiye TV', '<a href="nagu-saabsan/" rel="author"><b>Wartabiye TV</b></a>', 1) if 'Wartabiye TV' in by_txt else by_txt) + '</span>'
         based = ed_footer(n, lang)
         # a translated page lists only related stories that have a headline in its language (never a Somali headline)
         rel = related(n) if lang == 'so' else [r for r in related(n, 24) if tr_title(r, lang)][:6]
@@ -661,6 +666,37 @@ for lang in LANGS:
         if f not in tr_wanted:
             os.remove(f); removed += 1
 
+# information page texts (data/pages.json, same rules as assets/app.js renderStatic): a line starting "- " is a list item,
+# [words](#route) links to that page and [address](mailto:...) to an e-mail address; everything else is escaped text
+PAGE_LINK = re.compile(r'\[([^\]\n]+)\]\((#[a-z0-9-]+|mailto:[^)\s]+)\)')
+
+
+def page_inline(t):
+    out, pos = [], 0
+    for m in PAGE_LINK.finditer(t):
+        href = m.group(2)
+        out.append(esc(t[pos:m.start()]) + f'<a href="{esc(href[1:] + "/" if href.startswith("#") else href)}">{esc(m.group(1))}</a>')
+        pos = m.end()
+    return ''.join(out) + esc(t[pos:])
+
+
+def page_block(txt):
+    out, items = [], []
+    for line in str(txt or '').split('\n'):
+        line = line.strip()
+        if re.match(r'[-•] ', line):
+            items.append(f'<li>{page_inline(line[2:])}</li>')
+            continue
+        if items:
+            out.append('<ul>' + ''.join(items) + '</ul>')
+            items = []
+        if line:
+            out.append(f'<p>{page_inline(line)}</p>')
+    if items:
+        out.append('<ul>' + ''.join(items) + '</ul>')
+    return ''.join(out)
+
+
 # ---------- 2. section and information pages: route -> (title, description, key in pages.json or None) ----------
 # which AdSense setting each route follows ("sections" = news lists, "info" = advertising, contact, about, policies)
 INFO_ROUTES = {'xayeysiimaha', 'nala-shaqee', 'xiriir', 'nagu-saabsan', 'anshaxa', 'saxitaannada', 'asturnaanta', 'siyaasadda-xayeysiiska', 'shuruudaha'}
@@ -706,7 +742,7 @@ for route, (title, desc, key) in SECTIONS.items():
         p = pages[key]['so']
         title, desc = p['title'], describe(p.get('intro', ''), 300)
         pre = (f'<article class="article"><h1>{esc(title)}</h1><p>{esc(p.get("intro"))}</p>'
-               + ''.join(f'<h2>{esc(s.get("h"))}</h2><p>{esc(s.get("p"))}</p>' for s in p.get('sections', [])) + '</article>')
+               + ''.join(f'<h2>{esc(s.get("h"))}</h2>{page_block(s.get("p"))}' for s in p.get('sections', [])) + '</article>')
     elif route in HUBS:
         items = keep_today([x for x in public if HUBS[route](x)])
         if items:
