@@ -181,10 +181,11 @@
   // replaces the source note of 19 Nov): every article is published under the WARTABIYE TV identity only. The outlets a
   // story was researched from stay in the article file and in /admin/; "credit" (tools/attribution.py, data/news.json)
   // carries only the type, and a name only for an official statement by an institution that is not a media outlet.
-  // article byline on EVERY article: "Warkaan waxaa daabacay Wartabiye TV", the brand name in bold.
+  // article byline on EVERY article: "Warkaan waxaa daabacay Wartabiye TV", the brand name in bold and linked to the About page
+  // (nagu-saabsan: who we are, editorial standards, corrections, contact), the author page of NewsArticle in tools/build_pages.py.
   function ownStory(it){return !!(it&&it.by==='admin'&&(!it.source||it.source==='Wartabiye TV'))}
   function byLine(it){var t=tr('wroteBy'),k=t.indexOf('Wartabiye TV'),b=el('span','by');
-    if(k<0)b.append(t);else{if(k)b.append(t.slice(0,k));b.append(el('b',null,'Wartabiye TV'));if(k+12<t.length)b.append(t.slice(k+12))}return b}
+    if(k<0)b.append(t);else{if(k)b.append(t.slice(0,k));var ba=el('a');ba.href='nagu-saabsan/';ba.rel='author';ba.append(el('b',null,'Wartabiye TV'));b.append(ba);if(k+12<t.length)b.append(t.slice(k+12))}return b}
   // editorial footer of every article (same as tools/build_pages.py ed_footer): WARBIXINTA / TAARIIKHDA / QAYBTA, plus
   // "Xogtan waxaa xaqiijiyay tifaftirka Wartabiye TV." only when the owner marked the story verified, and the issuing
   // institution of an official statement. Never an outlet.
@@ -791,13 +792,17 @@
   // (7 Dec 2026) these texts are loaded only when one of these pages is opened, not on every page
   var pagesP=null;
   function needPages(){if(pagesP)return pagesP;pagesP=getJSON('data/pages.json').then(function(j){PAGES=j;route()},function(e){pagesP=null;PAGES=PAGES||{};console.error('Wartabiye: pages.json load failed',e);route()});return pagesP}
+  // [words](#route) and [address](mailto:…) in these texts become links (same rule as tools/build_pages.py page_inline); nothing else is HTML
+  function pageRich(e,t){var rx=/\[([^\]\n]+)\]\((#[a-z0-9-]+|mailto:[^)\s]+)\)/g,m,i=0;t=String(t);
+    while((m=rx.exec(t))){if(m.index>i)e.append(t.slice(i,m.index));var a=el('a',null,m[1]);a.href=m[2];e.append(a);i=rx.lastIndex}
+    if(i<t.length)e.append(t.slice(i));return e}
   function renderStatic(key){
     var V=$('pageView');V.innerHTML='';var w=el('div','wrap page');var d=el('article','doc');w.append(d);V.append(w);
     if(!PAGES&&!pagesP){needPages()}
     var x=pageText(PAGES&&PAGES[key]);if(!x){d.append(el('p','empty',loaded&&PAGES?tr('notFound'):tr('loadingStory')));return}
     var t=x.t;soAttr(d,x.so);setTitle(t.title);d.append(el('h1',null,t.title));if(t.intro)d.append(el('p','intro',t.intro));
     (t.sections||[]).forEach(function(s){if(s.h)d.append(el('h2',null,s.h));String(s.p||'').split(/\n+/).forEach(function(line){line=line.trim();if(!line)return;
-      if(/^[-•] /.test(line)){var ul=d.lastChild&&d.lastChild.tagName==='UL'?d.lastChild:d.appendChild(el('ul'));ul.append(el('li',null,line.slice(2)))}else d.append(el('p',null,line))})});
+      if(/^[-•] /.test(line)){var ul=d.lastChild&&d.lastChild.tagName==='UL'?d.lastChild:d.appendChild(el('ul'));ul.append(pageRich(el('li'),line.slice(2)))}else d.append(pageRich(el('p'),line))})});
     if(PAGES.updated)d.append(el('p','upd',(L==='so'?'La cusbooneysiiyay: ':L==='ar'?'آخر تحديث: ':L==='fr'?'Mis à jour : ':L==='nl'?'Laatst bijgewerkt: ':L==='it'?'Ultimo aggiornamento: ':L==='de'?'Zuletzt aktualisiert: ':L==='tr'?'Son güncelleme: ':L==='es'?'Última actualización: ':L==='zh'?'最后更新：':L==='ru'?'Последнее обновление: ':'Last updated: ')+dayMonthYear(new Date(PAGES.updated+'T12:00:00+03:00'))));
     var c=el('p');var a=el('a','btn primary',tr('contact'));a.href='#xiriir';c.append(a);c.style.marginTop='22px';d.append(c);
   }
