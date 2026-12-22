@@ -254,6 +254,22 @@ test('visitors, page views, visits, sources, devices, countries and articles add
   assert.equal(S.hours.reduce((a, x) => a + x.views, 0), 6);
   const R = await (await b.go('/api/analytics/realtime')).json(); assert.equal(R.active5, 3);
 });
+test('public /top lists the most-read articles of the week (ids only), for the website', async () => {
+  const env = makeEnv();
+  for (let i = 0; i < 3; i++) await beacon(env, { p: '/war/2026-12-20-most', c: 'Siyaasad' }, { ip: '1.1.1.' + i });
+  for (let i = 0; i < 2; i++) await beacon(env, { p: '/war/2026-12-21-second' }, { ip: '2.2.2.' + i });
+  await beacon(env, { p: '/war/2026-12-21-once' });
+  await beacon(env, { p: '/ciyaaraha' }); await beacon(env, { p: '/ciyaaraha' });
+  const r = await worker.fetch(new Request(ORIGIN + '/top', { headers: { origin: 'https://www.wartabiyetv.com' } }), env, {});
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('access-control-allow-origin'), 'https://www.wartabiyetv.com');
+  const j = await r.json();
+  assert.deepEqual(j.ids, ['2026-12-20-most', '2026-12-21-second']);
+  assert.ok(!JSON.stringify(j).includes('views'), 'no view counts are published');
+  const o = await worker.fetch(new Request(ORIGIN + '/top', { headers: { origin: 'https://evil.test' } }), env, {});
+  assert.equal(o.headers.get('access-control-allow-origin'), null);
+  assert.equal((await worker.fetch(new Request(ORIGIN + '/top', { method: 'POST' }), env, {})).status, 405);
+});
 test('deploy self-test visits are kept apart and need a valid, unexpired token', async () => {
   const env = makeEnv();
   const tok = 'a'.repeat(32), h = await sha256hex(tok), t = Math.floor(Date.now() / 1000);
