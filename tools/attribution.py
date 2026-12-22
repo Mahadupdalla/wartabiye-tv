@@ -870,7 +870,8 @@ def report(news=None):
     INTERNAL record (never shown to readers); "namesInText" = outlet names or links still in the public text, in any
     language: these need an editor."""
     if news is None:
-        news = json.load(open(os.path.join(root, 'data', 'news.json'), encoding='utf-8'))['news']
+        import news_store
+        news = news_store.load(root)['news']
     rows, counts = [], {t: 0 for t in TYPES}
     for n in news:
         c = _internal.get(n.get('id')) or credit(n)

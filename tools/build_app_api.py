@@ -279,10 +279,12 @@ def test():
 
 
 if __name__ == '__main__':
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import news_store  # data/news.json index + data/news-parts/ (22 Dec 2026)
     if sys.argv[1:2] == ['test']:
         test()
     else:
-        meta, feeds, arts = build(load('data/news.json', {}), load('data/ads.json', {}), load('data/videos.json', {}), load('data/site.json', {}),
+        meta, feeds, arts = build(news_store.load(root, {}), load('data/ads.json', {}), load('data/videos.json', {}), load('data/site.json', {}),
                                   datetime.datetime.now(datetime.timezone.utc), load('data/notify-settings.json', {}))
         if not arts:
             sys.exit('build_app_api: data/news.json has no published articles; api/v1 left unchanged')

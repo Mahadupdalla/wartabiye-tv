@@ -77,7 +77,7 @@ try {
     { ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36', vp: { width: 1366, height: 860 }, lang: 'en-GB', ref: 'https://l.facebook.com/' },
     { ua: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', vp: { width: 820, height: 1180 }, lang: 'ar', ref: '' },
   ];
-  const news = JSON.parse(readFileSync(join(ROOT, 'data', 'news.json'), 'utf8')).news;
+  const news = createRequire(import.meta.url)('../../../tools/news_store.js').loadNews(ROOT).news;
   const art = news[0].id, art2 = news[1].id;
   let views = 0;
   for (const [i, v] of visitors.entries()) {

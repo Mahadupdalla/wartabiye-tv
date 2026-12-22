@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
   const base = process.argv[2], outDir = process.argv[3] || '.';
-  const news = JSON.parse(fs.readFileSync('data/news.json', 'utf8')).news;
+  const news = require('./news_store.js').loadNews('.').news;
   const b = await chromium.launch(); const problems = [];
   const fail = m => { problems.push(m); console.log('PROBLEM:', m) };
   const LANGS = { so: 'ltr', en: 'ltr', ar: 'rtl', fr: 'ltr', nl: 'ltr', it: 'ltr', de: 'ltr', tr: 'ltr', es: 'ltr' };

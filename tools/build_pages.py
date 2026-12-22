@@ -51,7 +51,8 @@ tpl = re.sub(r'<h2 id="listTitle"[^>]*>.*?</h2>', '<h2 id="listTitle" data-i18n=
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_adsense  # noqa: E402  Google AdSense Auto ads per kind of page (data/adsense.json; off without a publisher ID)
 ADSENSE = build_adsense.load()
-news = json.load(open(os.path.join(root, 'data', 'news.json'), encoding='utf-8'))['news']
+import news_store
+news = news_store.load(root)['news']
 pages = json.load(open(os.path.join(root, 'data', 'pages.json'), encoding='utf-8'))
 try:
     SEO = json.load(open(os.path.join(root, 'data', 'seo.json'), encoding='utf-8'))

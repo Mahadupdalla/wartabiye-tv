@@ -5,7 +5,7 @@ Website wararka Soomaaliga ah. Bogga public-ka ah waxaa lagu martigeliyaa GitHub
 | Qayb | Waxa ay tahay |
 |---|---|
 | `index.html`, `assets/` | Bogga (naqshadda Wartabiye TV): `app.js` (bogagga, raadinta, kaydsan, wadaagista), `site.css`, `i18n.js` (9 luqadood) |
-| `data/news/<id>.json` | War kasta fayl gaar ah (maamulka iyo hawsha wararka (saacad kasta) ayaa qora) → `tools/build_news.py` → `data/news.json` |
+| `data/news/<id>.json` | War kasta fayl gaar ah (maamulka iyo hawsha wararka (saacad kasta) ayaa qora) → `tools/build_news.py` → `data/news.json` (tusmo yar: id, taariikh, cinwaan …) + `data/news-parts/<10 maalmood>.json` (wararka oo buuxa, 9-ka luqadood; `tools/news_store.py`, 22 Dec 2026: faylka keli ahaa wuxuu gaaray 50 MB, xadka GitHub waa 100 MB). Akhrinta buuxda: `news_store.load()` (Python) / `tools/news_store.js` (Node) |
 | `data/ads/`, `data/pages.json` | Xayeysiisyada iyo boggaga macluumaadka (maamulka ayaa qora) |
 | `tools/build_pages.py` | `war/<id>.html`, boggaga qaybaha (`ciyaaraha/`, `caalamka/` …), `sitemap.xml`, `rss.xml` |
 | `tools/seo_audit.py`, `data/seo.json`, `news-sitemap.xml` | Google SEO: boggaga waxay HTML-ka ku sitaan wararka dhabta ah (bogga hore, qaybaha `qayb/<qayb>/`, kaydka `kaydka/`, war kasta), `news-sitemap.xml` (48-kii saac ee u dambeysay), hubin daabacaad kasta (`data/seo-report.json`, /admin/ → SEO & health). Turjumaadaha bog gaar ah: `data/seo.json` `translatedPages` (`reviewed` = kuwa maamulku saxay oo kaliya) |

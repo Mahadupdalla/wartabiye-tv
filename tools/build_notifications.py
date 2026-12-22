@@ -160,7 +160,8 @@ def load(p, default):
 
 def main():
     now = datetime.datetime.now(EAT)
-    news = load(os.path.join(root, 'data', 'news.json'), {}).get('news', [])
+    import news_store
+    news = news_store.load(root, {}).get('news', [])
     alerts = []
     for f in sorted(glob.glob(os.path.join(root, 'data', 'alerts', '*.json'))):
         a = load(f, None)

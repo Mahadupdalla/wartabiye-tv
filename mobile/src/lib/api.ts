@@ -91,6 +91,13 @@ let fallbackCache: { at: number; arts: Article[]; raw: Raw } | null = null;
 async function fallbackArticles(): Promise<{ arts: Article[]; raw: Raw }> {
   if (fallbackCache && Date.now() - fallbackCache.at < 30_000) return fallbackCache;
   const raw = await getJSON<Raw>(CONTENT_BASE + 'data/news.json?' + bust());
+  // since 22 Dec 2026 data/news.json is an index; the full articles are in the files listed under "parts"
+  if (Array.isArray(raw.parts)) {
+    const by: Record<string, Raw> = {};
+    const parts = await Promise.all((raw.parts as string[]).map(p => getJSON<Raw>(CONTENT_BASE + p + '?' + bust()).catch(() => null)));
+    for (const part of parts) for (const n of ((part && part.news) || []) as Raw[]) if (n && n.id) by[n.id] = n;
+    raw.news = ((raw.news || []) as Raw[]).map(o => by[o.id]).filter(Boolean);
+  }
   const arts = ((raw.news || []) as Raw[])
     .filter(n => n && n.id && str(n.title) && n.published !== false)
     .sort((x, y) => (x.publishedAt < y.publishedAt ? 1 : -1))

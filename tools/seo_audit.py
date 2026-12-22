@@ -217,7 +217,8 @@ def check_links(path, p):
 
 
 def main(report_only=False):
-    news = json.load(open(os.path.join(root, 'data', 'news.json'), encoding='utf-8'))['news']
+    import news_store
+    news = news_store.load(root)['news']
     by_id = {n['id']: n for n in news}
     now = datetime.datetime.now(datetime.timezone.utc)
     try:
