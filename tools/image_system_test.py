@@ -12,6 +12,7 @@ import image_system as IS  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
 REAL_ROOT = IS.root
+REAL_FETCH = IS.fetch
 tmp = tempfile.mkdtemp(prefix='wtv-img-')
 for d in ('data/news', 'img/news/w480', 'img/category'):
     os.makedirs(os.path.join(tmp, d), exist_ok=True)
@@ -536,6 +537,56 @@ check('went live: a backlog draft from 5 days ago keeps its date',
       IS._went_live({'publishedAt': _old}, {'published': False, 'imagePending': True, 'publishedAt': _old}) == {'publishedAt': _old})
 check('went live: an already published story keeps its date',
       IS._went_live({'publishedAt': _w}, {'published': True, 'publishedAt': _w}) == {'publishedAt': _w})
+# 22 Dec 2026: the Burco story's next place photos are kept, and a story whose only person photo is a copy of another
+# story's photo is given its subject (place) photo instead of waiting all day
+check('place: the next place photos are kept for when the first is already used',
+      [c['ref'] for c, _ in IS.ALTERNATES.get('bu') or []] == [], str(IS.ALTERNATES.get('bu')))
+IS.gather = lambda S, qs, prov=None: [
+    {'ref': 'File:Burco city, Somaliland.jpg', 'title': 'Burco city, Somaliland', 'query': 'cat:Burao', 's': 0.9},
+    {'ref': 'File:Burco market street.jpg', 'title': 'Burco city market street', 'query': 'cat:Burao', 's': 0.9}]
+_pk = IS._pick_subject(_bu)
+check('place: a second good place photo is kept as an alternate',
+      _pk and [c['ref'] for c, _ in IS.ALTERNATES.get('bu') or []] == ['File:Burco market street.jpg'], str(IS.ALTERNATES.get('bu')))
+_pc, _ps, _att3 = IS._pick_certain, IS._pick_subject, IS.attach
+_tried.clear()
+IS._pick_certain = lambda n: (IS.ALTERNATES.update({n['id']: []}) or ({'ref': 'A'}, 'Some Person'))
+IS._pick_subject = lambda n: ({'ref': 'P'}, 'Burco')
+IS.attach = _fake_attach
+_o = IS._attach_real({'id': 'bu'})
+check('rescue: when the person photo is a copy, the subject photo is tried next',
+      bool(_o) and _o.get('published') is True and _tried == ['A', 'P'], str(_tried))
+IS._pick_subject = lambda n: None
+try:
+    IS._attach_real({'id': 'bu'})
+    _raised = False
+except ValueError:
+    _raised = True
+check('rescue: no other photo: the refusal is reported and the story keeps waiting', _raised)
+IS._pick_certain, IS._pick_subject, IS.attach = _pc, _ps, _att3
+# 22 Dec 2026: Openverse asked anonymous clients to wait ~5 hours; the search must not sleep and retry, the host cools
+import subprocess as _sp
+_run, _calls = IS.subprocess.run, []
+class _R:
+    def __init__(self, out):
+        self.stdout = out
+def _fake_run(args, **k):
+    _calls.append(args)
+    open(args[args.index('-D') + 1], 'w').write('HTTP/2 429\r\nretry-after: 17740\r\n')
+    return _R(b'{"detail":"throttled"}429')
+IS.subprocess.run = _fake_run
+_u = 'https://api.openverse.org/v1/images/?q=test-cool'
+try:
+    os.remove(IS._cool_file('api.openverse.org', _u))
+except OSError:
+    pass
+import time as _t
+_t0 = _t.time()
+_r = REAL_FETCH(_u, tries=3)
+check('retry: a Retry-After of hours is not slept through: one call, no retry', _r is None and len(_calls) == 1 and _t.time() - _t0 < 5, str(len(_calls)))
+check('retry: the host then cools for the time it asked (hours, not 15 minutes)',
+      float(open(IS._cool_file('api.openverse.org', _u)).read()) - _t.time() > 4 * 3600 and IS._cooling(_u))
+os.remove(IS._cool_file('api.openverse.org', _u))
+IS.subprocess.run = _run
 IS.fetch = _f
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
