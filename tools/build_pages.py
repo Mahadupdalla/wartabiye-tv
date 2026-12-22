@@ -285,9 +285,10 @@ def ph(n, big=False, hero=False, lang='so'):
     full, small = n.get('image') or '', n.get('thumb') or ''
     large = '' if n.get('imageAnimated') else (n.get('large') or '')   # the 960px copy of a heavy photo (tools/make_thumbs.py)
     full = large or full
+    mid = '' if n.get('imageAnimated') else (n.get('mid') or '')   # the 720px copy of a recent photo (phones' cards)
     li = (n.get(lang) or {}).get('image') if lang != 'so' and isinstance(n.get(lang), dict) else None
     if li:
-        full, small, large = li, '', ''
+        full, small, large, mid = li, '', '', ''
     elif big and n.get('imageAnimated'):
         small = ''   # a moving graphic: the full file on every screen size (the 480px card copy is a still)
     src = full if big else (small or full)
@@ -302,7 +303,7 @@ def ph(n, big=False, hero=False, lang='so'):
     srcset = ''
     if small and full and small != full:
         sizes = '(max-width:1000px) 100vw, 860px' if big else '(max-width:640px) 92vw, (max-width:1000px) 46vw, 320px'
-        srcset = f' srcset="{esc(small)} 480w, {esc(full)} {"960w" if large else "1200w"}" sizes="{sizes}"'
+        srcset = f' srcset="{esc(small)} 480w, {esc(mid) + " 720w, " if mid and mid != full else ""}{esc(full)} {"960w" if large else "1200w"}" sizes="{sizes}"'
     return (f'<span class="ph s-{section(n)}{" hero" if hero else ""}"><img src="{esc(src)}"{srcset} alt="{esc(alt)}"{wh}'
             f' decoding="async"{extra}>' + ({'illustrative': f'<span class="illus">{esc(T("illus", lang))}</span>',
                                             'category': f'<span class="illus">{esc(T("catGraphic", lang))} · {esc(cat_name(n.get("category"), lang) or "")}</span>',

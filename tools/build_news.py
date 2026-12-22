@@ -133,6 +133,10 @@ for f in sorted(glob.glob(os.path.join(root, 'data', 'news', '*.json'))):
         t = os.path.join(os.path.dirname(n['image']), 'w960', os.path.splitext(os.path.basename(n['image']))[0] + '.webp')
         if os.path.isfile(os.path.join(root, t)):
             n['large'] = t
+        # the 720px copy of a recent photo (tools/make_thumbs.py): what a phone picks for a card
+        t = os.path.join(os.path.dirname(n['image']), 'w720', os.path.splitext(os.path.basename(n['image']))[0] + '.webp')
+        if os.path.isfile(os.path.join(root, t)):
+            n['mid'] = t
     # image record (tools/image_system.py): readers get only the credit facts (source, photographer, licence, link,
     # status); the internal record (match score, history, approval) and the editors' photo notes stay in /admin/
     rec = image_system.record(n)
@@ -285,6 +289,81 @@ put(os.path.join(root, 'data', 'lite', 'so.json'), compact({**{k: out[k] for k i
 put(os.path.join(root, 'data', 'lite', 'ver.json'), compact({'ver': ver}))
 for lang in LANGS:
     put(os.path.join(root, 'data', 'lite', lang + '.json'), compact({'ver': ver, 't': {o['id']: o[lang] for o in lite_news if o.get('id') and isinstance(o.get(lang), dict)}}))
+
+# Faster first page on phones (22 Dec 2026): data/lite/so.json holds every story ever published (3,000+, about 550 KB
+# compressed) and a phone had to download and read all of it, plus the reader's language file, before the news showed.
+# data/lite/top/so.json and data/lite/top/<lang>.json hold only what the home, section and article pages show: every
+# story of the last TOP_DAYS days (the 24-hour, 72-hour and 7-day "most read" windows) plus the TOP_PER newest of each
+# section, in Somali and in every language, plus the editor's picks. They also carry the counts the full list would give
+# (categories, sections, total), so the menus and "N not translated yet" notes stay right. The full files above are
+# loaded only when a reader opens search, a category, the archive, a topic or their saved stories (assets/app.js).
+TOP_DAYS, TOP_PER = 8, 60
+
+
+def sec_of(o):
+    s = o.get('section')
+    if s in ('sports', 'world', 'somalia'):
+        return s
+    return {'Ciyaaraha': 'sports', 'Adduunka': 'world'}.get(o.get('category'), 'somalia')
+
+
+def hubs_of(o):
+    s = sec_of(o)
+    return [s, 'soomaaliya'] if s == 'somalia' and o.get('country') == 'so' else [s]
+
+
+def has_tr(o, lang):
+    t = o.get(lang)
+    return isinstance(t, dict) and isinstance(t.get('title'), str) and bool(t['title'].strip())
+
+
+def counts(lst):
+    cnt, hub = {}, {}
+    for o in lst:
+        if o.get('category'):
+            cnt[o['category']] = cnt.get(o['category'], 0) + 1
+        for h in hubs_of(o):
+            hub[h] = hub.get(h, 0) + 1
+    return {'n': len(lst), 'cnt': cnt, 'hub': hub}
+
+
+def top_ids():
+    from datetime import datetime, timedelta
+    keep = set()
+    try:
+        newest = max(datetime.fromisoformat(o['publishedAt']) for o in lite_news if o.get('publishedAt'))
+        since = (newest - timedelta(days=TOP_DAYS)).isoformat()
+    except Exception:
+        newest, since = None, ''
+    for o in lite_news:
+        if o.get('pinned') is True or (since and str(o.get('publishedAt') or '') >= since):
+            keep.add(o['id'])
+    try:
+        site = json.load(open(os.path.join(root, 'data', 'site.json'), encoding='utf-8'))
+    except Exception:
+        site = {}
+    for k in ('featured', 'trending'):
+        for f in site.get(k) or []:
+            i = f if isinstance(f, str) else (f or {}).get('article')
+            if i:
+                keep.add(i)
+    for lang in ['so'] + list(LANGS):
+        seen = {}
+        for o in lite_news:  # newest first
+            if lang != 'so' and not has_tr(o, lang):
+                continue
+            for h in hubs_of(o):
+                if seen.get(h, 0) < TOP_PER:
+                    seen[h] = seen.get(h, 0) + 1
+                    keep.add(o['id'])
+    return keep, since
+
+
+top_keep, top_since = top_ids()
+top_news = [o for o in lite_news if o.get('id') in top_keep]
+put(os.path.join(root, 'data', 'lite', 'top', 'so.json'), compact({**{k: out[k] for k in out if k != 'news'}, 'ver': ver, 'top': True, 'since': top_since, **counts(lite_news), 'news': [{k: v for k, v in o.items() if k not in LANGS and k not in LIST_DROP} for o in top_news]}))
+for lang in LANGS:
+    put(os.path.join(root, 'data', 'lite', 'top', lang + '.json'), compact({'ver': ver, **counts([o for o in lite_news if has_tr(o, lang)]), 't': {o['id']: o[lang] for o in top_news if o.get('id') and isinstance(o.get(lang), dict)}}))
 story_dir = os.path.join(root, 'data', 'story')
 ids = set()
 for o in news:

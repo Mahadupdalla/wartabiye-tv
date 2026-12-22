@@ -57,8 +57,10 @@
 
   // ---------- data ----------
   var cache={};
-  function json(u,maxAge){var c=cache[u];if(c&&Date.now()-c.t<(maxAge||0))return Promise.resolve(c.d);
-    return C.getJSON(u).then(function(d){cache[u]={t:Date.now(),d:d};return d})}
+  // the same file asked for twice at once (the LIVE badge and the bell on page load) is downloaded once (22 Dec 2026)
+  var inflight={};
+  function json(u,maxAge){var c=cache[u];if(c&&Date.now()-c.t<(maxAge||0))return Promise.resolve(c.d);if(inflight[u])return inflight[u];
+    var p=inflight[u]=C.getJSON(u).then(function(d){delete inflight[u];cache[u]={t:Date.now(),d:d};return d},function(e){delete inflight[u];throw e});return p}
   function now(){return Date.now()}
   // still on this page? (hash route, or the static page /toos/ /ciyaaraha-toos/ before any hash is set)
   function onRoute(b){var h=(location.hash||'').slice(1).split('?')[0];return h?h===b:window.WARTABIYE_ROUTE===b}
