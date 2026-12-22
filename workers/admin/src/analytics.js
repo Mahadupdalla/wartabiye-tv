@@ -217,6 +217,44 @@ export async function summary(req, env) {
   return json(data);
 }
 
+// month by month totals for the advertiser report (last 13 months, finished days from day_stats + recent raw days)
+export async function months(req, env) {
+  const data = await cached('m', 300, async () => {
+    await rollup(env);
+    const T = dayOf(now(), env), from = addDays(T.slice(0, 8) + '01', -370).slice(0, 8) + '01';
+    const rows = await dailyTotals(env, from, T);
+    const by = {};
+    for (const r of rows) {
+      if (!r.day || r.day <= '0000-00-00') continue;
+      const m = r.day.slice(0, 7), x = by[m] || (by[m] = { month: m, days: 0, visitors: 0, views: 0, sessions: 0, peak: 0, peakDay: null });
+      x.days++; x.visitors += r.visitors || 0; x.views += r.views || 0; x.sessions += r.sessions || 0;
+      if ((r.visitors || 0) > x.peak) { x.peak = r.visitors; x.peakDay = r.day; }
+    }
+    const list = Object.values(by).sort((a, b) => b.month.localeCompare(a.month))
+      .map(x => ({ ...x, avgDaily: x.days ? Math.round(x.visitors / x.days) : 0, current: x.month === T.slice(0, 7) }));
+    return { today: T, months: list };
+  });
+  return json(data);
+}
+
+// GET /top  — public, no sign-in: the most-read articles of the last 7 days, for "Ugu akhriska badan" under every
+// article on the website. Only article ids are given (no counts, no visitor data). Cached 10 minutes here and at the edge.
+export async function topArticles(req, env) {
+  const o = req.headers.get('origin') || '';
+  const allowed = String(env.SITE_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  const h = { 'cache-control': 'public, max-age=600', 'x-content-type-options': 'nosniff' };
+  if (allowed.includes(o)) { h['access-control-allow-origin'] = o; h.vary = 'Origin'; }
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...h, 'access-control-allow-methods': 'GET', 'access-control-max-age': '86400' } });
+  if (req.method !== 'GET') return new Response(null, { status: 405, headers: h });
+  const data = await cached('top', 600, async () => {
+    const t = now(), to = dayOf(t, env), from = addDays(to, -6);
+    const { results } = await env.DB.prepare(`SELECT path, SUM(views) views FROM pages WHERE day BETWEEN ?1 AND ?2 AND path LIKE '/war/%'
+      GROUP BY path ORDER BY views DESC, path DESC LIMIT 40`).bind(from, to).all();
+    return { at: t, days: 7, ids: results.filter(r => r.views >= 2).map(r => r.path.slice(5)) };
+  });
+  return new Response(JSON.stringify(data), { headers: { ...h, 'content-type': 'application/json; charset=utf-8' } });
+}
+
 export async function realtime(req, env) {
   const data = await cached('rt', 15, async () => {
     const t = now(), day = dayOf(t, env);

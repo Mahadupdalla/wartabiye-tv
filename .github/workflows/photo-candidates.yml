@@ -23,6 +23,8 @@ jobs:
       - name: Search and draw the contact sheets
         env:
           WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
+          OPENVERSE_CLIENT_ID: ${{ secrets.OPENVERSE_CLIENT_ID }}
+          OPENVERSE_CLIENT_SECRET: ${{ secrets.OPENVERSE_CLIENT_SECRET }}
         run: |
           rm -rf tools/photo-candidates/out
           python3 tools/photo_candidates.py tools/photo-candidates/spec.json tools/photo-candidates/out

@@ -761,6 +761,7 @@ def score(S, c, nid=None, reg=None, continuing=(), kind='illustrative', min_widt
 # process skips that host for its cool-down (the other providers keep answering); (4) one Commons API call returns the
 # licence text of a whole page of results (search_commons), instead of one call per file, so far fewer 429s happen.
 COMMONS_COOL = 180
+LONG_WAIT = 6 * 3600   # longest Retry-After honoured as a cool-down
 COOL_HOSTS = ('commons.wikimedia.org', 'api.openverse.org', 'en.wikipedia.org', 'www.wikidata.org')
 COMMONS_COOL_FILE = os.path.join(tempfile.gettempdir(), 'wartabiye-commons-429-until')
 
@@ -854,6 +855,8 @@ def fetch(url, out=None, tries=6, headers=None, wait=8):
                 ra = m[-1] if m else None
             except OSError:
                 ra = None
+            if code == '429' and retry_wait(code, ra, 0, 0, cap=LONG_WAIT) / 1.2 > 60:
+                break   # the host asks for more than a minute: no retry now, the host cools for that long (below)
             if i + 1 < tries:
                 time.sleep(retry_wait(code, ra, i, wait))  # 429 / 5xx: wait and try again
     finally:
@@ -862,7 +865,9 @@ def fetch(url, out=None, tries=6, headers=None, wait=8):
         except OSError:
             pass
     if code == '429':
-        _cool(url, max(COMMONS_COOL, retry_wait(code, ra, 0, 0, cap=900) if ra else 0))
+        # the host's own Retry-After, up to 6 hours (22 Dec 2026: Openverse asked anonymous clients to wait ~5 hours,
+        # but every search still slept 2 x 60 s and retried, so a whole rescue pass of 15 minutes reached only 3 drafts)
+        _cool(url, max(COMMONS_COOL, retry_wait(code, ra, 0, 0, cap=LONG_WAIT) / 1.2 if ra else 0))
     return None
 
 
@@ -1054,8 +1059,32 @@ def openverse_candidate(x):
             'directUrl': x.get('url'), 'width': x.get('width'), 'height': x.get('height'), 'date': None, 'thumb': x.get('thumbnail')}
 
 
+_OV_TOKEN = {}
+
+
+def openverse_headers():
+    """Openverse throttles anonymous clients hard (22 Dec 2026: "register with our API", wait ~5 hours). With the free
+    registered app (secrets OPENVERSE_CLIENT_ID / OPENVERSE_CLIENT_SECRET, made once at
+    https://api.openverse.org/v1/#tag/auth) every call carries an access token and gets the registered limits."""
+    cid, sec = (os.environ.get('OPENVERSE_CLIENT_ID') or '').strip(), (os.environ.get('OPENVERSE_CLIENT_SECRET') or '').strip()
+    if not (cid and sec):
+        return {}
+    if _OV_TOKEN.get('until', 0) < time.time() + 60:
+        r = subprocess.run(['curl', '-s', '-m', '30', '-A', UA, '-X', 'POST', 'https://api.openverse.org/v1/auth_tokens/token/',
+                            '--data-urlencode', 'grant_type=client_credentials', '--data-urlencode', 'client_id=' + cid,
+                            '--data-urlencode', 'client_secret=' + sec], capture_output=True)
+        try:
+            d = json.loads(r.stdout or b'{}')
+            _OV_TOKEN.update(token=d['access_token'], until=time.time() + float(d.get('expires_in') or 3600))
+        except (ValueError, KeyError):
+            print('  openverse: token not issued, searching anonymously', file=sys.stderr)
+            _OV_TOKEN.update(token=None, until=time.time() + 600)
+    return {'Authorization': 'Bearer ' + _OV_TOKEN['token']} if _OV_TOKEN.get('token') else {}
+
+
 def search_openverse(q, limit=20):
-    d = fetch('https://api.openverse.org/v1/images/?' + urllib.parse.urlencode({'q': q, 'page_size': limit, 'license_type': 'commercial,modification', 'mature': 'false'}), tries=3)
+    d = fetch('https://api.openverse.org/v1/images/?' + urllib.parse.urlencode({'q': q, 'page_size': limit, 'license_type': 'commercial,modification', 'mature': 'false'}),
+              tries=3, headers=openverse_headers())
     try:
         res = json.loads(d).get('results', []) if d else []
     except Exception:
@@ -1533,6 +1562,8 @@ def _pick_org_place(n, S, ranked):
     places = [p for p in S['places'] if len(p) >= 4 and p not in JUNK_PLACES]
     if not orgs or not places:
         return None
+    nice = lambda x: named.get(x) or ' '.join(w.capitalize() for w in x.split())  # noqa: E731
+    goods = []
     for c in ranked:
         if c['score'] is None or c['score'] < ORG_PLACE_MIN:
             continue
@@ -1543,8 +1574,11 @@ def _pick_org_place(n, S, ranked):
         p = next((x for x in places if x != o and re.search(r'\b' + re.escape(x) + r'\b', title)), None)
         if not o or not p:
             continue
-        nice = lambda x: named.get(x) or ' '.join(w.capitalize() for w in x.split())
-        return c, f'{nice(o)}, {nice(p)}'
+        goods.append((c, f'{nice(o)}, {nice(p)}'))
+    if goods:
+        # the next ones are tried when the first is a copy of another story's photo (22 Dec 2026)
+        ALTERNATES[n.get('id')] = goods[1:6]
+        return goods[0]
     return None
 
 
@@ -1648,13 +1682,11 @@ def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=False):
         if old:
             st[nid] = now   # a younger draft is tried again at the next pass (10 minutes), then gets its card
         try:
-            pick = _pick_real(n)
-            if pick:
-                out = attach_pick(nid, pick)
-                if out.get('published') is True and not image_problem(out):
-                    done.append(nid)
-                    print(f'rescued {nid}: {out.get("image")}')
-                    continue
+            out = _attach_real(n)
+            if out and out.get('published') is True and not image_problem(out):
+                done.append(nid)
+                print(f'rescued {nid}: {out.get("image")}')
+                continue
         except Exception as e:  # noqa: BLE001  a failed download or a refused photo: the card below is used instead
             print(f'{nid}: {e}')
             try:
@@ -1888,7 +1920,7 @@ def resolve(ref, args):
             raise ValueError(f'{ref}: no free licence on its Commons page, not used')
         return c
     if ref.startswith('openverse:'):
-        d = fetch(f'https://api.openverse.org/v1/images/{ref[10:]}/', tries=3)
+        d = fetch(f'https://api.openverse.org/v1/images/{ref[10:]}/', tries=3, headers=openverse_headers())
         if not d:
             raise ValueError(f'{ref}: not found on Openverse')
         return openverse_candidate(json.loads(d))
@@ -2225,6 +2257,7 @@ def _pick_subject(n, budget_s=90):
                 ALTERNATES[n.get('id')] = [(c, label) for c in goods[1:6]]
                 return goods[0], label
             continue
+        goods = []
         for c in ranked:
             hard = [w for w in c.get('rejected') or [] if not w.startswith(SOFT_WHY)]
             if hard:
@@ -2240,7 +2273,14 @@ def _pick_subject(n, budget_s=90):
                 continue
             if name == 'washington' and not re.search(r'\bd\s*c\b|capitol|white house|district of columbia', title):
                 continue   # never Washington state
-            return c, ' '.join(w.capitalize() for w in name.split())
+            goods.append(c)
+        if goods:
+            # the next good photos of the same subject are kept too: the first one is often a copy of a photo another
+            # story already uses, found only after the download (22 Dec 2026: the SODMA / UNICEF and the Nairobi traders
+            # stories waited all day because only that one photo was ever tried)
+            label = ' '.join(w.capitalize() for w in name.split())
+            ALTERNATES[n.get('id')] = [(g, label) for g in goods[1:6]]
+            return goods[0], label
     return None
 
 
@@ -2248,6 +2288,28 @@ def _pick_real(n):
     """The story's person if certain, otherwise its subject (club / place). None when neither exists."""
     pick = _pick_certain(n)
     return pick or _pick_subject(n)
+
+
+def _attach_real(n, by='image-rescue'):
+    """Attach the story's person photo (or its organisation + place photo); when every one of those is refused after the
+    download (a copy of another story's photo, too small), try the photos of its subject (club / place) as well.
+    22 Dec 2026: the SODMA / UNICEF story waited all day: its only certain photo was a copy of another story's photo,
+    and the subject photos were never tried because a first pick had been found."""
+    nid, first = n['id'], _pick_certain(n)
+    tried = set()
+    if first:
+        tried = {first[0].get('ref')} | {c.get('ref') for c, _ in ALTERNATES.get(nid) or []}
+        try:
+            return attach_pick(nid, first, by=by)
+        except Exception as e:  # noqa: BLE001  the subject photos below are tried next
+            last = e
+    sub = _pick_subject(n)
+    if sub and sub[0].get('ref') not in tried:
+        ALTERNATES[nid] = [(c, lb) for c, lb in ALTERNATES.get(nid) or [] if c.get('ref') not in tried]
+        return attach_pick(nid, sub, by=by)
+    if first:
+        raise last
+    return None
 
 
 def upgrade(days=2, limit=8, budget=420, dry=True):
@@ -2430,18 +2492,18 @@ def main(a):
                     break
                 _, n = load(nid)
                 st[nid] = time.time()
-                try:
-                    pick = _pick_real(n)
-                except Exception as e:  # noqa: BLE001
-                    pick = None
-                    print(f'{nid}: search failed: {e}')
                 if o.get('--dry'):
+                    try:
+                        pick = _pick_real(n)
+                    except Exception as e:  # noqa: BLE001
+                        pick = None
+                        print(f'{nid}: search failed: {e}')
                     print(('FOUND ' + pick[1] + ' | ' + str(pick[0].get('title'))[:80] + ' | ' + str(pick[0].get('pageUrl'))) if pick else 'NONE ', '|', n.get('title', '')[:90])
                     continue
                 try:
-                    if pick:
-                        c, name = pick
-                        out = attach(nid, c, f'{name}, sawir hore', file_alts(name), 'illustrative', by='image-backlog')
+                    # the person photo and its alternates, then the subject photos (22 Dec 2026: one refused copy no
+                    # longer leaves the story waiting)
+                    if _attach_real(n, by='image-backlog'):
                         p2, out = load(nid)
                         _went_live(out, n)
                         out['published'] = True

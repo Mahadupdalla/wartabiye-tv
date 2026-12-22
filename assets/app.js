@@ -116,14 +116,21 @@
   // data/lite/<lang>.json (one language's titles and summaries, only for a reader of that language, cached by the
   // browser per publication "ver"). An article's full text comes from data/story/<id>.json (a few KB), not data/news.json.
   var SPLIT=false,VER='',LT={},ltP={},storyP={},pendL=null;
+  // Faster first page on phones (22 Dec 2026): the page first loads data/lite/top/so.json (and data/lite/top/<lang>.json),
+  // only the stories the home, section and article pages show (the last 8 days and the 60 newest of each section), about a
+  // sixth of the full list. PART is true while only that part is loaded; CNTS holds the counts of the full list that come
+  // with it (categories, sections, total), so menus and notes stay right. The full list (data/lite/so.json) is loaded only
+  // when a reader opens search, a category, the archive, a topic or their saved stories (needAll), and then stays.
+  var PART=false,ALLD=false,allP=null,LTF={},CNTS={};
   // A reader in another language than the page's own HTML (a refresh after choosing Arabic, for example): the page's
   // Somali stories are hidden (html.wt-wait, set before the first paint by the small script in <head>) until the same
   // stories are shown in the reader's language, so a refresh never shows another language first. The files for that
   // language (and the article) are asked for at once, with the publication "ver" of the reader's last visit (browser cache).
   var PAGE_L=window.WARTABIYE_LANG||'so',EV=lsGet('wartabiye-ver')||'',EARLY={};
   function early(u){return fetch(u+(EV?'?v='+encodeURIComponent(EV):'')).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(function(){return null})}
-  if(L!=='so')EARLY[L]=early('data/lite/'+L+'.json');
-  if(window.WARTABIYE_STORY&&L!==PAGE_L&&EV)EARLY.story=early('data/story/'+encodeURIComponent(window.WARTABIYE_STORY)+'.json');
+  // (the small script in <head> may already have asked for it, with the publication's "ver": window.WT_LANGP)
+  if(L!=='so')EARLY[L]=window.WT_LANGP&&WT_LANGP.l===L?WT_LANGP.p.catch(function(){return null}):early('data/lite/top/'+L+'.json');
+  if(window.WARTABIYE_STORY&&L!==PAGE_L){if(window.WT_STORYP)EARLY.story=WT_STORYP.catch(function(){return null});else if(EV)EARLY.story=early('data/story/'+encodeURIComponent(window.WARTABIYE_STORY)+'.json')}
   function unwait(){document.documentElement.classList.remove('wt-wait')}
   // (7 Dec 2026, readers on phones: "the news gets mixed"): on a slow connection the stories used to be shown after 15 s
   // in the page's own language (Somali) under menus already in the reader's language. They now stay hidden (spinner)
@@ -133,7 +140,11 @@
   // which hub an article belongs to: explicit "section" or derived from the category (old articles have no section)
   // In a language other than Somali, only articles that have a real translation in that language are listed.
   // Untranslated articles are never mixed into the lists in Somali; a notice says how many are waiting and offers to switch.
-  function syncItems(){items=L==='so'?ALL.slice():ALL.filter(function(x){return trOf(x)||x._preview});HIDDEN=ALL.length-items.length}
+  function syncItems(){items=L==='so'?ALL.slice():ALL.filter(function(x){return trOf(x)||x._preview});HIDDEN=ALL.length-items.length;
+    if(PART&&L!=='so'&&CNTS.so&&CNTS[L])HIDDEN=Math.max(0,CNTS.so.n-CNTS[L].n)}
+  // counts of the full list while only its newest part is loaded (data/lite/top/*.json), else counted from the stories
+  function fullCnt(){return PART&&CNTS[L]?CNTS[L]:null}
+  function catCount(k){var c=fullCnt();return c?(c.cnt&&c.cnt[k])||0:items.filter(function(x){return x.category===k}).length}
   function trGap(){if(L==='so'||!HIDDEN||!loaded)return null;var d=el('div','trgap');d.setAttribute('role','note');
     d.append(el('span',null,trf('trHidden',{n:HIDDEN})));var b=el('button',null,tr('readSo'));b.type='button';b.lang='so';b.addEventListener('click',function(){setLang('so')});d.append(b);return d}
   function section(it){if(it.section==='sports'||it.section==='world'||it.section==='somalia')return it.section;if(it.category==='Ciyaaraha')return 'sports';if(it.category==='Adduunka')return 'world';return 'somalia'}
@@ -181,10 +192,11 @@
   // replaces the source note of 19 Nov): every article is published under the WARTABIYE TV identity only. The outlets a
   // story was researched from stay in the article file and in /admin/; "credit" (tools/attribution.py, data/news.json)
   // carries only the type, and a name only for an official statement by an institution that is not a media outlet.
-  // article byline on EVERY article: "Warkaan waxaa daabacay Wartabiye TV", the brand name in bold.
+  // article byline on EVERY article: "Warkaan waxaa daabacay Wartabiye TV", the brand name in bold and linked to the About page
+  // (nagu-saabsan: who we are, editorial standards, corrections, contact), the author page of NewsArticle in tools/build_pages.py.
   function ownStory(it){return !!(it&&it.by==='admin'&&(!it.source||it.source==='Wartabiye TV'))}
   function byLine(it){var t=tr('wroteBy'),k=t.indexOf('Wartabiye TV'),b=el('span','by');
-    if(k<0)b.append(t);else{if(k)b.append(t.slice(0,k));b.append(el('b',null,'Wartabiye TV'));if(k+12<t.length)b.append(t.slice(k+12))}return b}
+    if(k<0)b.append(t);else{if(k)b.append(t.slice(0,k));var ba=el('a');ba.href='nagu-saabsan/';ba.rel='author';ba.append(el('b',null,'Wartabiye TV'));b.append(ba);if(k+12<t.length)b.append(t.slice(k+12))}return b}
   // editorial footer of every article (same as tools/build_pages.py ed_footer): WARBIXINTA / TAARIIKHDA / QAYBTA, plus
   // "Xogtan waxaa xaqiijiyay tifaftirka Wartabiye TV." only when the owner marked the story verified, and the issuing
   // institution of an official statement. Never an outlet.
@@ -242,7 +254,9 @@
     if(iu&&!broken[it._id]){
       var im=document.createElement('img');var hero=cls==='hero';im.loading=hero?'eager':'lazy';im.decoding='async';if(hero)im.setAttribute('fetchpriority','high');im.alt=F(it,'imageAlt')||F(it,'title');
       // the browser picks the 480px version or the full photo for the size it is shown at, so cards stay sharp on phones
-      if(small&&full&&small!==full){im.srcset=small+' 480w, '+full+(big0?' 960w':' 1200w');im.sizes=sizes||(big?'(max-width:1000px) 100vw, 860px':'(max-width:640px) 92vw, (max-width:1000px) 46vw, 320px')}
+      // (22 Dec 2026) a recent photo also has a 720px copy ("mid"), which a phone picks for a card instead of the original
+      var mid=!LI&&!it.imageAnimated&&imgUrl(it.mid);
+      if(small&&full&&small!==full){im.srcset=small+' 480w, '+(mid&&mid!==full?mid+' 720w, ':'')+full+(big0?' 960w':' 1200w');im.sizes=sizes||(big?'(max-width:1000px) 100vw, 860px':'(max-width:640px) 92vw, (max-width:1000px) 46vw, 320px')}
       var FOC={top:'50% 15%',bottom:'50% 85%',left:'20% 50%',right:'80% 50%'};if(FOC[it.imageFocus])im.style.objectPosition=FOC[it.imageFocus];
       im.addEventListener('error',function(){im.remove();s.classList.add('none');var ill=s.querySelector('.illus');if(ill)ill.remove();s.querySelector('.phc').hidden=false;s.append(el('span','illus phtag',tr('phTag')));if(!broken[it._id]){broken[it._id]=1}});
       im.src=iu;s.append(im);has=true;if(it.imageKind==='illustrative')s.append(el('span','illus',tr('illus')));
@@ -328,6 +342,7 @@
   // Official brand marks (shapes from Simple Icons, CC0), in their own colours.
   var SOC_ICON={"fb": "<svg class=\"bi\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"11.6\" style=\"fill:#fff\"/><path style=\"fill:#0866FF\" d=\"M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z\"/></svg>", "yt": "<svg class=\"bi\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path style=\"fill:#FF0000\" d=\"M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z\"/><path style=\"fill:#fff\" d=\"M9.545 15.568V8.432L15.818 12z\"/></svg>", "tt": "<svg class=\"bi\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"24\" height=\"24\" rx=\"5.5\" style=\"fill:#000\"/><g transform=\"translate(5.05 5.05) scale(.58)\"><path style=\"fill:#25F4EE\" transform=\"translate(-.9 -.9)\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"/><path style=\"fill:#FE2C55\" transform=\"translate(.9 .9)\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"/><path style=\"fill:#fff\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"/></g></svg>"};
   var SOC=[['fb','Facebook'],['yt','YouTube'],['tt','TikTok']];
+  var WA_PATH='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.7-.1 1.3z';
   var FB_MONO='M14 8h3V4h-3c-2.8 0-4.5 1.8-4.5 4.6V11H7v4h2.5v9h4v-9h3l.5-4h-3.5V8.8c0-.5.3-.8.5-.8z';
   // Footer (the header is not touched here): an icon shows only when its official link is set in /admin/ -> Website settings
   // and its footer switch is on; the email is the contact email set there, as a mailto: link, and is hidden while none is set.
@@ -349,12 +364,12 @@
   function sideLatest(list){if(!list.length||!sec('sidebarLatest'))return null;var l=box(tr('latestShort'));var mi=el('div','mini');
     list.slice(0,5).forEach(function(it){var a=el('a');a.href=href(it);var tx=el('span');tx.append(tEl('h4',null,it,'title'),meta(it));a.append(ph(it,null,false,'120px'),tx);mi.append(a)});l.append(mi);return l}
   function sideCats(){var c=box(tr('categories'));var cl=el('div','cats');
-    CATS.forEach(function(k){var n=items.filter(function(x){return x.category===k}).length;if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));cl.append(a)});c.append(cl);return c}
+    CATS.forEach(function(k){var n=catCount(k);if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));cl.append(a)});c.append(cl);return c}
   function fillSide(S,parts){S.innerHTML='';parts.forEach(function(p){if(p)S.append(p)})}
   function renderSidebars(){
     document.querySelectorAll('[data-side]').forEach(function(S){fillSide(S,[sideFollow(),sideTrending(),adSlot('sidebar'),sideLatest(noSport(items)),adSlot('video'),sideCats()])});
     var ft=$('ftrend');ft.innerHTML='';noSport(items).slice(0,3).forEach(function(it){var a=el('a');a.href=href(it);a.append(tEl('span',null,it,'title'),el('small',null,ago(it.publishedAt)));ft.append(a)});
-    var fc=$('fcats');fc.innerHTML='';CATS.forEach(function(k){var n=items.filter(function(x){return x.category===k}).length;if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));fc.append(a)});
+    var fc=$('fcats');fc.innerHTML='';CATS.forEach(function(k){var n=catCount(k);if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));fc.append(a)});
     updSavedBadge();
   }
 
@@ -404,7 +419,7 @@
     M.hidden=!showMosaic&&loaded;
     var rest=list;
     if(showMosaic){
-      M.innerHTML='';var fe=(SITE&&Array.isArray(SITE.featured)?SITE.featured:[]).map(function(f){var id=typeof f==='string'?f:f&&f.article;return list.find(function(x){return x._id===id})}).filter(pickLive);
+      var fe=(SITE&&Array.isArray(SITE.featured)?SITE.featured:[]).map(function(f){var id=typeof f==='string'?f:f&&f.article;return list.find(function(x){return x._id===id})}).filter(pickLive);
       var pinTop=list.filter(isPinned);fe=pinTop.concat(fe.filter(function(x){return pinTop.indexOf(x)<0}));
       // the featured tiles: editor's picks (data/site.json "featured") first, then the top of the mixed feed from the last 72 hours
       // (all sections and regions together); older stories only top them up when there are fewer than five fresh ones.
@@ -412,11 +427,16 @@
       var ranked=mixFeed(list.filter(function(x){return !x.sponsored}));var rf=ranked.filter(fresh);
       var pool=rf.length>=5?rf:rf.concat(ranked.filter(function(x){return rf.indexOf(x)<0}));
       var lead=fe[0]||leadOf(pool);var others=fe.slice(1).concat(pool.filter(function(x){return fe.indexOf(x)<0&&x!==lead}));
+      // the same five stories already on screen (the page's own HTML, or the last drawing) are not drawn again: the top
+      // photo stays where it is instead of being replaced by a new copy (faster first view on phones, 22 Dec 2026)
+      var sig=[lead].concat(others.slice(0,4)).map(href).join(' ')+' '+L;
+      if(!M.dataset.sig&&L===PAGE_L&&M.querySelector('a.tile.big img'))M.dataset.sig=[].map.call(M.querySelectorAll('a.tile'),function(a){return a.getAttribute('href')}).join(' ')+' '+PAGE_L;
+      if(M.dataset.sig!==sig){M.innerHTML='';M.dataset.sig=sig;
       [lead].concat(others.slice(0,4)).forEach(function(it,i){
         var a=el('a','tile'+(i===0?' big':''));a.href=href(it);var inn=el('span','in');var ct=catTag(it);if(ct)inn.append(ct);
         inn.append(tEl(i===0?'h2':'h3',null,it,'title'));if(i===0){if(F(it,'summary'))inn.append(tEl('p',null,it,'summary'));inn.append(meta(it))}
-        a.append(ph(it,null,i===0),inn);M.append(a);
-      });
+        a.append(ph(it,i===0?'hero':null,i===0),inn);M.append(a);
+      })}
       var inMosaic=[lead].concat(others.slice(0,4));
       // below the headlines every story stays in its own section (owner's decision, 8 Nov 2026 evening):
       // Somalia & East Africa first in the list, then World News and Sports blocks; newest first in each
@@ -469,15 +489,38 @@
 
   // ---------- ARTICLE ----------
   function readMinutes(it){var w=[F(it,'title'),F(it,'summary'),F(it,'body')].join(' ').split(/\s+/).filter(Boolean).length;return Math.max(1,Math.round(w/200))}
-  function relatedOf(it){
+  // a story is only offered under an article when it has its own photo (owner's rule: no news without a photo)
+  function hasPhoto(x){return !!imgUrl(x.image)&&!broken[x._id]}
+  // "Warar la xiriira": the closest stories by sport/competition/region/section/category/tags and shared title words
+  function relatedOf(it,n){
     var kw={};F(it,'title').toLowerCase().split(/[^\p{L}\p{N}]+/u).forEach(function(w){if(w.length>4)kw[w]=1});
-    return items.filter(function(x){return x!==it&&!x.sponsored}).map(function(x){var s=0;
+    return items.filter(function(x){return x!==it&&!x.sponsored&&hasPhoto(x)}).map(function(x){var s=0;
       if(section(x)===section(it))s+=3;if(x.category===it.category)s+=2;if(it.sport&&x.sport===it.sport)s+=4;if(it.competition&&x.competition===it.competition)s+=3;if(it.region&&x.region===it.region)s+=3;
+      if(it.country&&x.country===it.country)s+=1;
       tags(it).forEach(function(t){if(tags(x).indexOf(t)>=0)s+=1});
       F(x,'title').toLowerCase().split(/[^\p{L}\p{N}]+/u).forEach(function(w){if(kw[w])s+=2});
       var age=Math.abs(new Date(x.publishedAt)-new Date(it.publishedAt))/864e5;s-=Math.min(2,age/7);return {x:x,s:s}})
-      .filter(function(o){return o.s>2}).sort(function(a,b){return b.s-a.s}).slice(0,3).map(function(o){return o.x});
+      .filter(function(o){return o.s>2}).sort(function(a,b){return b.s-a.s}).slice(0,n||3).map(function(o){return o.x});
   }
+  // "Ugu akhriska badan": the most-read articles of the last 7 days, from our own visitor counter (workers/admin GET /top,
+  // article ids only). Loaded once per page; until it arrives, or when it cannot be reached, the newest stories are shown
+  // under the heading "Ugu dambeeyay" instead, so the heading never claims what the numbers do not say.
+  var TOP=null,topAsked=false;
+  function loadTop(){if(topAsked)return;topAsked=true;
+    var sc=document.querySelector('script[src*="stats"][data-endpoint]');var end=sc&&sc.getAttribute('data-endpoint');if(!end||!/^https:\/\//.test(end)||!window.fetch)return;
+    fetch(end.replace(/\/+$/,'')+'/top',{mode:'cors',credentials:'omit'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+      if(!j||!Array.isArray(j.ids))return;TOP=j.ids.filter(function(x){return typeof x==='string'});
+      var box=document.querySelector('#story .mostread');if(box&&box.dataset.id)box.replaceWith(mostReadBox(box.dataset.id,box.dataset.skip.split(' ')))}).catch(function(){})}
+  function mostReadBox(id,skip){
+    var ok=function(x){return x&&x._id!==id&&skip.indexOf(x._id)<0&&!x.sponsored&&hasPhoto(x)};var list=[],real=0;
+    if(TOP){var byId={};items.forEach(function(x){byId[x._id]=x});TOP.forEach(function(k){var x=byId[k];if(list.length<5&&ok(x)&&list.indexOf(x)<0)list.push(x)});real=list.length}
+    if(real<3){list=[];real=0}
+    newestFirst(items).forEach(function(x){if(list.length<5&&ok(x)&&list.indexOf(x)<0)list.push(x)});
+    var sec0=el('section','mostread');sec0.dataset.id=id;sec0.dataset.skip=skip.join(' ');if(!list.length){sec0.hidden=true;return sec0}
+    sec0.append(head(real?tr('mostRead'):tr('latestShort'),'red'));var ol=el('ol','mrlist');
+    list.forEach(function(x,i){var li=el('li');var a=el('a');a.href=href(x);var n=el('b','mrn',String(i+1));n.setAttribute('aria-hidden','true');
+      var tx=el('span','mrt');tx.append(tEl('h4',null,x,'title'),meta(x));a.append(n,ph(x,null,false,'120px'),tx);li.append(a);ol.append(li)});
+    sec0.append(ol);return sec0}
   function fsGet(){var v=parseInt(lsGet(LS.fs),10);return v>=15&&v<=24?v:0}
   function fsApply(){var v=fsGet();document.documentElement.style.setProperty('--fs-article',v?v+'px':'')}
   function renderStory(id){
@@ -536,16 +579,22 @@
     // share: the article's own page on Wartabiye TV
     var url=articleUrl(it),title=F(it,'title'),enc=encodeURIComponent(url),txt=encodeURIComponent(title+' — Wartabiye TV');
     var sh=el('div','share');sh.setAttribute('aria-label',tr('share'));
+    // WhatsApp first (owner's request, 22 Dec 2026): Somali readers share news mostly on WhatsApp, so a big green button
+    // sits above the share row and again under the text; on a phone a small sticky one follows while the reader is in the text.
+    // The message is the title in bold, then the article's own Wartabiye TV link.
+    var waHref='https://wa.me/?text='+encodeURIComponent('*'+title+'*\n'+url);
+    function waBtn(cls){var a=el('a',cls);a.href=waHref;a.target='_blank';a.rel='noopener';a.innerHTML=svg(WA_PATH);a.append(el('span',null,tr('waShare')));
+      a.setAttribute('data-share','whatsapp');return a}
+    var waTop=waBtn('wabig');
     function sbtn(cls,label,u,path){var a=el('a',cls);a.href=u;a.target='_blank';a.rel='noopener';a.innerHTML=svg(path);a.append(label);sh.append(a)}
     sbtn('fb','Facebook','https://www.facebook.com/sharer/sharer.php?u='+enc,FB_MONO);
-    sbtn('wa','WhatsApp','https://wa.me/?text='+txt+'%20'+enc,'M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.7-.1 1.3z');
     sbtn('x','X','https://x.com/intent/post?text='+txt+'&url='+enc,'M18.2 2H21l-6.5 7.4L22 22h-6l-4.7-6.2L5.9 22H3.1l7-8L2 2h6.1l4.3 5.7zm-1 18h1.6L7 3.7H5.3z');
     sbtn('tg','Telegram','https://t.me/share/url?url='+enc+'&text='+txt,'M21.5 3.5 2.8 10.7c-1.3.5-1.2 1.3-.2 1.6l4.8 1.5 1.8 5.6c.2.7.4.9.9.9.4 0 .6-.2.9-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.6zM8.9 13.4l9.3-5.9c.4-.3.8-.1.5.2l-7.9 7.2-.3 3.2z');
     sbtn('li','LinkedIn','https://www.linkedin.com/sharing/share-offsite/?url='+enc,'M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6c.5-1 1.8-1.9 3.7-1.9 4 0 4.7 2.6 4.7 6V21h-4v-5.1c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4z');
     var cp=el('button','cp');cp.type='button';cp.innerHTML=svg('M8 3h11a2 2 0 0 1 2 2v11h-2V5H8zM4 7h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z');cp.append(tr('copy'));
     cp.addEventListener('click',function(){var done=function(){cp.lastChild.textContent=tr('copied')};try{navigator.clipboard.writeText(url).then(done,function(){})}catch(e){}});sh.append(cp);
     if(navigator.share){var ns=el('button','ns');ns.type='button';ns.innerHTML=svg('M18 8a3 3 0 1 0-2.8-4M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4');ns.append(tr('shareMore'));ns.addEventListener('click',function(){navigator.share({title:title,url:url}).catch(function(){})});sh.append(ns)}
-    A.append(sh);
+    A.append(waTop,sh);
     // imageSize 'small' (set per article in data/news/<id>.json): a smaller portrait photo, centred under the title
     var fig=el('figure','figure'+(it.imageSize==='small'?' small':''));fig.append(ph(it,'hero',true));
     if(imgUrl(it.image)){var fc=photoCaption(it);if(fc.childNodes.length)fig.append(fc)}
@@ -567,6 +616,14 @@
       var pdf=imgUrl(dcm.pdf);if(pdf){var pl=el('a','docpdf','PDF ↓');pl.href=pdf;pl.target='_blank';pl.rel='noopener';pl.setAttribute('download','');dsec.append(pl)}
       if(dsec.childNodes.length)A.append(dsec)}
     if(id===window.WARTABIYE_STORY){var tpn=topicsNav();if(tpn)A.append(tpn)}
+    var waEnd=waBtn('wabig end');A.append(waEnd);
+    // sticky button on phones: shown once the top button has scrolled away, hidden again when the bottom one is on screen
+    var waFab=waBtn('wafab');waFab.setAttribute('aria-hidden','true');waFab.tabIndex=-1;A.append(waFab);
+    // (a scroll check, not an IntersectionObserver: a fast fling can jump the top button from below the screen to above it in one step)
+    var waTick=0;function waChk(){waTick=0;if(!waFab.isConnected){removeEventListener('scroll',waOn);removeEventListener('resize',waOn);return}
+      var h=innerHeight;waFab.classList.toggle('on',waTop.getBoundingClientRect().bottom<0&&waEnd.getBoundingClientRect().top>h)}
+    function waOn(){if(!waTick)waTick=requestAnimationFrame(waChk)}
+    addEventListener('scroll',waOn,{passive:true});addEventListener('resize',waOn);waOn();
     A.append(edFooter(it));
     var ad=adSlot('article');if(ad){ad.style.marginTop='24px';A.append(ad)}
     // previous / next in the same section
@@ -574,9 +631,12 @@
     if(sl.length>1){var pg=el('nav','pager');pg.setAttribute('aria-label',tr('prev')+' / '+tr('next'));
       var nw=sl[i-1],old=sl[i+1];if(old){var pa=el('a','pv');pa.href=href(old);pa.append(el('small',null,'← '+tr('prev')),tEl('b',null,old,'title'));pg.append(pa)}else pg.append(el('span'));
       if(nw){var na=el('a','nx');na.href=href(nw);na.append(el('small',null,tr('next')+' →'),tEl('b',null,nw,'title'));pg.append(na)}A.append(pg)}
-    var rel=relatedOf(it);if(rel.length<3)rel=rel.concat(items.filter(function(x){return x!==it&&rel.indexOf(x)<0&&section(x)===s&&!x.sponsored}).slice(0,3-rel.length));
+    // "Warar la xiriira" (6 stories on the same topic, with photos) and "Ugu akhriska badan" (5 most read), so a reader
+    // who finishes one article finds the next one right away. Links stay in the language on screen.
+    var rel=relatedOf(it,6);if(rel.length<6)rel=rel.concat(newestFirst(items.filter(function(x){return x!==it&&rel.indexOf(x)<0&&section(x)===s&&!x.sponsored&&hasPhoto(x)})).slice(0,6-rel.length));
     if(rel.length){var r=el('section','related');r.append(head(tr('related')));var g=el('div','rgrid');
       rel.forEach(function(x){var a=el('a');a.href=href(x);var c=catTag(x);a.append(ph(x));if(c)a.append(c);a.append(tEl('h4',null,x,'title'),meta(x));g.append(a)});r.append(g);A.append(r)}
+    if(!it._preview){A.append(mostReadBox(it._id,rel.map(function(x){return x._id})));loadTop()}
     var bk=el('a','back',tr('back'));bk.href='./';A.append(bk);
     fillSide($('storySide'),[sideTrending(),adSlot('sidebar'),sideLatest(items.filter(function(x){return x!==it})),sideFollow()]);
   }
@@ -602,14 +662,14 @@
     setTitle(tr(HUBK[kind].t));
     var all=newestFirst(items.filter(function(x){return inHub(x,kind)}));var list=all.slice(0,capOf(all));
     var lay=el('div','wrap layout');var main=el('div');var side=el('aside','sidebar');lay.append(main,side);
-    function draw(){main.innerHTML='';var q='';var l=list;var hidden=L==='so'?0:ALL.filter(function(x){return inHub(x,kind)&&items.indexOf(x)<0}).length;if(hidden){var gp=trGap();if(gp){gp.firstChild.textContent=trf('trHidden',{n:hidden});main.append(gp)}}
+    function draw(){main.innerHTML='';var q='';var l=list;var hidden=L==='so'?0:PART&&CNTS.so&&CNTS[L]?Math.max(0,(CNTS.so.hub[kind]||0)-(CNTS[L].hub[kind]||0)):ALL.filter(function(x){return inHub(x,kind)&&items.indexOf(x)<0}).length;if(hidden){var gp=trGap();if(gp){gp.firstChild.textContent=trf('trHidden',{n:hidden});main.append(gp)}}
       if(!l.length){main.append(head(tr(HUBK[kind].l)),el('p','empty',loaded?(q?tr('noMatch'):tr(HUBK[kind].n)):tr('loadingStory')));return}
       var lead=l[0];var rest=l.slice(1);
       main.append(head(tr(HUBK[kind].l)),cardsGrid([lead],true,'one'));
       // Ciyaaraha: live scores and the latest final results right under the lead story (assets/media.js scoreStrip)
       if(kind==='sports'&&window.WT_MEDIA&&WT_MEDIA.scoreStrip){var sh=el('div');main.append(sh);WT_MEDIA.scoreStrip(sh)}
       if(rest.length){var s2=el('section','secblock');var g=cardsGrid([]);s2.append(g);main.append(s2);
-        pager(s2,rest,function(part){part.forEach(function(it){g.append(card(it))})},all.length>list.length?'#raadi?s='+kind:null)}}
+        var fc=fullCnt();pager(s2,rest,function(part){part.forEach(function(it){g.append(card(it))})},all.length>list.length||(fc&&fc.hub&&fc.hub[kind]||0)>list.length?'#raadi?s='+kind:null)}}
     draw();
     fillSide(side,[adSlot('sidebar'),sideLatest(items.filter(function(x){return !inHub(x,kind)})),sideFollow()]);
     V.append(hubHead(kind),lay);
@@ -703,7 +763,7 @@
   }
   // reload data/news.json (LIVE News page): returns the ids of stories that were not there before; refreshes the ticker
   function reloadNews(){return getNews().then(function(j){return needLang(L).then(function(){return j},function(){return j})}).then(function(j){var before={};ALL.forEach(function(x){before[x._id]=1});
-    ALL=keepTexts(newsList(j));
+    var fr=keepTexts(newsList(j));if(j.top&&j.since){var sn={};fr.forEach(function(x){sn[x._id]=1});fr=fr.concat(ALL.filter(function(x){return !sn[x._id]&&String(x.publishedAt||'')<j.since}))}ALL=fr;
     if(j.lastRunAt)window.WARTABIYE_LAST_RUN=j.lastRunAt;window.WARTABIYE_LAST_OK=j.lastSuccessAt||j.lastRunAt||null;syncItems();renderTicker();
     return items.filter(function(x){return !before[x._id]}).map(function(x){return x._id})})}
 
@@ -750,13 +810,17 @@
   // (7 Dec 2026) these texts are loaded only when one of these pages is opened, not on every page
   var pagesP=null;
   function needPages(){if(pagesP)return pagesP;pagesP=getJSON('data/pages.json').then(function(j){PAGES=j;route()},function(e){pagesP=null;PAGES=PAGES||{};console.error('Wartabiye: pages.json load failed',e);route()});return pagesP}
+  // [words](#route) and [address](mailto:…) in these texts become links (same rule as tools/build_pages.py page_inline); nothing else is HTML
+  function pageRich(e,t){var rx=/\[([^\]\n]+)\]\((#[a-z0-9-]+|mailto:[^)\s]+)\)/g,m,i=0;t=String(t);
+    while((m=rx.exec(t))){if(m.index>i)e.append(t.slice(i,m.index));var a=el('a',null,m[1]);a.href=m[2];e.append(a);i=rx.lastIndex}
+    if(i<t.length)e.append(t.slice(i));return e}
   function renderStatic(key){
     var V=$('pageView');V.innerHTML='';var w=el('div','wrap page');var d=el('article','doc');w.append(d);V.append(w);
     if(!PAGES&&!pagesP){needPages()}
     var x=pageText(PAGES&&PAGES[key]);if(!x){d.append(el('p','empty',loaded&&PAGES?tr('notFound'):tr('loadingStory')));return}
     var t=x.t;soAttr(d,x.so);setTitle(t.title);d.append(el('h1',null,t.title));if(t.intro)d.append(el('p','intro',t.intro));
     (t.sections||[]).forEach(function(s){if(s.h)d.append(el('h2',null,s.h));String(s.p||'').split(/\n+/).forEach(function(line){line=line.trim();if(!line)return;
-      if(/^[-•] /.test(line)){var ul=d.lastChild&&d.lastChild.tagName==='UL'?d.lastChild:d.appendChild(el('ul'));ul.append(el('li',null,line.slice(2)))}else d.append(el('p',null,line))})});
+      if(/^[-•] /.test(line)){var ul=d.lastChild&&d.lastChild.tagName==='UL'?d.lastChild:d.appendChild(el('ul'));ul.append(pageRich(el('li'),line.slice(2)))}else d.append(pageRich(el('p'),line))})});
     if(PAGES.updated)d.append(el('p','upd',(L==='so'?'La cusbooneysiiyay: ':L==='ar'?'آخر تحديث: ':L==='fr'?'Mis à jour : ':L==='nl'?'Laatst bijgewerkt: ':L==='it'?'Ultimo aggiornamento: ':L==='de'?'Zuletzt aktualisiert: ':L==='tr'?'Son güncelleme: ':L==='es'?'Última actualización: ':L==='zh'?'最后更新：':L==='ru'?'Последнее обновление: ':'Last updated: ')+dayMonthYear(new Date(PAGES.updated+'T12:00:00+03:00'))));
     var c=el('p');var a=el('a','btn primary',tr('contact'));a.href='#xiriir';c.append(a);c.style.marginTop='22px';d.append(c);
   }
@@ -1119,6 +1183,7 @@
     if(base==='ciyaaraha-toos'&&(!SITE||!sec('liveSports'))){base=h='ciyaaraha';if(SITE&&(location.hash||'').indexOf('#ciyaaraha-toos')===0)history.replaceState(null,'',location.pathname+location.search+'#ciyaaraha')}
     var page=!story&&!cat&&['ciyaaraha','caalamka','bariga-afrika','soomaaliya','wararka-tooska','muuqaal','toos','ciyaaraha-toos','raadi','kaydsan','xiriir','xayeysiimaha','nala-shaqee','ilaha-xaaladda','kaydka','mowduuc'].concat(Object.keys(PAGE_ROUTES)).indexOf(base)>=0?base:null;
     var isHome=!story&&!page;
+    if(PART&&loaded&&(cat||query||['raadi','kaydsan','kaydka','mowduuc'].indexOf(base)>=0))needAll();
     $('homeView').hidden=!isHome;$('storyView').hidden=!story;$('pageView').hidden=!page;$('barnaamijyada').hidden=!isHome||!sec('programmes');
     var navKey=story?'':cat?'qayb-'+cat:page?page:(base===''||base==='hoyga'?'hoyga':'');
     document.querySelectorAll('[data-nav]').forEach(function(a){a.classList.toggle('on',a.dataset.nav===navKey);if(a.dataset.nav===navKey)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -1293,7 +1358,7 @@
   window.addEventListener('hashchange',function(){closeMenu(false)});
   menuX();
   var sb=$('searchBtn'),sbar=$('searchBar'),q=$('q');
-  sb.addEventListener('click',function(){sbar.hidden=!sbar.hidden;sb.setAttribute('aria-expanded',String(!sbar.hidden));if(!sbar.hidden)q.focus();else{q.value='';query='';route()}});
+  sb.addEventListener('click',function(){sbar.hidden=!sbar.hidden;sb.setAttribute('aria-expanded',String(!sbar.hidden));if(!sbar.hidden){q.focus();needAll()}else{q.value='';query='';route()}});
   q.addEventListener('input',function(){query=q.value.trim().toLowerCase();var b=location.hash.split('?')[0];if(b.indexOf('#war-')===0||(b&&b!=='#hoyga'&&b.indexOf('#qayb-')!==0)){location.hash='hoyga'}else route()});
   q.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();location.hash=hubHash('raadi',{q:q.value.trim()}).slice(1)}});
   function tickBtn(){var b=$('tickBtn');if(!b)return;b.setAttribute('aria-pressed',String(tickPaused));b.setAttribute('aria-label',tr(tickPaused?'playTicker':'pauseTicker'));b.title=b.getAttribute('aria-label');b.innerHTML=tickPaused?svg('M8 5v14l11-7z'):svg('M7 5h4v14H7zM13 5h4v14h-4z')}
@@ -1322,32 +1387,47 @@
   // opened. Now the page first asks for the tiny data/lite/ver.json (always fresh), then for so.json?v=<ver>: the same
   // publication comes from the browser's cache, a new one is downloaded at once. If the two do not match (GitHub Pages
   // still busy publishing), or ver.json is missing (an older publication), the list is downloaded fresh as before.
-  function listFile(){return getJSON('data/lite/ver.json').then(function(v){if(!v||!v.ver)throw new Error('no ver');
-      return fetch('data/lite/so.json?v='+encodeURIComponent(v.ver)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(!j||j.ver!==v.ver)throw new Error('ver mismatch');return j})})
+  // first the newest part (data/lite/top/so.json, 22 Dec 2026); the whole list once a reader has needed it (needAll), or
+  // when the part is missing (an older publication)
+  function listFile(){var all=ALLD,w=window.WT_LIST;window.WT_LIST=null;if(w&&!all)return w.catch(function(){return listFile()});return getJSON('data/lite/ver.json').then(function(v){if(!v||!v.ver)throw new Error('no ver');
+      function one(u){return fetch(u+'?v='+encodeURIComponent(v.ver)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(!j||j.ver!==v.ver)throw new Error('ver mismatch');return j})}
+      return all?one('data/lite/so.json'):one('data/lite/top/so.json').catch(function(){return one('data/lite/so.json')})})
     .catch(function(){return getJSON('data/lite/so.json')})}
-  function getNews(){return listFile().then(function(j){if(!j||!j.ver||!Array.isArray(j.news))throw new Error('no data/lite');j._lite=true;SPLIT=true;if(VER!==j.ver){VER=j.ver;LT={};ltP={}}lsSet('wartabiye-ver',j.ver);return j})
+  function getNews(){return listFile().then(function(j){if(!j||!j.ver||!Array.isArray(j.news))throw new Error('no data/lite');j._lite=true;SPLIT=true;
+      PART=!!j.top;if(PART)CNTS.so={n:j.n,cnt:j.cnt||{},hub:j.hub||{}};if(VER!==j.ver){VER=j.ver;LT={};LTF={};ltP={}}lsSet('wartabiye-ver',j.ver);return j})
     .catch(function(){SPLIT=false;return getJSON('data/news-lite.json').then(function(j){if(j&&!Array.isArray(j))j._lite=true;return j},function(){return fullNews()})})}
   // one language's titles and summaries for the lists (data/lite/<lang>.json), joined to the Somali list
-  function langReady(l){return l==='so'||!SPLIT||!!LT[l]}
+  function langReady(l){return l==='so'||!SPLIT||(!!LT[l]&&(PART||!!LTF[l]))}
   function addLang(list,l){var t=LT[l];if(!t)return list;list.forEach(function(x){if(x._lite&&t[x._id]&&!x[l])x[l]=t[x._id]});return list}
   function addLangs(list){Object.keys(LT).forEach(function(l){addLang(list,l)});return list}
-  function needLang(l){if(langReady(l))return Promise.resolve();if(ltP[l])return ltP[l];var v=VER;
-    var e0=EARLY[l];if(e0){delete EARLY[l];ltP[l]=e0.then(function(j){if(j&&j.ver===VER&&j.t){LT[l]=j.t;addLang(ALL,l);return}ltP[l]=null;return needLang(l)});return ltP[l]}
-    ltP[l]=fetch('data/lite/'+l+'.json?v='+encodeURIComponent(v)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+' data/lite/'+l+'.json');return r.json()})
-      .then(function(j){if(v!==VER)return needLang(l);LT[l]=j&&j.t||{};addLang(ALL,l)},
+  function needLang(l){if(langReady(l))return Promise.resolve();if(ltP[l])return ltP[l];var v=VER,part=PART,u='data/lite/'+(part?'top/':'')+l+'.json';
+    var e0=EARLY[l];delete EARLY[l];if(e0&&part){ltP[l]=e0.then(function(j){if(j&&j.ver===VER&&j.t&&PART){LT[l]=j.t;LTF[l]=false;if(j.cnt)CNTS[l]={n:j.n,cnt:j.cnt,hub:j.hub||{}};addLang(ALL,l);return}ltP[l]=null;return needLang(l)});return ltP[l]}
+    ltP[l]=fetch(u+'?v='+encodeURIComponent(v)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+' '+u);return r.json()})
+      .then(function(j){if(v!==VER||part!==PART){ltP[l]=null;return needLang(l)}LT[l]=j&&j.t||{};LTF[l]=!part;if(j&&j.cnt)CNTS[l]={n:j.n,cnt:j.cnt,hub:j.hub||{}};addLang(ALL,l)},
         // the small file is missing (an older publication): every language at once from data/news-lite.json
         function(e){ltP[l]=null;console.error('Wartabiye: language file failed',e);return getJSON('data/news-lite.json').then(function(j){var by={};(j.news||[]).forEach(function(o){by[o.id]=o});
-          Object.keys(LANGS).forEach(function(k){if(k==='so')return;var t={};(j.news||[]).forEach(function(o){if(o[k]&&typeof o[k]==='object')t[o.id]=o[k]});LT[k]=t;addLang(ALL,k)})})});
+          Object.keys(LANGS).forEach(function(k){if(k==='so')return;var t={};(j.news||[]).forEach(function(o){if(o[k]&&typeof o[k]==='object')t[o.id]=o[k]});LT[k]=t;LTF[k]=true;addLang(ALL,k)})})});
     return ltP[l]}
   // one article with its full text in every language (data/story/<id>.json); the whole data/news.json only if it is missing
   function needStory(id){if(FULL)return Promise.resolve();if(!SPLIT)return needFull();if(storyP[id])return storyP[id];
-    var e0=id===window.WARTABIYE_STORY&&EV===VER&&EARLY.story;delete EARLY.story;
-    storyP[id]=(e0?e0.then(function(o){return o||Promise.reject(new Error('early story'))}):Promise.reject()).catch(function(){
+    var e0=id===window.WARTABIYE_STORY&&EARLY.story;delete EARLY.story;
+    storyP[id]=(e0?e0.then(function(o){return o&&(o._v?o._v===VER:EV===VER)?o:Promise.reject(new Error('early story'))}):Promise.reject()).catch(function(){
       return fetch('data/story/'+encodeURIComponent(id)+'.json?v='+encodeURIComponent(VER)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+' data/story/'+id+'.json');return r.json()})})
       .then(function(o){if(!o||typeof o.title!=='string')throw new Error('bad story '+id);o=Object.assign({},o);o._id=o._id||o.id;var found=false;
         ALL=ALL.map(function(x){if(x._id===id){found=true;return o}return x});if(!found)ALL=ALL.concat([o]).sort(function(a,b){return a.publishedAt<b.publishedAt?1:-1});syncItems();
         var h=location.hash.slice(1);if(h==='war-'+id||(!h&&window.WARTABIYE_STORY===id))route()},function(e){storyP[id]=null;console.error('Wartabiye: story file failed',e);return needFull()});
     return storyP[id]}
+  // the whole list (data/lite/so.json and the reader's language): search, a category, the archive, a topic, saved stories
+  function needAll(){if(!PART||!loaded)return Promise.resolve();if(allP)return allP;var v=VER;
+    allP=fetch('data/lite/so.json?v='+encodeURIComponent(v)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+' data/lite/so.json');return r.json()})
+      .then(function(j){return j&&j.ver===v?j:getJSON('data/lite/so.json')})
+      .then(function(j){if(!j||!j.ver||!Array.isArray(j.news))throw new Error('no data/lite/so.json');j._lite=true;
+        if(VER!==j.ver){VER=j.ver;LT={};LTF={};lsSet('wartabiye-ver',j.ver)}PART=false;ALLD=true;ltP={};
+        var full=keepTexts(newsList(j)),seen={};full.forEach(function(x){seen[x._id]=1});
+        ALL=full.concat(ALL.filter(function(x){return !seen[x._id]&&!x._lite})).sort(function(a,b){return a.publishedAt<b.publishedAt?1:-1});
+        return L==='so'?null:needLang(L).catch(function(){})})
+      .then(function(){syncItems();renderSidebars();route()},function(e){allP=null;console.error('Wartabiye: full list failed',e)});
+    return allP}
   // a refreshed small list keeps the article texts already loaded
   function keepTexts(l){var old={};ALL.forEach(function(x){if(!x._lite)old[x._id]=x});return l.map(function(o){var x=old[o._id];return x&&x.publishedAt===o.publishedAt?x:o})}
   function needFull(){if(fullP)return fullP;fullP=fullNews().then(function(j){var full=newsList(j),seen={};full.forEach(function(x){seen[x._id]=1});
@@ -1364,6 +1444,8 @@
     if(/^[a-z0-9-]+$/i.test(pv)){try{var po=await getJSON('data/news/'+pv+'.json');po._id=po.id=pv;po._preview=true;
       ALL=ALL.filter(function(x){return x._id!==pv}).concat([po]).sort(function(a,b){return a.publishedAt<b.publishedAt?1:-1});if(location.hash.indexOf('#war-')!==0)history.replaceState(null,'',location.pathname+location.search+'#war-'+encodeURIComponent(pv))}catch(e){console.error('Wartabiye: preview load failed',e)}}
     if(!ALL.some(function(x){return x._lite}))FULL=true;
+    // an article page in another language than its HTML asks for its own file now, while the language file loads
+    var sid1=window.WARTABIYE_STORY;if(sid1&&!location.hash&&L!==PAGE_L&&SPLIT&&!FULL)needStory(sid1).catch(function(){});
     // a reader in another language gets that language's small file before the first render (the last choice wins)
     for(var lw=0;lw<3;lw++){var l0=pendL||L;try{await needLang(l0)}catch(e){}if((pendL||L)===l0)break}
     if(pendL){L=pendL;pendL=null;langBtnShow(L,false);applyLang()}

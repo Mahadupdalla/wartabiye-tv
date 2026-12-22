@@ -818,14 +818,14 @@
       el.append(section('Homepage sections', 'Switch whole parts of the homepage on or off. Pins, the lead story and banners are on the Homepage screen.', h('div', null, secBox,
         h('button', { class: 'btn', type: 'button', text: 'Save sections', onclick: function () { S.sections = secs; saveSite('homepage sections', 'sections', secs); } }))));
       // notifications
-      var pe = C().check(N.pushEnabled, 'Send browser push alerts'), qh = C().check(N.quietHours && N.quietHours.enabled, 'Quiet hours (no routine alerts at night)');
+      var pe = C().check(N.pushEnabled, 'Send browser push alerts'), ev = C().check(N.everyStory, 'Send EVERY new story to every subscriber (ignores daily limits and quiet hours)'), qh = C().check(N.quietHours && N.quietHours.enabled, 'Quiet hours (no routine alerts at night)');
       var qf = C().inp(N.quietHours && N.quietHours.from, { type: 'number', min: 0, max: 23 }), qt = C().inp(N.quietHours && N.quietHours.to, { type: 'number', min: 0, max: 23 });
       var mr = C().inp(N.maxRoutinePerDay, { type: 'number', min: 0, max: 50 }), mb = C().inp(N.maxBreakingPerDay, { type: 'number', min: 0, max: 20 });
       var nc = Object.assign({}, N.categories || {}), ncBox = h('div', { class: 'chips' }, Object.keys(nc).map(function (k) { var c = C().check(nc[k], k); c.firstChild.addEventListener('change', function () { nc[k] = c.firstChild.checked; }); return c; }));
-      el.append(section('Notifications', 'Browser alerts to readers who subscribed. ' + (N.workerUrl ? '' : 'Push sending is not set up yet (no push service address), so alerts are not sent even when switched on.'), h('div', null, pe, ncBox,
+      el.append(section('Notifications', 'Browser alerts to readers who subscribed. ' + (N.workerUrl ? '' : 'Push sending is not set up yet (no push service address), so alerts are not sent even when switched on.'), h('div', null, pe, ev, ncBox,
         h('div', { class: 'two' }, C().field('Routine alerts per day (max)', mr), C().field('Breaking alerts per day (max)', mb)), qh, h('div', { class: 'two' }, C().field('Quiet from (hour)', qf), C().field('Quiet until (hour)', qt)),
         h('button', { class: 'btn', type: 'button', text: 'Save notifications', onclick: function () {
-          var N2 = Object.assign({}, N, { pushEnabled: pe.firstChild.checked, categories: nc, maxRoutinePerDay: +mr.value || 0, maxBreakingPerDay: +mb.value || 0, quietHours: { enabled: qh.firstChild.checked, from: +qf.value || 0, to: +qt.value || 0 } });
+          var N2 = Object.assign({}, N, { pushEnabled: pe.firstChild.checked, everyStory: ev.firstChild.checked, categories: nc, maxRoutinePerDay: +mr.value || 0, maxBreakingPerDay: +mb.value || 0, quietHours: { enabled: qh.firstChild.checked, from: +qf.value || 0, to: +qt.value || 0 } });
           C().commitFiles([{ path: 'data/notify-settings.json', text: JSON.stringify(N2, null, 1) + '\n', expect: NS && NS.oid }], 'Maamul: ogeysiisyada').then(function (c) {
             C().track('Notification settings saved', c, { url: site() + 'data/notify-settings.json', field: 'pushEnabled', value: N2.pushEnabled }, null); V.settings(el);
           }).catch(function (e) { C().toast(e.message, true); });
@@ -845,7 +845,7 @@
   };
 
   // ---------------------------------------------------------------- admin-wide search (top bar, also Ctrl+K or /)
-  var SCREENS = [['dashboard', 'Overview'], ['analytics', 'Analytics'], ['articles', 'Articles'], ['somalia', 'Somalia news'], ['world', 'World news'], ['sports', 'Sports news'], ['sections', 'Sections & categories'], ['live', 'LIVE News'],
+  var SCREENS = [['dashboard', 'Overview'], ['analytics', 'Analytics'], ['report', 'Advertiser report'], ['articles', 'Articles'], ['somalia', 'Somalia news'], ['world', 'World news'], ['sports', 'Sports news'], ['sections', 'Sections & categories'], ['live', 'LIVE News'],
     ['media', 'Media Library'], ['homepage', 'Homepage editor'], ['ads', 'Advertising'], ['automation', 'News automation'], ['health', 'SEO & website health'], ['settings', 'Website settings'], ['notifications', 'Notifications'], ['security', 'Security & sessions'], ['editor', 'Full editor']];
   function setupSearch() {
     var box = document.getElementById('gsearch'), res = document.getElementById('gresults');
