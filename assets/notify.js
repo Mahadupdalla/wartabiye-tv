@@ -248,7 +248,10 @@
   // language change: re-label
   new MutationObserver(function(){badge();if(!panel.hidden)draw()}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   badge();
-  refresh(true).then(function(){if(canAsk())setTimeout(ask,ASK_DELAY)});
+  // the bell's list is asked for once the page has finished loading (22 Dec 2026), so on a phone it does not compete
+  // with the news and the photos of the first view
+  function start(){refresh(true).then(function(){if(canAsk())setTimeout(ask,ASK_DELAY)})}
+  if(document.readyState==='complete')setTimeout(start,0);else window.addEventListener('load',function(){setTimeout(start,0)},{once:true});
   setInterval(function(){if(document.visibilityState==='visible')refresh(false)},POLL_MS);
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&FEED&&Date.now()-ms(FEED.generatedAt||0)>POLL_MS)refresh(false)});
   window.WT_NOTIFY={refresh:refresh,items:function(){return ITEMS},open:open,ask:ask};

@@ -116,14 +116,21 @@
   // data/lite/<lang>.json (one language's titles and summaries, only for a reader of that language, cached by the
   // browser per publication "ver"). An article's full text comes from data/story/<id>.json (a few KB), not data/news.json.
   var SPLIT=false,VER='',LT={},ltP={},storyP={},pendL=null;
+  // Faster first page on phones (22 Dec 2026): the page first loads data/lite/top/so.json (and data/lite/top/<lang>.json),
+  // only the stories the home, section and article pages show (the last 8 days and the 60 newest of each section), about a
+  // sixth of the full list. PART is true while only that part is loaded; CNTS holds the counts of the full list that come
+  // with it (categories, sections, total), so menus and notes stay right. The full list (data/lite/so.json) is loaded only
+  // when a reader opens search, a category, the archive, a topic or their saved stories (needAll), and then stays.
+  var PART=false,ALLD=false,allP=null,LTF={},CNTS={};
   // A reader in another language than the page's own HTML (a refresh after choosing Arabic, for example): the page's
   // Somali stories are hidden (html.wt-wait, set before the first paint by the small script in <head>) until the same
   // stories are shown in the reader's language, so a refresh never shows another language first. The files for that
   // language (and the article) are asked for at once, with the publication "ver" of the reader's last visit (browser cache).
   var PAGE_L=window.WARTABIYE_LANG||'so',EV=lsGet('wartabiye-ver')||'',EARLY={};
   function early(u){return fetch(u+(EV?'?v='+encodeURIComponent(EV):'')).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(function(){return null})}
-  if(L!=='so')EARLY[L]=early('data/lite/'+L+'.json');
-  if(window.WARTABIYE_STORY&&L!==PAGE_L&&EV)EARLY.story=early('data/story/'+encodeURIComponent(window.WARTABIYE_STORY)+'.json');
+  // (the small script in <head> may already have asked for it, with the publication's "ver": window.WT_LANGP)
+  if(L!=='so')EARLY[L]=window.WT_LANGP&&WT_LANGP.l===L?WT_LANGP.p.catch(function(){return null}):early('data/lite/top/'+L+'.json');
+  if(window.WARTABIYE_STORY&&L!==PAGE_L){if(window.WT_STORYP)EARLY.story=WT_STORYP.catch(function(){return null});else if(EV)EARLY.story=early('data/story/'+encodeURIComponent(window.WARTABIYE_STORY)+'.json')}
   function unwait(){document.documentElement.classList.remove('wt-wait')}
   // (7 Dec 2026, readers on phones: "the news gets mixed"): on a slow connection the stories used to be shown after 15 s
   // in the page's own language (Somali) under menus already in the reader's language. They now stay hidden (spinner)
@@ -133,7 +140,11 @@
   // which hub an article belongs to: explicit "section" or derived from the category (old articles have no section)
   // In a language other than Somali, only articles that have a real translation in that language are listed.
   // Untranslated articles are never mixed into the lists in Somali; a notice says how many are waiting and offers to switch.
-  function syncItems(){items=L==='so'?ALL.slice():ALL.filter(function(x){return trOf(x)||x._preview});HIDDEN=ALL.length-items.length}
+  function syncItems(){items=L==='so'?ALL.slice():ALL.filter(function(x){return trOf(x)||x._preview});HIDDEN=ALL.length-items.length;
+    if(PART&&L!=='so'&&CNTS.so&&CNTS[L])HIDDEN=Math.max(0,CNTS.so.n-CNTS[L].n)}
+  // counts of the full list while only its newest part is loaded (data/lite/top/*.json), else counted from the stories
+  function fullCnt(){return PART&&CNTS[L]?CNTS[L]:null}
+  function catCount(k){var c=fullCnt();return c?(c.cnt&&c.cnt[k])||0:items.filter(function(x){return x.category===k}).length}
   function trGap(){if(L==='so'||!HIDDEN||!loaded)return null;var d=el('div','trgap');d.setAttribute('role','note');
     d.append(el('span',null,trf('trHidden',{n:HIDDEN})));var b=el('button',null,tr('readSo'));b.type='button';b.lang='so';b.addEventListener('click',function(){setLang('so')});d.append(b);return d}
   function section(it){if(it.section==='sports'||it.section==='world'||it.section==='somalia')return it.section;if(it.category==='Ciyaaraha')return 'sports';if(it.category==='Adduunka')return 'world';return 'somalia'}
@@ -243,7 +254,9 @@
     if(iu&&!broken[it._id]){
       var im=document.createElement('img');var hero=cls==='hero';im.loading=hero?'eager':'lazy';im.decoding='async';if(hero)im.setAttribute('fetchpriority','high');im.alt=F(it,'imageAlt')||F(it,'title');
       // the browser picks the 480px version or the full photo for the size it is shown at, so cards stay sharp on phones
-      if(small&&full&&small!==full){im.srcset=small+' 480w, '+full+(big0?' 960w':' 1200w');im.sizes=sizes||(big?'(max-width:1000px) 100vw, 860px':'(max-width:640px) 92vw, (max-width:1000px) 46vw, 320px')}
+      // (22 Dec 2026) a recent photo also has a 720px copy ("mid"), which a phone picks for a card instead of the original
+      var mid=!LI&&!it.imageAnimated&&imgUrl(it.mid);
+      if(small&&full&&small!==full){im.srcset=small+' 480w, '+(mid&&mid!==full?mid+' 720w, ':'')+full+(big0?' 960w':' 1200w');im.sizes=sizes||(big?'(max-width:1000px) 100vw, 860px':'(max-width:640px) 92vw, (max-width:1000px) 46vw, 320px')}
       var FOC={top:'50% 15%',bottom:'50% 85%',left:'20% 50%',right:'80% 50%'};if(FOC[it.imageFocus])im.style.objectPosition=FOC[it.imageFocus];
       im.addEventListener('error',function(){im.remove();s.classList.add('none');var ill=s.querySelector('.illus');if(ill)ill.remove();s.querySelector('.phc').hidden=false;s.append(el('span','illus phtag',tr('phTag')));if(!broken[it._id]){broken[it._id]=1}});
       im.src=iu;s.append(im);has=true;if(it.imageKind==='illustrative')s.append(el('span','illus',tr('illus')));
@@ -351,12 +364,12 @@
   function sideLatest(list){if(!list.length||!sec('sidebarLatest'))return null;var l=box(tr('latestShort'));var mi=el('div','mini');
     list.slice(0,5).forEach(function(it){var a=el('a');a.href=href(it);var tx=el('span');tx.append(tEl('h4',null,it,'title'),meta(it));a.append(ph(it,null,false,'120px'),tx);mi.append(a)});l.append(mi);return l}
   function sideCats(){var c=box(tr('categories'));var cl=el('div','cats');
-    CATS.forEach(function(k){var n=items.filter(function(x){return x.category===k}).length;if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));cl.append(a)});c.append(cl);return c}
+    CATS.forEach(function(k){var n=catCount(k);if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));cl.append(a)});c.append(cl);return c}
   function fillSide(S,parts){S.innerHTML='';parts.forEach(function(p){if(p)S.append(p)})}
   function renderSidebars(){
     document.querySelectorAll('[data-side]').forEach(function(S){fillSide(S,[sideFollow(),sideTrending(),adSlot('sidebar'),sideLatest(noSport(items)),adSlot('video'),sideCats()])});
     var ft=$('ftrend');ft.innerHTML='';noSport(items).slice(0,3).forEach(function(it){var a=el('a');a.href=href(it);a.append(tEl('span',null,it,'title'),el('small',null,ago(it.publishedAt)));ft.append(a)});
-    var fc=$('fcats');fc.innerHTML='';CATS.forEach(function(k){var n=items.filter(function(x){return x.category===k}).length;if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));fc.append(a)});
+    var fc=$('fcats');fc.innerHTML='';CATS.forEach(function(k){var n=catCount(k);if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));fc.append(a)});
     updSavedBadge();
   }
 
@@ -406,7 +419,7 @@
     M.hidden=!showMosaic&&loaded;
     var rest=list;
     if(showMosaic){
-      M.innerHTML='';var fe=(SITE&&Array.isArray(SITE.featured)?SITE.featured:[]).map(function(f){var id=typeof f==='string'?f:f&&f.article;return list.find(function(x){return x._id===id})}).filter(pickLive);
+      var fe=(SITE&&Array.isArray(SITE.featured)?SITE.featured:[]).map(function(f){var id=typeof f==='string'?f:f&&f.article;return list.find(function(x){return x._id===id})}).filter(pickLive);
       var pinTop=list.filter(isPinned);fe=pinTop.concat(fe.filter(function(x){return pinTop.indexOf(x)<0}));
       // the featured tiles: editor's picks (data/site.json "featured") first, then the top of the mixed feed from the last 72 hours
       // (all sections and regions together); older stories only top them up when there are fewer than five fresh ones.
@@ -414,11 +427,16 @@
       var ranked=mixFeed(list.filter(function(x){return !x.sponsored}));var rf=ranked.filter(fresh);
       var pool=rf.length>=5?rf:rf.concat(ranked.filter(function(x){return rf.indexOf(x)<0}));
       var lead=fe[0]||leadOf(pool);var others=fe.slice(1).concat(pool.filter(function(x){return fe.indexOf(x)<0&&x!==lead}));
+      // the same five stories already on screen (the page's own HTML, or the last drawing) are not drawn again: the top
+      // photo stays where it is instead of being replaced by a new copy (faster first view on phones, 22 Dec 2026)
+      var sig=[lead].concat(others.slice(0,4)).map(href).join(' ')+' '+L;
+      if(!M.dataset.sig&&L===PAGE_L&&M.querySelector('a.tile.big img'))M.dataset.sig=[].map.call(M.querySelectorAll('a.tile'),function(a){return a.getAttribute('href')}).join(' ')+' '+PAGE_L;
+      if(M.dataset.sig!==sig){M.innerHTML='';M.dataset.sig=sig;
       [lead].concat(others.slice(0,4)).forEach(function(it,i){
         var a=el('a','tile'+(i===0?' big':''));a.href=href(it);var inn=el('span','in');var ct=catTag(it);if(ct)inn.append(ct);
         inn.append(tEl(i===0?'h2':'h3',null,it,'title'));if(i===0){if(F(it,'summary'))inn.append(tEl('p',null,it,'summary'));inn.append(meta(it))}
-        a.append(ph(it,null,i===0),inn);M.append(a);
-      });
+        a.append(ph(it,i===0?'hero':null,i===0),inn);M.append(a);
+      })}
       var inMosaic=[lead].concat(others.slice(0,4));
       // below the headlines every story stays in its own section (owner's decision, 8 Nov 2026 evening):
       // Somalia & East Africa first in the list, then World News and Sports blocks; newest first in each
@@ -644,14 +662,14 @@
     setTitle(tr(HUBK[kind].t));
     var all=newestFirst(items.filter(function(x){return inHub(x,kind)}));var list=all.slice(0,capOf(all));
     var lay=el('div','wrap layout');var main=el('div');var side=el('aside','sidebar');lay.append(main,side);
-    function draw(){main.innerHTML='';var q='';var l=list;var hidden=L==='so'?0:ALL.filter(function(x){return inHub(x,kind)&&items.indexOf(x)<0}).length;if(hidden){var gp=trGap();if(gp){gp.firstChild.textContent=trf('trHidden',{n:hidden});main.append(gp)}}
+    function draw(){main.innerHTML='';var q='';var l=list;var hidden=L==='so'?0:PART&&CNTS.so&&CNTS[L]?Math.max(0,(CNTS.so.hub[kind]||0)-(CNTS[L].hub[kind]||0)):ALL.filter(function(x){return inHub(x,kind)&&items.indexOf(x)<0}).length;if(hidden){var gp=trGap();if(gp){gp.firstChild.textContent=trf('trHidden',{n:hidden});main.append(gp)}}
       if(!l.length){main.append(head(tr(HUBK[kind].l)),el('p','empty',loaded?(q?tr('noMatch'):tr(HUBK[kind].n)):tr('loadingStory')));return}
       var lead=l[0];var rest=l.slice(1);
       main.append(head(tr(HUBK[kind].l)),cardsGrid([lead],true,'one'));
       // Ciyaaraha: live scores and the latest final results right under the lead story (assets/media.js scoreStrip)
       if(kind==='sports'&&window.WT_MEDIA&&WT_MEDIA.scoreStrip){var sh=el('div');main.append(sh);WT_MEDIA.scoreStrip(sh)}
       if(rest.length){var s2=el('section','secblock');var g=cardsGrid([]);s2.append(g);main.append(s2);
-        pager(s2,rest,function(part){part.forEach(function(it){g.append(card(it))})},all.length>list.length?'#raadi?s='+kind:null)}}
+        var fc=fullCnt();pager(s2,rest,function(part){part.forEach(function(it){g.append(card(it))})},all.length>list.length||(fc&&fc.hub&&fc.hub[kind]||0)>list.length?'#raadi?s='+kind:null)}}
     draw();
     fillSide(side,[adSlot('sidebar'),sideLatest(items.filter(function(x){return !inHub(x,kind)})),sideFollow()]);
     V.append(hubHead(kind),lay);
@@ -745,7 +763,7 @@
   }
   // reload data/news.json (LIVE News page): returns the ids of stories that were not there before; refreshes the ticker
   function reloadNews(){return getNews().then(function(j){return needLang(L).then(function(){return j},function(){return j})}).then(function(j){var before={};ALL.forEach(function(x){before[x._id]=1});
-    ALL=keepTexts(newsList(j));
+    var fr=keepTexts(newsList(j));if(j.top&&j.since){var sn={};fr.forEach(function(x){sn[x._id]=1});fr=fr.concat(ALL.filter(function(x){return !sn[x._id]&&String(x.publishedAt||'')<j.since}))}ALL=fr;
     if(j.lastRunAt)window.WARTABIYE_LAST_RUN=j.lastRunAt;window.WARTABIYE_LAST_OK=j.lastSuccessAt||j.lastRunAt||null;syncItems();renderTicker();
     return items.filter(function(x){return !before[x._id]}).map(function(x){return x._id})})}
 
@@ -1165,6 +1183,7 @@
     if(base==='ciyaaraha-toos'&&(!SITE||!sec('liveSports'))){base=h='ciyaaraha';if(SITE&&(location.hash||'').indexOf('#ciyaaraha-toos')===0)history.replaceState(null,'',location.pathname+location.search+'#ciyaaraha')}
     var page=!story&&!cat&&['ciyaaraha','caalamka','bariga-afrika','soomaaliya','wararka-tooska','muuqaal','toos','ciyaaraha-toos','raadi','kaydsan','xiriir','xayeysiimaha','nala-shaqee','ilaha-xaaladda','kaydka','mowduuc'].concat(Object.keys(PAGE_ROUTES)).indexOf(base)>=0?base:null;
     var isHome=!story&&!page;
+    if(PART&&loaded&&(cat||query||['raadi','kaydsan','kaydka','mowduuc'].indexOf(base)>=0))needAll();
     $('homeView').hidden=!isHome;$('storyView').hidden=!story;$('pageView').hidden=!page;$('barnaamijyada').hidden=!isHome||!sec('programmes');
     var navKey=story?'':cat?'qayb-'+cat:page?page:(base===''||base==='hoyga'?'hoyga':'');
     document.querySelectorAll('[data-nav]').forEach(function(a){a.classList.toggle('on',a.dataset.nav===navKey);if(a.dataset.nav===navKey)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -1339,7 +1358,7 @@
   window.addEventListener('hashchange',function(){closeMenu(false)});
   menuX();
   var sb=$('searchBtn'),sbar=$('searchBar'),q=$('q');
-  sb.addEventListener('click',function(){sbar.hidden=!sbar.hidden;sb.setAttribute('aria-expanded',String(!sbar.hidden));if(!sbar.hidden)q.focus();else{q.value='';query='';route()}});
+  sb.addEventListener('click',function(){sbar.hidden=!sbar.hidden;sb.setAttribute('aria-expanded',String(!sbar.hidden));if(!sbar.hidden){q.focus();needAll()}else{q.value='';query='';route()}});
   q.addEventListener('input',function(){query=q.value.trim().toLowerCase();var b=location.hash.split('?')[0];if(b.indexOf('#war-')===0||(b&&b!=='#hoyga'&&b.indexOf('#qayb-')!==0)){location.hash='hoyga'}else route()});
   q.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();location.hash=hubHash('raadi',{q:q.value.trim()}).slice(1)}});
   function tickBtn(){var b=$('tickBtn');if(!b)return;b.setAttribute('aria-pressed',String(tickPaused));b.setAttribute('aria-label',tr(tickPaused?'playTicker':'pauseTicker'));b.title=b.getAttribute('aria-label');b.innerHTML=tickPaused?svg('M8 5v14l11-7z'):svg('M7 5h4v14H7zM13 5h4v14h-4z')}
@@ -1362,32 +1381,47 @@
   // opened. Now the page first asks for the tiny data/lite/ver.json (always fresh), then for so.json?v=<ver>: the same
   // publication comes from the browser's cache, a new one is downloaded at once. If the two do not match (GitHub Pages
   // still busy publishing), or ver.json is missing (an older publication), the list is downloaded fresh as before.
-  function listFile(){return getJSON('data/lite/ver.json').then(function(v){if(!v||!v.ver)throw new Error('no ver');
-      return fetch('data/lite/so.json?v='+encodeURIComponent(v.ver)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(!j||j.ver!==v.ver)throw new Error('ver mismatch');return j})})
+  // first the newest part (data/lite/top/so.json, 22 Dec 2026); the whole list once a reader has needed it (needAll), or
+  // when the part is missing (an older publication)
+  function listFile(){var all=ALLD,w=window.WT_LIST;window.WT_LIST=null;if(w&&!all)return w.catch(function(){return listFile()});return getJSON('data/lite/ver.json').then(function(v){if(!v||!v.ver)throw new Error('no ver');
+      function one(u){return fetch(u+'?v='+encodeURIComponent(v.ver)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(!j||j.ver!==v.ver)throw new Error('ver mismatch');return j})}
+      return all?one('data/lite/so.json'):one('data/lite/top/so.json').catch(function(){return one('data/lite/so.json')})})
     .catch(function(){return getJSON('data/lite/so.json')})}
-  function getNews(){return listFile().then(function(j){if(!j||!j.ver||!Array.isArray(j.news))throw new Error('no data/lite');j._lite=true;SPLIT=true;if(VER!==j.ver){VER=j.ver;LT={};ltP={}}lsSet('wartabiye-ver',j.ver);return j})
+  function getNews(){return listFile().then(function(j){if(!j||!j.ver||!Array.isArray(j.news))throw new Error('no data/lite');j._lite=true;SPLIT=true;
+      PART=!!j.top;if(PART)CNTS.so={n:j.n,cnt:j.cnt||{},hub:j.hub||{}};if(VER!==j.ver){VER=j.ver;LT={};LTF={};ltP={}}lsSet('wartabiye-ver',j.ver);return j})
     .catch(function(){SPLIT=false;return getJSON('data/news-lite.json').then(function(j){if(j&&!Array.isArray(j))j._lite=true;return j},function(){return getJSON('data/news.json')})})}
   // one language's titles and summaries for the lists (data/lite/<lang>.json), joined to the Somali list
-  function langReady(l){return l==='so'||!SPLIT||!!LT[l]}
+  function langReady(l){return l==='so'||!SPLIT||(!!LT[l]&&(PART||!!LTF[l]))}
   function addLang(list,l){var t=LT[l];if(!t)return list;list.forEach(function(x){if(x._lite&&t[x._id]&&!x[l])x[l]=t[x._id]});return list}
   function addLangs(list){Object.keys(LT).forEach(function(l){addLang(list,l)});return list}
-  function needLang(l){if(langReady(l))return Promise.resolve();if(ltP[l])return ltP[l];var v=VER;
-    var e0=EARLY[l];if(e0){delete EARLY[l];ltP[l]=e0.then(function(j){if(j&&j.ver===VER&&j.t){LT[l]=j.t;addLang(ALL,l);return}ltP[l]=null;return needLang(l)});return ltP[l]}
-    ltP[l]=fetch('data/lite/'+l+'.json?v='+encodeURIComponent(v)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+' data/lite/'+l+'.json');return r.json()})
-      .then(function(j){if(v!==VER)return needLang(l);LT[l]=j&&j.t||{};addLang(ALL,l)},
+  function needLang(l){if(langReady(l))return Promise.resolve();if(ltP[l])return ltP[l];var v=VER,part=PART,u='data/lite/'+(part?'top/':'')+l+'.json';
+    var e0=EARLY[l];delete EARLY[l];if(e0&&part){ltP[l]=e0.then(function(j){if(j&&j.ver===VER&&j.t&&PART){LT[l]=j.t;LTF[l]=false;if(j.cnt)CNTS[l]={n:j.n,cnt:j.cnt,hub:j.hub||{}};addLang(ALL,l);return}ltP[l]=null;return needLang(l)});return ltP[l]}
+    ltP[l]=fetch(u+'?v='+encodeURIComponent(v)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+' '+u);return r.json()})
+      .then(function(j){if(v!==VER||part!==PART){ltP[l]=null;return needLang(l)}LT[l]=j&&j.t||{};LTF[l]=!part;if(j&&j.cnt)CNTS[l]={n:j.n,cnt:j.cnt,hub:j.hub||{}};addLang(ALL,l)},
         // the small file is missing (an older publication): every language at once from data/news-lite.json
         function(e){ltP[l]=null;console.error('Wartabiye: language file failed',e);return getJSON('data/news-lite.json').then(function(j){var by={};(j.news||[]).forEach(function(o){by[o.id]=o});
-          Object.keys(LANGS).forEach(function(k){if(k==='so')return;var t={};(j.news||[]).forEach(function(o){if(o[k]&&typeof o[k]==='object')t[o.id]=o[k]});LT[k]=t;addLang(ALL,k)})})});
+          Object.keys(LANGS).forEach(function(k){if(k==='so')return;var t={};(j.news||[]).forEach(function(o){if(o[k]&&typeof o[k]==='object')t[o.id]=o[k]});LT[k]=t;LTF[k]=true;addLang(ALL,k)})})});
     return ltP[l]}
   // one article with its full text in every language (data/story/<id>.json); the whole data/news.json only if it is missing
   function needStory(id){if(FULL)return Promise.resolve();if(!SPLIT)return needFull();if(storyP[id])return storyP[id];
-    var e0=id===window.WARTABIYE_STORY&&EV===VER&&EARLY.story;delete EARLY.story;
-    storyP[id]=(e0?e0.then(function(o){return o||Promise.reject(new Error('early story'))}):Promise.reject()).catch(function(){
+    var e0=id===window.WARTABIYE_STORY&&EARLY.story;delete EARLY.story;
+    storyP[id]=(e0?e0.then(function(o){return o&&(o._v?o._v===VER:EV===VER)?o:Promise.reject(new Error('early story'))}):Promise.reject()).catch(function(){
       return fetch('data/story/'+encodeURIComponent(id)+'.json?v='+encodeURIComponent(VER)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+' data/story/'+id+'.json');return r.json()})})
       .then(function(o){if(!o||typeof o.title!=='string')throw new Error('bad story '+id);o=Object.assign({},o);o._id=o._id||o.id;var found=false;
         ALL=ALL.map(function(x){if(x._id===id){found=true;return o}return x});if(!found)ALL=ALL.concat([o]).sort(function(a,b){return a.publishedAt<b.publishedAt?1:-1});syncItems();
         var h=location.hash.slice(1);if(h==='war-'+id||(!h&&window.WARTABIYE_STORY===id))route()},function(e){storyP[id]=null;console.error('Wartabiye: story file failed',e);return needFull()});
     return storyP[id]}
+  // the whole list (data/lite/so.json and the reader's language): search, a category, the archive, a topic, saved stories
+  function needAll(){if(!PART||!loaded)return Promise.resolve();if(allP)return allP;var v=VER;
+    allP=fetch('data/lite/so.json?v='+encodeURIComponent(v)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+' data/lite/so.json');return r.json()})
+      .then(function(j){return j&&j.ver===v?j:getJSON('data/lite/so.json')})
+      .then(function(j){if(!j||!j.ver||!Array.isArray(j.news))throw new Error('no data/lite/so.json');j._lite=true;
+        if(VER!==j.ver){VER=j.ver;LT={};LTF={};lsSet('wartabiye-ver',j.ver)}PART=false;ALLD=true;ltP={};
+        var full=keepTexts(newsList(j)),seen={};full.forEach(function(x){seen[x._id]=1});
+        ALL=full.concat(ALL.filter(function(x){return !seen[x._id]&&!x._lite})).sort(function(a,b){return a.publishedAt<b.publishedAt?1:-1});
+        return L==='so'?null:needLang(L).catch(function(){})})
+      .then(function(){syncItems();renderSidebars();route()},function(e){allP=null;console.error('Wartabiye: full list failed',e)});
+    return allP}
   // a refreshed small list keeps the article texts already loaded
   function keepTexts(l){var old={};ALL.forEach(function(x){if(!x._lite)old[x._id]=x});return l.map(function(o){var x=old[o._id];return x&&x.publishedAt===o.publishedAt?x:o})}
   function needFull(){if(fullP)return fullP;fullP=getJSON('data/news.json').then(function(j){var full=newsList(j),seen={};full.forEach(function(x){seen[x._id]=1});
@@ -1404,6 +1438,8 @@
     if(/^[a-z0-9-]+$/i.test(pv)){try{var po=await getJSON('data/news/'+pv+'.json');po._id=po.id=pv;po._preview=true;
       ALL=ALL.filter(function(x){return x._id!==pv}).concat([po]).sort(function(a,b){return a.publishedAt<b.publishedAt?1:-1});if(location.hash.indexOf('#war-')!==0)history.replaceState(null,'',location.pathname+location.search+'#war-'+encodeURIComponent(pv))}catch(e){console.error('Wartabiye: preview load failed',e)}}
     if(!ALL.some(function(x){return x._lite}))FULL=true;
+    // an article page in another language than its HTML asks for its own file now, while the language file loads
+    var sid1=window.WARTABIYE_STORY;if(sid1&&!location.hash&&L!==PAGE_L&&SPLIT&&!FULL)needStory(sid1).catch(function(){});
     // a reader in another language gets that language's small file before the first render (the last choice wins)
     for(var lw=0;lw<3;lw++){var l0=pendL||L;try{await needLang(l0)}catch(e){}if((pendL||L)===l0)break}
     if(pendL){L=pendL;pendL=null;langBtnShow(L,false);applyLang()}

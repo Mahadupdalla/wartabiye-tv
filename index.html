@@ -31,7 +31,14 @@
 <meta name="theme-color" content="#037BDC">
 <link rel="alternate" type="application/rss+xml" title="Wartabiye TV" href="rss.xml">
 <script>window.WARTABIYE_PUBLIC=true;try{var t=localStorage.getItem('wartabiye-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}
-try{var h=document.documentElement,l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('wartabiye-lang')||(h.lang==='so'&&!/bot|crawl|spider|slurp|google|facebookexternalhit|preview|lighthouse/i.test(navigator.userAgent)?'en':'');if(/^(so|en|ar|fr|nl|it|de|tr|es|zh|ru)$/.test(l||'')&&l!==h.lang){h.className+=' wt-wait';h.lang=l;h.dir=l==='ar'?'rtl':'ltr'}}catch(e){}</script>
+try{var h=document.documentElement,l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('wartabiye-lang')||(h.lang==='so'&&!/bot|crawl|spider|slurp|google|facebookexternalhit|preview|lighthouse/i.test(navigator.userAgent)?'en':'');if(/^(so|en|ar|fr|nl|it|de|tr|es|zh|ru)$/.test(l||'')&&l!==h.lang){h.className+=' wt-wait';h.lang=l;h.dir=l==='ar'?'rtl':'ltr'}}catch(e){}
+// (22 Dec 2026, faster first view on phones) the newest stories, and the reader's language, are asked for at once, while the
+// scripts below still load; assets/app.js (listFile, needLang) uses these answers instead of asking again
+try{if(window.fetch&&window.Promise){var wv=fetch('data/lite/ver.json?v='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(v){if(!v||!v.ver)throw 0;return v.ver});
+  var wj=function(u){return wv.then(function(v){return fetch(u+'?v='+encodeURIComponent(v)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(!j||j.ver!==v)throw 0;return j})})};
+  window.WT_LIST=wj('data/lite/top/so.json');window.WT_LIST.catch(function(){});var wl=document.documentElement.lang;
+  if(/^(en|ar|fr|nl|it|de|tr|es|zh|ru)$/.test(wl)){window.WT_LANGP={l:wl,p:wj('data/lite/top/'+wl+'.json')};window.WT_LANGP.p.catch(function(){})}
+  var ws=window.WARTABIYE_STORY;if(ws&&/(^| )wt-wait( |$)/.test(document.documentElement.className)){window.WT_STORYP=wv.then(function(v){return fetch('data/story/'+encodeURIComponent(ws)+'.json?v='+encodeURIComponent(v)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(o){if(o)o._v=v;return o})});window.WT_STORYP.catch(function(){})}}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- web fonts load without blocking the first paint (faster on slow mobile networks); the system font shows until they arrive -->

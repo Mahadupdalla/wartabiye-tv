@@ -7,7 +7,7 @@ Big pictures (7 Dec 2026): a heavy photo (over 250 KB or wider than 1600 px) als
 (img/news/w960/<name>.webp), used for the top story and the article photo instead of the original, which is often
 0.3-3 MB (some uploads are 10 MB PNGs). Light photos keep using the original. Animated pictures are left alone.
 Needs Pillow (pip install pillow). Run before tools/build_news.py so news.json can point at them."""
-import os, glob, json, hashlib
+import os, glob, json, hashlib, re, datetime
 from PIL import Image
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src_dir = os.path.join(root, 'img', 'news')
@@ -21,7 +21,7 @@ def digest(p):
     return h.hexdigest()
 
 
-def make(width, quality, wanted_fn):
+def make(width, quality, wanted_fn, recheck=False):
     """img/news/<name> -> img/news/w<width>/<name>.webp for every photo wanted_fn(path, image) accepts."""
     out_dir = os.path.join(src_dir, f'w{width}')
     os.makedirs(out_dir, exist_ok=True)
@@ -36,8 +36,16 @@ def make(width, quality, wanted_fn):
         dst = os.path.join(out_dir, os.path.splitext(os.path.basename(f))[0] + '.webp')
         name = os.path.basename(dst)
         d = digest(f)
-        if os.path.exists(dst) and man.get(name) == d:
+        if os.path.exists(dst) and man.get(name) == d and not recheck:
             wanted.add(dst); new_man[name] = d
+            continue
+        if os.path.exists(dst) and man.get(name) == d:
+            try:
+                keep = wanted_fn(f, Image.open(f))
+            except Exception:
+                keep = False
+            if keep:
+                wanted.add(dst); new_man[name] = d
             continue
         try:
             im = Image.open(f)
@@ -67,3 +75,19 @@ print(f'thumbnails: {made} made, {total} total, {removed} removed')
 heavy = lambda f, im: (os.path.getsize(f) > LARGE_MIN_BYTES or im.width > LARGE_MIN_WIDTH) and getattr(im, 'n_frames', 1) == 1
 made, total, removed = make(960, 66, heavy)
 print(f'960px copies of heavy photos: {made} made, {total} total, {removed} removed')
+
+# Phone-sized card photos (22 Dec 2026): a phone shows a card about 380 px wide on a screen with 2-3 pixels per point, so
+# it picked the original photo (often 150-250 KB) over the 480px copy. A 720px webp copy (about 50 KB) fits it. Only
+# photos of the last MID_DAYS days (by the date at the start of the file name) get one, and older copies are removed,
+# so the site does not grow: older stories keep the 480px copy and the original.
+MID_DAYS = 14
+mid_from = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=MID_DAYS)).strftime('%Y-%m-%d')
+
+
+def recent_photo(f, im):
+    m = re.match(r'(\d{4}-\d{2}-\d{2})', os.path.basename(f))
+    return bool(m) and m.group(1) >= mid_from and im.width > 480 and getattr(im, 'n_frames', 1) == 1
+
+
+made, total, removed = make(720, 66, recent_photo, recheck=True)
+print(f'720px copies of recent photos: {made} made, {total} total, {removed} removed')
