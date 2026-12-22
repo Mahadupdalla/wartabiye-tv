@@ -469,15 +469,38 @@
 
   // ---------- ARTICLE ----------
   function readMinutes(it){var w=[F(it,'title'),F(it,'summary'),F(it,'body')].join(' ').split(/\s+/).filter(Boolean).length;return Math.max(1,Math.round(w/200))}
-  function relatedOf(it){
+  // a story is only offered under an article when it has its own photo (owner's rule: no news without a photo)
+  function hasPhoto(x){return !!imgUrl(x.image)&&!broken[x._id]}
+  // "Warar la xiriira": the closest stories by sport/competition/region/section/category/tags and shared title words
+  function relatedOf(it,n){
     var kw={};F(it,'title').toLowerCase().split(/[^\p{L}\p{N}]+/u).forEach(function(w){if(w.length>4)kw[w]=1});
-    return items.filter(function(x){return x!==it&&!x.sponsored}).map(function(x){var s=0;
+    return items.filter(function(x){return x!==it&&!x.sponsored&&hasPhoto(x)}).map(function(x){var s=0;
       if(section(x)===section(it))s+=3;if(x.category===it.category)s+=2;if(it.sport&&x.sport===it.sport)s+=4;if(it.competition&&x.competition===it.competition)s+=3;if(it.region&&x.region===it.region)s+=3;
+      if(it.country&&x.country===it.country)s+=1;
       tags(it).forEach(function(t){if(tags(x).indexOf(t)>=0)s+=1});
       F(x,'title').toLowerCase().split(/[^\p{L}\p{N}]+/u).forEach(function(w){if(kw[w])s+=2});
       var age=Math.abs(new Date(x.publishedAt)-new Date(it.publishedAt))/864e5;s-=Math.min(2,age/7);return {x:x,s:s}})
-      .filter(function(o){return o.s>2}).sort(function(a,b){return b.s-a.s}).slice(0,3).map(function(o){return o.x});
+      .filter(function(o){return o.s>2}).sort(function(a,b){return b.s-a.s}).slice(0,n||3).map(function(o){return o.x});
   }
+  // "Ugu akhriska badan": the most-read articles of the last 7 days, from our own visitor counter (workers/admin GET /top,
+  // article ids only). Loaded once per page; until it arrives, or when it cannot be reached, the newest stories are shown
+  // under the heading "Ugu dambeeyay" instead, so the heading never claims what the numbers do not say.
+  var TOP=null,topAsked=false;
+  function loadTop(){if(topAsked)return;topAsked=true;
+    var sc=document.querySelector('script[src*="stats"][data-endpoint]');var end=sc&&sc.getAttribute('data-endpoint');if(!end||!/^https:\/\//.test(end)||!window.fetch)return;
+    fetch(end.replace(/\/+$/,'')+'/top',{mode:'cors',credentials:'omit'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+      if(!j||!Array.isArray(j.ids))return;TOP=j.ids.filter(function(x){return typeof x==='string'});
+      var box=document.querySelector('#story .mostread');if(box&&box.dataset.id)box.replaceWith(mostReadBox(box.dataset.id,box.dataset.skip.split(' ')))}).catch(function(){})}
+  function mostReadBox(id,skip){
+    var ok=function(x){return x&&x._id!==id&&skip.indexOf(x._id)<0&&!x.sponsored&&hasPhoto(x)};var list=[],real=0;
+    if(TOP){var byId={};items.forEach(function(x){byId[x._id]=x});TOP.forEach(function(k){var x=byId[k];if(list.length<5&&ok(x)&&list.indexOf(x)<0)list.push(x)});real=list.length}
+    if(real<3){list=[];real=0}
+    newestFirst(items).forEach(function(x){if(list.length<5&&ok(x)&&list.indexOf(x)<0)list.push(x)});
+    var sec0=el('section','mostread');sec0.dataset.id=id;sec0.dataset.skip=skip.join(' ');if(!list.length){sec0.hidden=true;return sec0}
+    sec0.append(head(real?tr('mostRead'):tr('latestShort'),'red'));var ol=el('ol','mrlist');
+    list.forEach(function(x,i){var li=el('li');var a=el('a');a.href=href(x);var n=el('b','mrn',String(i+1));n.setAttribute('aria-hidden','true');
+      var tx=el('span','mrt');tx.append(tEl('h4',null,x,'title'),meta(x));a.append(n,ph(x,null,false,'120px'),tx);li.append(a);ol.append(li)});
+    sec0.append(ol);return sec0}
   function fsGet(){var v=parseInt(lsGet(LS.fs),10);return v>=15&&v<=24?v:0}
   function fsApply(){var v=fsGet();document.documentElement.style.setProperty('--fs-article',v?v+'px':'')}
   function renderStory(id){
@@ -574,9 +597,12 @@
     if(sl.length>1){var pg=el('nav','pager');pg.setAttribute('aria-label',tr('prev')+' / '+tr('next'));
       var nw=sl[i-1],old=sl[i+1];if(old){var pa=el('a','pv');pa.href=href(old);pa.append(el('small',null,'← '+tr('prev')),tEl('b',null,old,'title'));pg.append(pa)}else pg.append(el('span'));
       if(nw){var na=el('a','nx');na.href=href(nw);na.append(el('small',null,tr('next')+' →'),tEl('b',null,nw,'title'));pg.append(na)}A.append(pg)}
-    var rel=relatedOf(it);if(rel.length<3)rel=rel.concat(items.filter(function(x){return x!==it&&rel.indexOf(x)<0&&section(x)===s&&!x.sponsored}).slice(0,3-rel.length));
+    // "Warar la xiriira" (6 stories on the same topic, with photos) and "Ugu akhriska badan" (5 most read), so a reader
+    // who finishes one article finds the next one right away. Links stay in the language on screen.
+    var rel=relatedOf(it,6);if(rel.length<6)rel=rel.concat(newestFirst(items.filter(function(x){return x!==it&&rel.indexOf(x)<0&&section(x)===s&&!x.sponsored&&hasPhoto(x)})).slice(0,6-rel.length));
     if(rel.length){var r=el('section','related');r.append(head(tr('related')));var g=el('div','rgrid');
       rel.forEach(function(x){var a=el('a');a.href=href(x);var c=catTag(x);a.append(ph(x));if(c)a.append(c);a.append(tEl('h4',null,x,'title'),meta(x));g.append(a)});r.append(g);A.append(r)}
+    if(!it._preview){A.append(mostReadBox(it._id,rel.map(function(x){return x._id})));loadTop()}
     var bk=el('a','back',tr('back'));bk.href='./';A.append(bk);
     fillSide($('storySide'),[sideTrending(),adSlot('sidebar'),sideLatest(items.filter(function(x){return x!==it})),sideFollow()]);
   }

@@ -217,6 +217,24 @@ export async function summary(req, env) {
   return json(data);
 }
 
+// GET /top  — public, no sign-in: the most-read articles of the last 7 days, for "Ugu akhriska badan" under every
+// article on the website. Only article ids are given (no counts, no visitor data). Cached 10 minutes here and at the edge.
+export async function topArticles(req, env) {
+  const o = req.headers.get('origin') || '';
+  const allowed = String(env.SITE_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  const h = { 'cache-control': 'public, max-age=600', 'x-content-type-options': 'nosniff' };
+  if (allowed.includes(o)) { h['access-control-allow-origin'] = o; h.vary = 'Origin'; }
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...h, 'access-control-allow-methods': 'GET', 'access-control-max-age': '86400' } });
+  if (req.method !== 'GET') return new Response(null, { status: 405, headers: h });
+  const data = await cached('top', 600, async () => {
+    const t = now(), to = dayOf(t, env), from = addDays(to, -6);
+    const { results } = await env.DB.prepare(`SELECT path, SUM(views) views FROM pages WHERE day BETWEEN ?1 AND ?2 AND path LIKE '/war/%'
+      GROUP BY path ORDER BY views DESC, path DESC LIMIT 40`).bind(from, to).all();
+    return { at: t, days: 7, ids: results.filter(r => r.views >= 2).map(r => r.path.slice(5)) };
+  });
+  return new Response(JSON.stringify(data), { headers: { ...h, 'content-type': 'application/json; charset=utf-8' } });
+}
+
 export async function realtime(req, env) {
   const data = await cached('rt', 15, async () => {
     const t = now(), day = dayOf(t, env);

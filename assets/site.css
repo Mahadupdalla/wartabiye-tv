@@ -357,6 +357,26 @@ html[lang=ar] .body p:first-of-type::first-letter{font:inherit;float:none;margin
 .rgrid .ph{aspect-ratio:16/10;max-width:100%;border-radius:var(--r-sm)}
 .rgrid h4{font-size:16px;line-height:1.25;font-weight:800;font-stretch:92%}
 .rgrid a:hover h4{color:var(--link)}
+/* "Ugu akhriska badan" under each article: numbered list with a small photo (phones: compact rows, related too) */
+.mostread{margin-top:34px}
+.mrlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}
+.mrlist a{display:grid;grid-template-columns:auto 104px minmax(0,1fr);gap:12px;align-items:start}
+.mrlist .mrn{font-size:30px;line-height:1;font-weight:900;color:var(--red,#d1121b);min-width:1.1em;text-align:center;font-variant-numeric:tabular-nums}
+.mrlist .ph{aspect-ratio:4/3;max-width:100%;border-radius:var(--r-sm)}
+.mrlist .ph .phc i,.mrlist .ph .phc b,.mrlist .illus{display:none}
+.mrlist h4{font-size:15px;line-height:1.25;font-weight:800;font-stretch:94%}
+.mrlist a:hover h4{color:var(--link)}
+@media (max-width:640px){
+  .mrlist{grid-template-columns:minmax(0,1fr)}
+  .mrlist a{grid-template-columns:auto 92px minmax(0,1fr)}
+  .related .rgrid{gap:14px}
+  .related .rgrid a{grid-template-columns:112px minmax(0,1fr);column-gap:12px;row-gap:4px;align-items:start}
+  .related .rgrid a>.ph{grid-row:1/span 3;aspect-ratio:4/3}
+  .related .rgrid a>.cat{grid-column:2;justify-self:start}
+  .related .rgrid a>h4,.related .rgrid a>.meta{grid-column:2}
+  .related .rgrid h4{font-size:15px}
+  .related .rgrid .illus{display:none}
+}
 .back{display:inline-block;margin-top:26px;font:700 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--link)}
 .trnote{margin:8px 0 12px;padding:0;background:none;border:0;font:500 12.5px/1.5 var(--body);letter-spacing:.01em;color:color-mix(in srgb,var(--fg) 68%,transparent);max-width:68ch}
 .trnote svg{display:inline-block;vertical-align:-3px;width:15px;height:15px;margin-inline-end:6px;fill:none;stroke:var(--blue);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -620,7 +640,7 @@ h1[lang=so],h2[lang=so],h3[lang=so],h4[lang=so],.tile [lang=so]{font-family:"Arc
 }
 @media (max-width:440px){.topbar .city{display:none}}
 @media print{
-  .topbar,.logoband .promo,.hctl,nav.menu,.degdeg,.sidebar,.share,.rtools,.related,.pager,footer,.totop,.adslot,.adsense-label,ins.adsbygoogle,.progress{display:none!important}
+  .topbar,.logoband .promo,.hctl,nav.menu,.degdeg,.sidebar,.share,.rtools,.related,.mostread,.pager,footer,.totop,.adslot,.adsense-label,ins.adsbygoogle,.progress{display:none!important}
   .layout{grid-template-columns:1fr}
   body{background:#fff;color:#000}
 }
