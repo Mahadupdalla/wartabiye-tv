@@ -118,7 +118,8 @@ def build(news, alerts, status, settings, prev, now):
     push = settings or {}
     public_push = {'enabled': bool(push.get('pushEnabled')) and bool(push.get('workerUrl')) and bool(push.get('publicKey')),
                    'workerUrl': push.get('workerUrl') or '', 'publicKey': push.get('publicKey') or '',
-                   'categories': [k for k in KINDS if (push.get('categories') or {}).get(k, True)]}
+                   'categories': [k for k in KINDS if (push.get('categories') or {}).get(k, True)],
+                   'everyStory': bool(push.get('everyStory'))}
     return {'lastRunAt': status.get('lastRunAt'), 'lastSuccessAt': status.get('lastSuccessAt') or status.get('lastRunAt'),
             'push': public_push, 'items': items}, problems
 

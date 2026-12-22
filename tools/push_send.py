@@ -11,6 +11,9 @@ Rules (the owner sets the numbers in /admin/ -> Ogeysiisyada -> Settings, file d
     "maxBreakingPerDay" per day);
   - routine stories: at most ONE per run (the most important, then the newest), only to visitors who chose that
     category, at most "maxRoutinePerDay" per day, at least "minMinutesBetweenRoutine" apart, never in quiet hours;
+  - "everyStory" (owner's choice, 22 Dec 2026): EVERY new published story goes to EVERY subscriber (category
+    "breaking", which every browser has), at most "maxPerRun" per run, no daily limit, gap or quiet hours;
+    Degdeg stories still go as urgent;
   - the same id is never sent twice (here AND in the Worker); every link is a published page of the site.
 The result of every run is written to data/push-log.json ("sent", "lastRun", subscriber counts), shown in /admin/.
 
@@ -26,7 +29,7 @@ SITE = 'https://www.wartabiyetv.com/'
 DEFAULTS = {'pushEnabled': False, 'workerUrl': '', 'publicKey': '',
             'categories': {'breaking': True, 'eastAfrica': True, 'world': True, 'sports': True, 'live': True},
             'maxRoutinePerDay': 6, 'minMinutesBetweenRoutine': 90, 'maxBreakingPerDay': 4, 'maxAgeHours': 6,
-            'quietHours': {'enabled': True, 'from': 23, 'to': 6}}
+            'quietHours': {'enabled': True, 'from': 23, 'to': 6}, 'everyStory': False, 'maxPerRun': 15}
 PRIORITY = {'eastAfrica': 0, 'world': 1, 'sports': 2}
 
 
@@ -71,7 +74,7 @@ def quiet(now, q):
 
 def message(it, urgent=False):
     t = {lang: {'title': x['title'], 'body': x.get('summary') or ''} for lang, x in (it.get('t') or {}).items()}
-    return {'id': it['id'], 'category': 'breaking' if urgent else it['kind'], 'urgent': urgent, 'title': it['title'],
+    return {'id': it['id'], 'category': 'breaking' if urgent or it.get('_all') else it['kind'], 'urgent': urgent, 'title': it['title'],
             'body': it.get('summary') or '', 't': t, 'url': it['url'], 'image': it.get('thumb')}
 
 
@@ -104,6 +107,15 @@ def plan(feed, log, cfg, now):
             skip.append((i['id'], 'alert without push')); continue
         fresh.append(i)
     urgent = [i for i in fresh if i['kind'] == 'breaking' or (i.get('manual') and i.get('urgent'))]
+    if cfg.get('everyStory'):
+        ok = [i for i in fresh if cats.get('breaking' if i in urgent else i['kind'], True)]
+        for i in fresh:
+            if i not in ok: skip.append((i['id'], f'category {i["kind"]} switched off'))
+        ok.sort(key=lambda i: (i not in urgent, -(parse(i['time']).timestamp())))
+        cap = max(1, int(cfg.get('maxPerRun') or 15))
+        send = [(dict(i, _all=True), i in urgent) for i in ok[:cap]]
+        skip += [(i['id'], f'more than {cap} new stories in one update') for i in ok[cap:]]
+        return send, skip, keep
     for i in urgent:
         if not cats.get('breaking', True): skip.append((i['id'], 'breaking alerts switched off')); continue
         if b_today >= cfg['maxBreakingPerDay'] or sum(1 for _, u in send if u) >= 3:
@@ -235,6 +247,13 @@ def test():
     assert m['t']['en'] == {'title': 'E', 'body': 'S'} and m['category'] == 'eastAfrica'
     assert send_token({'PUSH_ADMIN_TOKEN': ' abc '}) == 'abc' and send_token({}) == ''
     d = send_token({'CLOUDFLARE_API_TOKEN': 'cf'}); assert len(d) == 64 and d == send_token({'CLOUDFLARE_API_TOKEN': 'cf'}) != send_token({'CLOUDFLARE_API_TOKEN': 'cg'})
+    # every story to everyone: all new fresh stories, routine ones too, ignoring limits and quiet hours
+    ev = settings_of({'pushEnabled': True, 'workerUrl': 'w', 'publicKey': 'k', 'everyStory': True})
+    s, sk, _ = plan(feed, {'knownIds': ['x'], 'sent': [{'id': 'n-z', 'at': iso(now), 'urgent': False}] * 9}, ev, now)
+    assert [(i['id'], u) for i, u in s] == [('n-c', True), ('n-b', False), ('n-a', False)], s
+    assert all(message(i, u)['category'] == 'breaking' for i, u in s) and ('n-old', 'published more than 6 h ago') in sk
+    s, _, _ = plan(f2, {'knownIds': ['x']}, ev, night); assert len(s) == 2
+    s, sk, _ = plan({'items': [it(f'n-r{k}', 'world', 0.1) for k in range(20)]}, {'knownIds': ['x']}, ev, now); assert len(s) == 15 and len(sk) == 5
     print('push_send: all tests passed')
 
 

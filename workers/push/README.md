@@ -21,8 +21,8 @@ admin uses (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`). Nothing has to be 
 * it writes the Worker address and public key into `data/notify-settings.json` and switches push on the first time
   only (the owner can switch it off in /admin/ → *Ogeysiisyada*; later deploys keep that choice), then republishes.
 
-Visitors are invited politely: a small card (9 languages) after 45 s on a first visit or 12 s on a later page, only
-when the browser has not been asked yet; "Not now" waits 14 days. The browser's own permission prompt appears only
+Visitors are invited politely: a small card (9 languages) after 20 s on a first visit or 8 s on a later page, only
+when the browser has not been asked yet; "Not now" waits 3 days. The browser's own permission prompt appears only
 after "Yes" (or "Enable notifications" in the bell).
 
 To test delivery: enable notifications in your own browser, then create an alert in /admin/ → *Ogeysiisyada* (link it
