@@ -167,6 +167,7 @@
   var VIEWS = {
     dashboard: { title: 'Overview', native: 'overview' },
     analytics: { title: 'Analytics', render: renderAnalytics },
+    report: { title: 'Advertiser report', render: renderReport },
     automation: { title: 'News automation', native: 'automation' },
     sections: { title: 'Sections & categories', native: 'sections' },
     health: { title: 'SEO & website health', native: 'health' },
@@ -272,6 +273,94 @@
   }
   function noData() { return h('div', { class: 'banner warn', html: ic('info') + '<div><b>No visits recorded yet</b><span>Visitor counting starts the moment the website sends its first page view (after the one-time setup). This dashboard never shows estimated or sample numbers, so the cards stay at 0 until real visitors arrive.</span></div>' }); }
   function errBox(e) { var b = h('div', { class: 'banner bad', html: ic('warn') + '<div><b>Could not load this data</b><span></span></div>' }); b.querySelector('span').textContent = (e && e.message || String(e)) + '. It will try again automatically.'; return b; }
+
+  // ---- Advertiser report: one month of real numbers, ready to copy or print for advertisers ----
+  var REP = { month: '' };
+  function monthLabel(m) { return new Date(m + '-15T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }); }
+  function monthEnd(m) { var d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)); return d.toISOString().slice(0, 10); }
+  function pct(v, t) { return t ? Math.round(v * 1000 / t) / 10 : 0; }
+  function renderReport(el) {
+    el.innerHTML = '';
+    var sel = h('select', { 'aria-label': 'Month', class: 'btn' });
+    var copyBtn = h('button', { class: 'btn', type: 'button', html: ic('file') + '<span>Copy for advertisers</span>' });
+    var printBtn = h('button', { class: 'btn primary', type: 'button', html: ic('chart') + '<span>Print / save as PDF</span>' });
+    el.append(h('div', { class: 'filters noprint' }, sel, copyBtn, printBtn));
+    var head = h('div'), kp = h('div', { class: 'grid kpis' }), body = h('div');
+    el.append(head, kp, body);
+    head.append(h('div', { class: 'skel', style: 'height:70px' }));
+    var M = null, TEXT = '';
+    printBtn.addEventListener('click', function () { window.print(); });
+    copyBtn.addEventListener('click', function () {
+      if (!TEXT) return;
+      var done = function () { copyBtn.querySelector('span').textContent = 'Copied ✓'; setTimeout(function () { copyBtn.querySelector('span').textContent = 'Copy for advertisers'; }, 2500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(TEXT).then(done, function () { fallback(); }); else fallback();
+      function fallback() { var t = h('textarea', { style: 'position:fixed;opacity:0' }); t.value = TEXT; document.body.append(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove(); }
+    });
+    sel.addEventListener('change', function () { REP.month = sel.value; show(); });
+    api('/api/analytics/months').then(function (r) {
+      M = r;
+      if (!r.months.length) { head.innerHTML = ''; head.append(noData()); return; }
+      // default: the last complete month, or this month if it is the only one
+      if (!REP.month || !r.months.some(function (x) { return x.month === REP.month; })) REP.month = (r.months.find(function (x) { return !x.current; }) || r.months[0]).month;
+      r.months.forEach(function (x) { sel.append(h('option', { value: x.month, text: monthLabel(x.month) + (x.current ? ' (so far)' : '') })); });
+      sel.value = REP.month;
+      show();
+    }).catch(function (e) { head.innerHTML = ''; head.append(errBox(e)); });
+    function show() {
+      var m = M.months.find(function (x) { return x.month === REP.month; });
+      var to = m.current ? M.today : monthEnd(m.month);
+      el.classList.add('loading');
+      api('/api/analytics/summary?range=custom&from=' + m.month + '-01&to=' + to).then(function (S) {
+        el.classList.remove('loading');
+        var T = S.totals, title = 'Wartabiye TV audience report: ' + monthLabel(m.month);
+        head.innerHTML = '';
+        var b = h('div', { class: 'banner', html: ic('info') + '<div><b></b><span></span></div>' });
+        b.querySelector('b').textContent = title;
+        b.querySelector('span').textContent = (m.current ? 'This month so far (1 – ' + dayLabel(to) + '). ' : '') + 'Real numbers from our own privacy-friendly counter on wartabiyetv.com, all 9 languages. ' + m.days + ' day' + (m.days === 1 ? '' : 's') + ' counted' + (S.since && S.since > m.month + '-01' ? ', counting started on ' + dayLabel(S.since, true) : '') + '. Nothing is estimated.';
+        head.append(b);
+        var mob = (S.devices.find(function (d) { return d.key === 'mobile'; }) || { visitors: 0 }).visitors;
+        kp.innerHTML = '';
+        kp.append(setLab(kpi('', 'eye', n(T.views), h('div', { class: 'note', text: 'pages read in the month' })), 'Page views'),
+          setLab(kpi('', 'layers', n(T.sessions), h('div', { class: 'note', text: 'separate visits to the site' })), 'Visits'),
+          setLab(kpi('', 'users', n(m.avgDaily), h('div', { class: 'note', text: 'different readers per day, on average' })), 'Daily readers'),
+          setLab(kpi('', 'cal', n(m.peak), h('div', { class: 'note', text: m.peakDay ? 'readers on ' + dayLabel(m.peakDay) : '' })), 'Busiest day'),
+          setLab(kpi('', 'globe', String(S.countries.filter(function (c) { return c.key; }).length), h('div', { class: 'note', text: 'countries readers came from' })), 'Countries'),
+          setLab(kpi('', 'pulse', pct(mob, T.visitors) + '%', h('div', { class: 'note', text: 'of readers on a phone' })), 'Mobile'));
+        body.innerHTML = '';
+        var ctry = h('div'), arts = h('div'), langs = h('div'), devs = h('div'), srcs = h('div'), hist = h('div');
+        var g1 = h('div', { class: 'grid cols-2', style: 'margin-top:16px' }, card('Where readers are', 'Share of daily readers by country (approximate, from the network)', ctry), card('Most-read articles', 'Article page views in ' + monthLabel(m.month), arts));
+        var g2 = h('div', { class: 'grid cols-3', style: 'margin-top:16px' }, card('Reading language', 'Share of readers by site language', langs), card('Devices', 'Share of readers by device', devs), card('How readers arrive', 'Share of visits by source', srcs));
+        body.append(g1, g2, h('div', { style: 'margin-top:16px' }, card('Month by month', 'Every month with data', hist)));
+        var C = S.countries.slice(0, 12);
+        ctry.append(ranked(C.map(function (c) { return { label: flag(c.key) + '  ' + countryName(c.key), v: c.visitors }; }), { total: T.visitors }));
+        var LN = S.languages, DV = S.devices, DN = { mobile: 'Mobile phones', desktop: 'Desktop & laptop', tablet: 'Tablets' };
+        langs.append(ranked(LN.map(function (l) { return { label: langName(l.key), v: l.visitors }; }), { total: T.visitors }));
+        devs.append(ranked(DV.map(function (d) { return { label: DN[d.key] || 'Other', v: d.visitors }; }), { total: T.visitors }));
+        var byKind = {}; S.sources.forEach(function (x) { byKind[x.kind] = (byKind[x.kind] || 0) + x.visits; });
+        var SR = Object.keys(byKind).map(function (k) { return { label: SOURCE[k] || k, v: byKind[k] }; }).sort(function (a, b) { return b.v - a.v; });
+        srcs.append(ranked(SR));
+        var tb = h('tbody');
+        M.months.forEach(function (x) { tb.append(h('tr', null, h('td', { text: monthLabel(x.month) + (x.current ? ' (so far)' : '') }), h('td', { class: 'num', text: n(x.views) }), h('td', { class: 'num', text: n(x.sessions) }), h('td', { class: 'num', text: n(x.avgDaily) }), h('td', { class: 'num', text: String(x.days) }))); });
+        hist.append(h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('thead', null, h('tr', null, h('th', { text: 'Month' }), h('th', { text: 'Page views' }), h('th', { text: 'Visits' }), h('th', { text: 'Daily readers' }), h('th', { text: 'Days counted' }))), tb)));
+        var top = S.articles.slice(0, 10);
+        arts.append(h('div', { class: 'skel', style: 'height:160px' }));
+        TEXT = '';
+        articleTitles(top.map(function (a) { return a.id; })).then(function (t) {
+          arts.innerHTML = '';
+          arts.append(ranked(top.map(function (a, i) { return { label: t[i].title, meta: t[i].category || a.cat || '', v: a.views, href: SITE + 'war/' + a.id + '.html' }; }), { pct: false, empty: 'No article page views in this month yet.' }));
+          var share = function (list, tot) { return list.slice(0, 6).map(function (x) { return x.label + ' ' + pct(x.v, tot) + '%'; }).join(', '); };
+          TEXT = [title + (m.current ? ' (1 – ' + dayLabel(to) + ')' : ''), '',
+            'Page views: ' + n(T.views), 'Visits: ' + n(T.sessions), 'Daily readers (average): ' + n(m.avgDaily), 'Busiest day: ' + n(m.peak) + ' readers' + (m.peakDay ? ' (' + dayLabel(m.peakDay, true) + ')' : ''),
+            'Readers on mobile: ' + pct(mob, T.visitors) + '%', '',
+            'Top countries: ' + share(C.map(function (c) { return { label: countryName(c.key), v: c.visitors }; }), T.visitors),
+            'Reading languages: ' + share(LN.map(function (l) { return { label: langName(l.key), v: l.visitors }; }), T.visitors),
+            'How readers arrive: ' + share(SR, SR.reduce(function (a, x) { return a + x.v; }, 0)), '',
+            'Most-read stories:'].concat(top.map(function (a, i) { return (i + 1) + '. ' + t[i].title + ' (' + n(a.views) + ' views)'; }))
+            .concat(['', 'Source: Wartabiye TV\'s own privacy-friendly visitor counter (no cookies, no personal data). wartabiyetv.com']).join('\n');
+        });
+      }).catch(function (e) { el.classList.remove('loading'); head.innerHTML = ''; head.append(errBox(e)); });
+    }
+  }
 
   // ---- Analytics ----
   var A = { range: '30d', metric: 'visitors', from: '', to: '', table: false };

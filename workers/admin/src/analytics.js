@@ -217,6 +217,26 @@ export async function summary(req, env) {
   return json(data);
 }
 
+// month by month totals for the advertiser report (last 13 months, finished days from day_stats + recent raw days)
+export async function months(req, env) {
+  const data = await cached('m', 300, async () => {
+    await rollup(env);
+    const T = dayOf(now(), env), from = addDays(T.slice(0, 8) + '01', -370).slice(0, 8) + '01';
+    const rows = await dailyTotals(env, from, T);
+    const by = {};
+    for (const r of rows) {
+      if (!r.day || r.day <= '0000-00-00') continue;
+      const m = r.day.slice(0, 7), x = by[m] || (by[m] = { month: m, days: 0, visitors: 0, views: 0, sessions: 0, peak: 0, peakDay: null });
+      x.days++; x.visitors += r.visitors || 0; x.views += r.views || 0; x.sessions += r.sessions || 0;
+      if ((r.visitors || 0) > x.peak) { x.peak = r.visitors; x.peakDay = r.day; }
+    }
+    const list = Object.values(by).sort((a, b) => b.month.localeCompare(a.month))
+      .map(x => ({ ...x, avgDaily: x.days ? Math.round(x.visitors / x.days) : 0, current: x.month === T.slice(0, 7) }));
+    return { today: T, months: list };
+  });
+  return json(data);
+}
+
 export async function realtime(req, env) {
   const data = await cached('rt', 15, async () => {
     const t = now(), day = dayOf(t, env);

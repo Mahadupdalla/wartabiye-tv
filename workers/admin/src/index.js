@@ -7,7 +7,7 @@ import {
   sameOrigin, limits, clearSessionCookie,
 } from './auth.js';
 import { loginPage, csp, page } from './pages.js';
-import { collect, summary, realtime, rollup } from './analytics.js';
+import { collect, summary, realtime, months, rollup } from './analytics.js';
 import { proxy, automation } from './github.js';
 import { searchConsole } from './gsc.js';
 import { imageSearch, imageFetch, imageFind, imageProviders, imageTrack } from './images.js';
@@ -67,6 +67,7 @@ export default {
         if (p === '/api/me') return json({ login: s.login, name: s.name, avatar: s.avatar, signedInAt: s.created, expiresAt: Math.min(s.expires, s.seen + idle), maxAt: s.expires, idleMinutes: idle / 60, site: env.SITE_URL, repo: env.REPO, app: await githubApp(env).then(a => a && a.slug ? { slug: a.slug, url: a.html_url || null } : null).catch(() => null) });
         if (p === '/api/analytics/summary') return await summary(req, env);
         if (p === '/api/analytics/realtime') return await realtime(req, env);
+        if (p === '/api/analytics/months') return await months(req, env);
         if (p === '/api/automation') return await automation(req, env, s);
         if (p === '/api/search-console') return await searchConsole(req, env);
         if (p === '/api/images/search') return await imageSearch(req, env);
