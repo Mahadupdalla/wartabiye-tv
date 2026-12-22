@@ -109,7 +109,9 @@ jobs:
           cat health.json; echo
           [ -n "$ok" ] || { echo "::error::$URL does not answer (database missing?)"; exit 1; }
           tok=$(python3 -c "import hmac,hashlib,os;print(hmac.new(os.environ['CLOUDFLARE_API_TOKEN'].strip().encode(),b'wartabiye-newsletter-v1',hashlib.sha256).hexdigest())"); echo "::add-mask::$tok"
-          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/v1/stats"); [ "$code" = 401 ] || { echo "::error::stats open to strangers ($code)"; exit 1; }
+          # a new version can take a few seconds to reach every Cloudflare location: ask again before failing
+          for i in $(seq 1 12); do code=$(curl -s -o open.json -w '%{http_code}' "$URL/v1/stats"); [ "$code" = 401 ] && break; echo "try $i: $code $(head -c 120 open.json)"; sleep 10; done
+          [ "$code" = 401 ] || { echo "::error::stats not protected ($code)"; exit 1; }
           for i in 1 2 3 4 5 6; do code=$(curl -s -o stats.json -w '%{http_code}' -H "Authorization: Bearer $tok" "$URL/v1/stats"); [ "$code" = 200 ] && break; sleep 10; done
           [ "$code" = 200 ] || { echo "::error::admin token not accepted ($code)"; exit 1; }
           echo "subscribers: $(jq -c '{active, pending, lastRun}' stats.json)"
