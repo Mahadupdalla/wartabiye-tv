@@ -151,6 +151,17 @@ try {
   await p.click('#v-analytics button:text-is("Show as table")'); await sleep(400);
   check(await p.locator('#v-analytics table.t').count() > 0, 'chart can be shown as a table');
   await p.click('#v-analytics button:text-is("Show chart")');
+  // 4b. advertiser report: this month's real numbers, countries, top articles, copy text
+  await p.goto(W + '/#report'); await p.waitForSelector('#v-report .kpi .val'); await sleep(2500);
+  await p.screenshot({ path: join(OUT, '08b-advertiser-report.png'), fullPage: true });
+  const rv = await p.locator('#v-report .kpi .val').first().textContent();
+  check(rv.trim() === String(views), `report: page views card shows ${views} (${rv})`);
+  check(await p.locator('#v-report .rank').first().locator('li').count() >= 1, 'report: reader countries listed with share');
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+  await p.click('#v-report button:has-text("Copy for advertisers")'); await sleep(400);
+  const clip = await p.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+  check(/audience report/.test(clip) && /Top countries:/.test(clip) && /Most-read stories:/.test(clip), 'report: advertiser summary copied');
+  await p.emulateMedia({ media: 'print' }); await p.screenshot({ path: join(OUT, '08c-advertiser-report-print.png'), fullPage: true }); await p.emulateMedia({ media: 'screen' });
   // 5. automation, security, publishing tool
   await p.goto(W + '/#automation'); await p.waitForSelector('#v-automation table', { timeout: 20000 }).catch(() => {}); await sleep(1000);
   await p.screenshot({ path: join(OUT, '09-automation.png'), fullPage: true });
@@ -174,6 +185,8 @@ try {
   await m.addCookies(cookies);
   const mp = await m.newPage(); await mp.goto(W + '/#analytics'); await mp.waitForSelector('#v-analytics .kpi .val'); await sleep(2000);
   await mp.screenshot({ path: join(OUT, '12-mobile-analytics.png'), fullPage: true });
+  await mp.goto(W + '/#report'); await mp.waitForSelector('#v-report .kpi .val'); await sleep(2000);
+  await mp.screenshot({ path: join(OUT, '12b-mobile-report.png'), fullPage: true });
   await mp.click('#menuBtn'); await sleep(400); await mp.screenshot({ path: join(OUT, '13-mobile-menu.png') });
   const ml = await browser.newContext({ ...require('playwright').devices['iPhone 13'] }); const mlp = await ml.newPage();
   await mlp.goto(W + '/login'); await sleep(600); await mlp.screenshot({ path: join(OUT, '14-mobile-login.png') });

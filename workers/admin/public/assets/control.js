@@ -845,7 +845,7 @@
   };
 
   // ---------------------------------------------------------------- admin-wide search (top bar, also Ctrl+K or /)
-  var SCREENS = [['dashboard', 'Overview'], ['analytics', 'Analytics'], ['articles', 'Articles'], ['somalia', 'Somalia news'], ['world', 'World news'], ['sports', 'Sports news'], ['sections', 'Sections & categories'], ['live', 'LIVE News'],
+  var SCREENS = [['dashboard', 'Overview'], ['analytics', 'Analytics'], ['report', 'Advertiser report'], ['articles', 'Articles'], ['somalia', 'Somalia news'], ['world', 'World news'], ['sports', 'Sports news'], ['sections', 'Sections & categories'], ['live', 'LIVE News'],
     ['media', 'Media Library'], ['homepage', 'Homepage editor'], ['ads', 'Advertising'], ['automation', 'News automation'], ['health', 'SEO & website health'], ['settings', 'Website settings'], ['notifications', 'Notifications'], ['security', 'Security & sessions'], ['editor', 'Full editor']];
   function setupSearch() {
     var box = document.getElementById('gsearch'), res = document.getElementById('gresults');

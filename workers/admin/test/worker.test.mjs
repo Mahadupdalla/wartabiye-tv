@@ -103,7 +103,7 @@ test('without a session every admin page and API is closed', async () => {
   for (const p of ['/', '/index.html', '/assets/app.js', '/cms/', '/cms/config.yml', '/#analytics']) {
     const r = await b.go(p); assert.equal(r.status, 302, p); assert.match(r.headers.get('location'), /^\/login/);
   }
-  for (const p of ['/api/me', '/api/analytics/summary', '/api/analytics/realtime', '/api/security', '/api/automation', '/api/github/api/v3/user', '/api/github/api/graphql']) {
+  for (const p of ['/api/me', '/api/analytics/summary', '/api/analytics/realtime', '/api/analytics/months', '/api/security', '/api/automation', '/api/github/api/v3/user', '/api/github/api/graphql']) {
     const r = await b.go(p); assert.equal(r.status, 401, p);
     assert.doesNotMatch(await r.text(), /visitors|ghu_|login/);
   }
@@ -254,6 +254,22 @@ test('visitors, page views, visits, sources, devices, countries and articles add
   assert.equal(S.hours.reduce((a, x) => a + x.views, 0), 6);
   const R = await (await b.go('/api/analytics/realtime')).json(); assert.equal(R.active5, 3);
 });
+test('public /top lists the most-read articles of the week (ids only), for the website', async () => {
+  const env = makeEnv();
+  for (let i = 0; i < 3; i++) await beacon(env, { p: '/war/2026-12-20-most', c: 'Siyaasad' }, { ip: '1.1.1.' + i });
+  for (let i = 0; i < 2; i++) await beacon(env, { p: '/war/2026-12-21-second' }, { ip: '2.2.2.' + i });
+  await beacon(env, { p: '/war/2026-12-21-once' });
+  await beacon(env, { p: '/ciyaaraha' }); await beacon(env, { p: '/ciyaaraha' });
+  const r = await worker.fetch(new Request(ORIGIN + '/top', { headers: { origin: 'https://www.wartabiyetv.com' } }), env, {});
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('access-control-allow-origin'), 'https://www.wartabiyetv.com');
+  const j = await r.json();
+  assert.deepEqual(j.ids, ['2026-12-20-most', '2026-12-21-second']);
+  assert.ok(!JSON.stringify(j).includes('views'), 'no view counts are published');
+  const o = await worker.fetch(new Request(ORIGIN + '/top', { headers: { origin: 'https://evil.test' } }), env, {});
+  assert.equal(o.headers.get('access-control-allow-origin'), null);
+  assert.equal((await worker.fetch(new Request(ORIGIN + '/top', { method: 'POST' }), env, {})).status, 405);
+});
 test('deploy self-test visits are kept apart and need a valid, unexpired token', async () => {
   const env = makeEnv();
   const tok = 'a'.repeat(32), h = await sha256hex(tok), t = Math.floor(Date.now() / 1000);
@@ -280,6 +296,21 @@ test('finished days are summarised and old raw rows removed', async () => {
   const t = await env.DB.prepare("SELECT * FROM day_stats WHERE dim='total'").first();
   assert.deepEqual([t.visitors, t.views, t.sessions, t.ret, t.consented], [2, 4, 3, 1, 1]);
   assert.equal(await rollup(env), 0, 'only once');
+});
+test('advertiser report: month by month totals', async () => {
+  const env = makeEnv();
+  const t = Math.floor(Date.now() / 1000), old = t - 3 * 86400, day = dayOf(old, env);
+  env.DB.db.exec(`INSERT INTO visitors VALUES ('${day}','a',${old},${old},3,2,'mobile','SO','so',NULL),('${day}','b',${old},${old},1,1,'desktop','KE','en',NULL)`);
+  await beacon(env, { p: '/war/2026-12-01-x', c: 'Siyaasad', e: 1, l: 'ar' }, { country: 'AE' });
+  const b = browser(env); await signIn(env, b);
+  const secret = (await (await b.go('/mfa')).text()).match(/class="mono">([A-Z2-7 ]+)</)[1].replace(/ /g, '');
+  await b.go('/mfa', form({ code: await totpAt(secret, Math.floor(Date.now() / 30000)) }));
+  const M = await (await b.go('/api/analytics/months')).json();
+  const sumOf = k => M.months.reduce((a, x) => a + x[k], 0);
+  assert.equal(sumOf('views'), 5); assert.equal(sumOf('visitors'), 3); assert.equal(sumOf('days'), 2);
+  assert.ok(M.months.every(x => /^\d{4}-\d{2}$/.test(x.month)));
+  assert.equal(M.months[0].month, M.today.slice(0, 7)); assert.equal(M.months[0].current, true);
+  assert.equal(Math.max(...M.months.map(x => x.peak)), 2);
 });
 test('helpers: device and source classification, GitHub allow-list', () => {
   assert.equal(device('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)'), 'tablet');
