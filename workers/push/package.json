@@ -1,1 +1,1 @@
-{ "name": "wartabiye-push", "private": true, "type": "module", "scripts": { "test": "node --test test/worker.test.mjs", "keys": "node make-keys.mjs" } }
+{ "name": "wartabiye-push", "private": true, "type": "module", "scripts": { "test": "node --test test/worker.test.mjs && PUSH_STORE=d1 node --no-warnings --test test/worker.test.mjs", "keys": "node make-keys.mjs" } }

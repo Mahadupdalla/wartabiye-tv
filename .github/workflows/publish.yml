@@ -95,6 +95,7 @@ jobs:
       - name: Send push alerts for new stories (only after the site is live; never for drafts, failures or repeats)
         env:
           PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           git pull -q --rebase origin main
           python3 tools/push_send.py news
