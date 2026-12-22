@@ -27,6 +27,7 @@ EAT = datetime.timezone(datetime.timedelta(hours=3))
 LANGS = ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru')
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import topics as TOP  # noqa: E402  topic and city pages (wararka/<slug>/) for Somali searches
 import build_min  # noqa: E402  minified JS/CSS for visitors (assets/min/, made by tools/build_min.py at every publish)
 # the template always starts from the readable assets; write() points each page at the up-to-date minified copies
 tpl = build_min.unrewrite(open(os.path.join(root, 'index.html'), encoding='utf-8').read())
@@ -502,6 +503,10 @@ def ed_footer(n, lang='so'):
             + '</dl>' + (f'<p class="srcnote"><b>WARTABIYE TV</b> — {note}</p>' if note else '') + '</aside>')
 
 
+# ---------- 0. topics: which topic pages exist (at least TOP.MIN_STORIES stories), and their stories ----------
+TOPIC_ITEMS = {t['slug']: [x for x in public if not x.get('sponsored') and TOP.matches(x, t)] for t in TOP.TOPICS}
+TOPIC_LIVE = {k for k, v in TOPIC_ITEMS.items() if len(v) >= TOP.MIN_STORIES}
+
 # ---------- 1. article pages ----------
 out_dir = os.path.join(root, 'war')
 wanted, tr_wanted = set(), set()
@@ -631,10 +636,17 @@ for n in public:
             if cells:
                 gal_html = '<section class="gallery">' + (f'<h2 class="sub">{esc(gt)}</h2>' if gt else '') + '<div class="ggrid">' + ''.join(cells) + '</div></section>'
         doc_html = gal_html + doc_html
+        tops = [t for t in TOP.topics_of(n) if t['slug'] in TOPIC_LIVE]
+        top_html = ''
+        if tops:  # "Mowduucyada": links to the topic pages this story belongs to (Google follows them; readers find more)
+            top_html = ('<nav class="topics" aria-label="' + esc(TOP.LABEL.get(lang, 'Topics')) + '"><b>' + esc(TOP.LABEL.get(lang, 'Topics'))
+                        + '</b><div class="chips">' + ''.join(
+                            f'<a class="chip" href="wararka/{t["slug"]}/" data-tn="{esc(json.dumps({l: TOP.name(t, l) for l in ("so",) + TOP.LANGS}, ensure_ascii=False))}">{esc(TOP.name(t, lang))}</a>'
+                            for t in tops) + '</div></nav>')
         lede = f'<p class="lede">{esc(summary)}</p>' if body and summary else ''
         text = inner if body else f'<p>{esc(summary or title)}</p>'
         pre = (cr + cat_tag(n, lang) + f'<h1>{esc(title)}</h1>{lede}<div class="byline"><img src="img/logo-160.webp" alt="" width="36" height="36">'
-               f'<div class="meta">{by_html}{when}</div></div>{fig}<div class="body">{text}</div>{doc_html}{based}{rel_html}'
+               f'<div class="meta">{by_html}{when}</div></div>{fig}<div class="body">{text}</div>{doc_html}{top_html}{based}{rel_html}'
                f'<a class="back" href="./">{esc(T("back", lang))}</a>')
         if lang == 'so':
             write(os.path.join(out_dir, nid + '.html'), subpage(seo, pre), wanted)
@@ -743,6 +755,102 @@ for k in CATS:
     write(os.path.join(root, 'qayb', slug(k), 'index.html'), page, cat_wanted)
 for f in glob.glob(os.path.join(root, 'qayb', '*', 'index.html')):
     if f not in cat_wanted:
+        os.remove(f)
+
+def w3c(s):
+    d = parse(s)
+    return d.isoformat(timespec='seconds') if d else ''
+
+
+def lm(s):
+    t = w3c(s)
+    return f'<lastmod>{t}</lastmod>' if t else ''
+
+
+newest = max((n.get('updatedAt') or n.get('publishedAt') or '' for n in public), default='')
+
+# ---------- 2b. topic pages for Somali Google searches (owner's request, 22 Dec 2026; tools/topics.py) ----------
+# wararka/<slug>/ ("Wararka Muqdisho"), wararka/ (every topic) and wararka-maanta/ (today's news). Written in Somali for
+# search engines; assets/app.js (topicLang) shows a reader in another language the translated headlines.
+topic_wanted, topic_urls = set(), []
+TOPIC_GROUPS = ('place', 'subject', 'person', 'sport')
+tn = lambda d: ' data-tn="' + esc(json.dumps(d, ensure_ascii=False)) + '"'   # the text in every language (assets/app.js topicLang)
+
+
+def topic_chip(t):
+    return f'<a class="chip" href="wararka/{t["slug"]}/"{tn(TOP.names(t))}>{esc(t["so"])}<small>{len(TOPIC_ITEMS[t["slug"]])}</small></a>'
+
+
+def block_head(key_or_dict, more=False):
+    d = TOP.UI[key_or_dict] if isinstance(key_or_dict, str) else key_or_dict
+    return (f'<div class="blockhead"><h2{tn(d)}>{esc(d["so"])}</h2>'
+            + (f'<a class="all" href="wararka/"{tn(TOP.UI["all"])}>{esc(TOP.UI["all"]["so"])}</a>' if more else '') + '</div>')
+
+
+def news_list_page(items, n_cards=12, older=None):
+    cards = ''.join(card(x, i == 0) for i, x in enumerate(items[:n_cards]))
+    rest = items[n_cards:]
+    return (f'<div class="cards tcards">{cards}</div>'
+            + (f'<section class="secblock">{block_head(older or "older")}<ul class="archive">'
+               + ''.join(f'<li><a href="{art_href(x)}">{esc(x.get("title"))}</a></li>' for x in rest)
+               + '</ul></section>' if rest else ''))
+
+
+def topic_page(route, title, h1, desc, intro, body, crumb, newest_at, depth='../'):
+    url = f'{SITE_URL}{route}/'
+    crumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': i + 1, 'name': c[0], 'item': c[1]} for i, c in enumerate([('Hoyga', SITE_URL)] + crumb + [(h1['so'], url)])]}
+    extra = (ld({'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': h1['so'], 'description': desc, 'url': url, 'inLanguage': 'so', 'publisher': PUBLISHER})
+             + ld(crumbs) + '<script>window.WARTABIYE_ROUTE="mowduuc"</script>')
+    pre = (f'<div class="topicpage"><section class="hubhead somalia"><div class="wrap"><h1{tn(h1)}>{esc(h1["so"])}</h1><p>{esc(intro)}</p></div></section>'
+           f'<div class="wrap">{body}</div></div>')
+    write(os.path.join(root, route, 'index.html'), subpage(head(title, describe(desc, 200), url, LOGO, 'website', extra), pre, 'pageView', 'sections', base=depth),
+          topic_wanted)
+    topic_urls.append(f'<url><loc>{url}</loc>{lm(newest_at)}</url>')
+
+
+def _newest(items):
+    return max((x.get('updatedAt') or x.get('publishedAt') or '' for x in items), default='')
+
+
+def other_topics(skip=None, key='more'):
+    return (f'<section class="secblock">{block_head(key, True)}<div class="chips wrapchips">'
+            + ''.join(topic_chip(t) for t in TOP.TOPICS if t['slug'] in TOPIC_LIVE and t['slug'] != skip) + '</div></section>')
+
+
+for t in TOP.TOPICS:
+    if t['slug'] not in TOPIC_LIVE:
+        continue
+    items = TOPIC_ITEMS[t['slug']][:60]
+    older = {l: f'{TOP.UI["older"][l]}: {TOP.name(t, l)}' for l in TOP.UI['older']}
+    body = news_list_page(items, older=older) + other_topics(t['slug'])
+    topic_page(f'wararka/{t["slug"]}', f'Wararka {t["so"]} Maanta | Wartabiye TV', TOP.heading(t), t['desc'] + ' Wartabiye TV, af-Soomaali.',
+               t['desc'], body, [('Mowduucyada', SITE_URL + 'wararka/')], _newest(items), '../../')
+
+# wararka/: every topic, by group
+hub = ''.join(f'<section class="secblock">{block_head(k)}<div class="chips wrapchips">'
+              + ''.join(topic_chip(t) for t in TOP.TOPICS if t['slug'] in TOPIC_LIVE and t['kind'] == k) + '</div></section>'
+              for k in TOPIC_GROUPS if any(t['slug'] in TOPIC_LIVE and t['kind'] == k for t in TOP.TOPICS))
+hub_desc = ('Wararka Soomaaliya mowduuc mowduuc: Muqdisho, Puntland, Somaliland, Jubbaland, Baydhabo, Al-Shabaab, doorashada, '
+            'baarlamaanka, Kenya, Itoobiya iyo kubadda cagta. Wartabiye TV.')
+topic_page('wararka', 'Mowduucyada Wararka: Magaalooyinka iyo Gobollada | Wartabiye TV', TOP.UI['topics'], hub_desc, hub_desc, hub, [], newest)
+
+# wararka-maanta/: today's news (the newest publishing day in Somalia time and the last 24 hours), by section
+today_all = keep_today([x for x in public if not x.get('sponsored')], 0)
+today_day = show_date(today_all[0].get('publishedAt'), 'so', False) if today_all else ''
+blocks_t = ''
+for key, f in (('somalia', lambda x: section(x) == 'somalia'), ('world', lambda x: section(x) == 'world'), ('sports', lambda x: section(x) == 'sports')):
+    its = [x for x in today_all if f(x)]
+    if its:
+        blocks_t += f'<section class="secblock">{block_head(key)}' + news_list_page(its, 6 if key != 'sports' else 3, TOP.UI[key]) + '</section>'
+blocks_t += other_topics(None, 'topics')
+today_desc = (f'Wararka maanta {today_day}: wararka Soomaaliya, Muqdisho, dowlad goboleedyada, Bariga Afrika, caalamka iyo ciyaaraha, '
+              f'af-Soomaali ({len(today_all)} war). Wartabiye TV.')
+topic_page('wararka-maanta', f'Wararka Maanta {today_day} | Wartabiye TV', TOP.UI['today'],
+           today_desc, f'{today_day}: wararkii ugu dambeeyay ee Soomaaliya iyo adduunka, af-Soomaali. Kuwa ugu cusub ayaa ugu horreeya.',
+           blocks_t, [], _newest(today_all[:1]) or newest)
+for f in glob.glob(os.path.join(root, 'wararka', '*', 'index.html')):
+    if f not in topic_wanted:
         os.remove(f)
 
 # ---------- 3. the homepage itself: real headlines and links in the HTML ----------
@@ -859,18 +967,9 @@ for f in glob.glob(os.path.join(vdir, '*.html')):
         os.remove(f)
 
 # ---------- 6. sitemap.xml, news-sitemap.xml and RSS ----------
-def w3c(s):
-    d = parse(s)
-    return d.isoformat(timespec='seconds') if d else ''
-
-
-def lm(s):
-    t = w3c(s)
-    return f'<lastmod>{t}</lastmod>' if t else ''
 
 
 xesc = lambda s: html.escape(str(s or ''), quote=False)
-newest = max((n.get('updatedAt') or n.get('publishedAt') or '' for n in public), default='')
 urls = [f'<url><loc>{SITE_URL}</loc>{lm(newest)}</url>']
 pages_updated = pages.get('updated') if isinstance(pages.get('updated'), str) else ''
 for r in SECTIONS:
@@ -878,6 +977,7 @@ for r in SECTIONS:
 for r in sorted(k for k in newest_of if k.startswith('qayb/')):
     urls.append(f'<url><loc>{SITE_URL}{r}/</loc>{lm(newest_of[r])}</url>')
 urls.append(f'<url><loc>{arch_url}</loc>{lm(newest)}</url>')
+urls += topic_urls
 if os.path.exists(os.path.join(root, 'games', 'index.html')):   # the Games Center (games/), a static page of its own
     urls.append(f'<url><loc>{SITE_URL}games/</loc></url>')
 for n in public:

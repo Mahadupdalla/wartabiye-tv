@@ -1101,3 +1101,8 @@ es: {nav:'Colabora con nosotros', label:'COLABORACIÓN', kick:'Colaboraciones', 
 };
 (function(){var P=window.WT_PARTNER,I=window.WT_I18N;P.zh=Object.assign({},P.en,{nav:'与我们合作',label:'合作'});P.ru=Object.assign({},P.en,{nav:'Сотрудничество',label:'ПАРТНЁРСТВО'});
   Object.keys(P).forEach(function(l){if(I[l]){I[l].workWith=P[l].nav;I[l].partnerLabel=P[l].label}})})();
+/* Footer links to the topic pages for Somali Google searches (wararka-maanta/, wararka/; tools/topics.py), 22 Dec 2026. */
+(function(){var I=window.WT_I18N;if(!I)return;var K={
+  todayNews:{so:'Wararka Maanta',en:"Today's news",ar:'أخبار اليوم',fr:"L'actualité du jour",nl:'Nieuws van vandaag',it:'Le notizie di oggi',de:'Nachrichten von heute',tr:'Bugünün haberleri',es:'Noticias de hoy',zh:'今日新闻',ru:'Новости дня'},
+  topicsNav:{so:'Mowduucyada',en:'Topics',ar:'المواضيع',fr:'Sujets',nl:'Onderwerpen',it:'Argomenti',de:'Themen',tr:'Konular',es:'Temas',zh:'专题',ru:'Темы'}};
+  Object.keys(K).forEach(function(k){Object.keys(K[k]).forEach(function(l){if(I[l])I[l][k]=K[k][l]})})})();
