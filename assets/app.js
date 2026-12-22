@@ -61,6 +61,25 @@
   function slug(c){return String(c||'').toLowerCase()}
   // Every link is a real address (war/<id>.html, soomaaliya/, qayb/siyaasadda/ …) that search engines can follow; the click
   // handler below (realNav) keeps the fast in-page navigation for visitors by turning a click into the matching #route.
+  // topic pages (wararka/<topic>/, wararka/, wararka-maanta/) and the "Mowduucyada" links of an article page, written by
+  // tools/build_pages.py for Somali Google searches: kept when the app draws the page again; data-tn = the text in every language
+  var PRE_TOPICS=(function(){var t=document.querySelector('#story .topics');return t?t.cloneNode(true):null})();
+  var PRE_TOPICPAGE=window.WARTABIYE_ROUTE==='mowduuc'&&document.getElementById('pageView')?document.getElementById('pageView').innerHTML:'';
+  function tnText(e){var j;try{j=JSON.parse(e.getAttribute('data-tn'))}catch(x){return}var t=j[L]||(L!=='so'&&j.en)||j.so;if(!t)return;
+    var n=e.firstChild;if(n&&n.nodeType===3)n.nodeValue=t;else e.prepend(t);soAttr(e,L!=='so'&&!j[L]&&!j.en)}
+  var TOPIC_LABEL={so:'Mowduucyada',en:'Topics',ar:'المواضيع',fr:'Sujets',nl:'Onderwerpen',it:'Argomenti',de:'Themen',tr:'Konular',es:'Temas'};
+  function topicsNav(){if(!PRE_TOPICS)return null;var t=PRE_TOPICS.cloneNode(true);var b=t.querySelector('b');if(b)b.textContent=TOPIC_LABEL[L]||TOPIC_LABEL.en;
+    t.setAttribute('aria-label',TOPIC_LABEL[L]||TOPIC_LABEL.en);t.querySelectorAll('[data-tn]').forEach(tnText);return t}
+  function topicLang(){var V=$('pageView');if(!V.querySelector('.topicpage')&&PRE_TOPICPAGE)V.innerHTML=PRE_TOPICPAGE;
+    V.querySelectorAll('[data-tn]').forEach(tnText);var hp=V.querySelector('.hubhead p');if(hp)hp.hidden=L!=='so';
+    if(!loaded)return;var by={};ALL.forEach(function(x){by[x._id]=x});
+    V.querySelectorAll('a[href^="war/"]').forEach(function(a){var m=/^war\/([\w-]+)\.html$/.exec(a.getAttribute('href')||'');var it=m&&by[m[1]];
+      var box=a.classList.contains('card')?a:a.parentNode,h=a.classList.contains('card')?a.querySelector('h3'):a,p=a.classList.contains('card')?a.querySelector('.cb>p'):null;
+      if(!h)return;if(!h.dataset.so){h.dataset.so=h.textContent;if(p)p.dataset.so=p.textContent}
+      if(L==='so'||!it){h.textContent=h.dataset.so;if(p)p.textContent=p.dataset.so;box.hidden=false;return}
+      var x=trOf(it);if(x){h.textContent=x.title;if(p)p.textContent=x.summary||'';box.hidden=false}else box.hidden=true});
+    V.querySelectorAll('.secblock').forEach(function(sb){var l=sb.querySelectorAll('a[href^="war/"]');if(!l.length)return;
+      sb.hidden=[].every.call(l,function(a){return (a.classList.contains('card')?a:a.parentNode).hidden})})}
   var ROUTES=['soomaaliya','bariga-afrika','caalamka','ciyaaraha','wararka-tooska','muuqaal','toos','ciyaaraha-toos','xayeysiimaha','nala-shaqee','xiriir','nagu-saabsan','anshaxa','saxitaannada','asturnaanta','siyaasadda-xayeysiiska','shuruudaha'];
   function R(h){h=String(h||'');if(h==='#hoyga')return './';var m=/^#war-([\w-]+)$/.exec(h);if(m)return 'war/'+m[1]+'.html';m=/^#qayb-([\w-]+)$/.exec(h);if(m)return 'qayb/'+m[1]+'/';if(h.charAt(0)==='#'&&ROUTES.indexOf(h.slice(1))>=0)return h.slice(1)+'/';return h}
   function href(it){return 'war/'+encodeURIComponent(it._id)+'.html'}
@@ -547,6 +566,7 @@
       (Array.isArray(dcm.pages)?dcm.pages:[]).forEach(function(pg,pi){var pu=imgUrl(pg);if(!pu)return;var pa=el('a','docpage');pa.href=pu;pa.target='_blank';pa.rel='noopener';var pim=el('img');pim.src=pu;pim.loading='lazy';pim.alt=(dt?dt+' · ':'')+(pi+1);pa.append(pim);dsec.append(pa)});
       var pdf=imgUrl(dcm.pdf);if(pdf){var pl=el('a','docpdf','PDF ↓');pl.href=pdf;pl.target='_blank';pl.rel='noopener';pl.setAttribute('download','');dsec.append(pl)}
       if(dsec.childNodes.length)A.append(dsec)}
+    if(id===window.WARTABIYE_STORY){var tpn=topicsNav();if(tpn)A.append(tpn)}
     A.append(edFooter(it));
     var ad=adSlot('article');if(ad){ad.style.marginTop='24px';A.append(ad)}
     // previous / next in the same section
@@ -1097,7 +1117,7 @@
     var cat=base.indexOf('qayb-')===0?base.slice(5):null;
     // public match results are off (data/site.json sections.liveSports): the old LIVE Sports address opens the Sports news page
     if(base==='ciyaaraha-toos'&&(!SITE||!sec('liveSports'))){base=h='ciyaaraha';if(SITE&&(location.hash||'').indexOf('#ciyaaraha-toos')===0)history.replaceState(null,'',location.pathname+location.search+'#ciyaaraha')}
-    var page=!story&&!cat&&['ciyaaraha','caalamka','bariga-afrika','soomaaliya','wararka-tooska','muuqaal','toos','ciyaaraha-toos','raadi','kaydsan','xiriir','xayeysiimaha','nala-shaqee','ilaha-xaaladda','kaydka'].concat(Object.keys(PAGE_ROUTES)).indexOf(base)>=0?base:null;
+    var page=!story&&!cat&&['ciyaaraha','caalamka','bariga-afrika','soomaaliya','wararka-tooska','muuqaal','toos','ciyaaraha-toos','raadi','kaydsan','xiriir','xayeysiimaha','nala-shaqee','ilaha-xaaladda','kaydka','mowduuc'].concat(Object.keys(PAGE_ROUTES)).indexOf(base)>=0?base:null;
     var isHome=!story&&!page;
     $('homeView').hidden=!isHome;$('storyView').hidden=!story;$('pageView').hidden=!page;$('barnaamijyada').hidden=!isHome||!sec('programmes');
     var navKey=story?'':cat?'qayb-'+cat:page?page:(base===''||base==='hoyga'?'hoyga':'');
@@ -1106,6 +1126,7 @@
     if(story)renderStory(story);
     else if(page==='muuqaal')mediaPage('renderVideos',h);else if(page==='toos')mediaPage('renderLive',h);else if(page==='ciyaaraha-toos')mediaPage('renderSports',h);else if(page==='ciyaaraha')renderHub('sports',h);else if(page==='caalamka')renderHub('world',h);else if(page==='bariga-afrika')renderHub('somalia',h);else if(page==='soomaaliya')renderHub('soomaaliya',h);else if(page==='wararka-tooska')renderLiveNews();else if(page==='ilaha-xaaladda'){if(window.WT_MEDIA&&WT_MEDIA.sourceHealth)WT_MEDIA.sourceHealth($('pageView'))}
     else if(page==='kaydka'){setTitle(document.title.split(' | ')[0]);archiveLang()}
+    else if(page==='mowduuc'){topicLang();var th=$('pageView').querySelector('h1');setTitle(th?th.textContent:'')}
     else if(page==='raadi')renderSearch(h);else if(page==='kaydsan')renderSaved();else if(page==='xiriir')renderContact();else if(page==='xayeysiimaha')renderAdsPage();else if(page==='nala-shaqee')renderPartnerPage();
     else if(page)renderStatic(PAGE_ROUTES[page]);
     else{setTitle(cat?catName(CATS.find(function(k){return slug(k)===cat})||cat):'');renderHome(cat);var target=h&&!cat&&h!=='hoyga'?document.getElementById(h):null;if(target)target.scrollIntoView();else if(cat||h==='hoyga')window.scrollTo(0,0)}
