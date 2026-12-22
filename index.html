@@ -208,6 +208,8 @@ try{if(window.fetch&&window.Promise){var wv=fetch('data/lite/ver.json?v='+Date.n
 <script src="assets/min/listen.min.js?v=0d32129853" data-endpoint=""></script>
 <script src="assets/min/app.min.js?v=6440590be6"></script>
 <script src="assets/min/notify.min.js?v=fadb6322d3"></script>
+<!-- daily news email signup: data-endpoint is filled in by .github/workflows/newsletter-deploy.yml (empty = no box) -->
+<script src="assets/newsletter.js?v=043ea098b3" data-endpoint="" defer></script>
 <script src="assets/min/protect.min.js?v=0fa5a17413" defer></script>
 <!-- visitor statistics: privacy-friendly, no cookies; data-endpoint is filled in by .github/workflows/admin-deploy.yml -->
 <script src="assets/min/stats.min.js?v=0d7b2545fa" data-endpoint="https://wartabiye-admin.wartabiye.workers.dev" defer></script>

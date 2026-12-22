@@ -1,0 +1,158 @@
+name: Email-ka wararka maalinlaha (daily news email deploy)
+# Tests and deploys workers/newsletter (Cloudflare Workers + D1, free plan) and turns on the signup box of the website.
+# It uses the Cloudflare secrets the secure admin already uses (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID) and ONE
+# secret only the owner can make: BREVO_API_KEY (Brevo, free plan: 300 emails a day; see workers/newsletter/README.md).
+# Done automatically, and kept on later runs:
+#   - the D1 database "wartabiye-newsletter" (subscribers: email, language, status; nothing else);
+#   - the admin token (derived from CLOUDFLARE_API_TOKEN, stored only in Cloudflare) for /v1/stats, /v1/run, /v1/test;
+#   - BREVO_API_KEY copied into the Worker;
+#   - the signup box: index.html gets the Worker address ONLY when Brevo accepts the key and has an active sender;
+#     otherwise the box stays hidden (never a form that cannot send).
+# It also runs once a day, so the box switches on by itself the morning after the owner adds BREVO_API_KEY.
+on:
+  push:
+    branches: [main]
+    paths: ['workers/newsletter/**', '.github/workflows/newsletter-deploy.yml']
+  pull_request:
+    paths: ['workers/newsletter/**', 'assets/newsletter.js', 'tools/build_newsletter.py', '.github/workflows/newsletter-deploy.yml']
+  schedule:
+    - cron: '20 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: newsletter-deploy
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Worker tests (double opt-in, unsubscribe, 9 languages, batches, limits; real SQLite as D1)
+        run: cd workers/newsletter && npm test
+      - name: Story picker and signup script
+        run: |
+          python3 tools/build_newsletter.py test
+          node --check assets/newsletter.js
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT_SECRET: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+      WRANGLER: npx --yes wrangler@4.150.0
+    defaults: { run: { working-directory: workers/newsletter } }
+    steps:
+      - name: Cloudflare account connected?
+        id: cf
+        working-directory: .
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CF_ACCOUNT_SECRET" ]; then
+            echo "::notice::Daily email not deployed: add the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID."
+            echo "ready=no" >> "$GITHUB_OUTPUT"
+          else echo "ready=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.cf.outputs.ready == 'yes'
+      - uses: actions/setup-node@v4
+        if: steps.cf.outputs.ready == 'yes'
+        with: { node-version: '22' }
+      - name: Cloudflare account check
+        if: steps.cf.outputs.ready == 'yes'
+        run: |
+          cf() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$@"; }
+          given=$(printf '%s' "$CF_ACCOUNT_SECRET" | tr -d '[:space:]"')
+          accts=$(cf "https://api.cloudflare.com/client/v4/accounts?per_page=50")
+          [ "$(echo "$accts" | jq -r '.success')" = true ] || { echo "Cloudflare said: $(echo "$accts" | jq -c '.errors')"; echo "::error::CLOUDFLARE_API_TOKEN is not accepted"; exit 1; }
+          ids=$(echo "$accts" | jq -r '.result[].id')
+          if echo "$ids" | grep -qx "$given"; then id=$given; elif [ "$(echo "$ids" | grep -c .)" = 1 ]; then id=$ids; else echo "::error::CLOUDFLARE_ACCOUNT_ID does not match the token"; exit 1; fi
+          echo "::add-mask::$id"; echo "CLOUDFLARE_ACCOUNT_ID=$id" >> "$GITHUB_ENV"
+      - name: Database (created once)
+        if: steps.cf.outputs.ready == 'yes'
+        run: |
+          id=$($WRANGLER d1 list --json | jq -r '.[] | select(.name=="wartabiye-newsletter") | .uuid')
+          if [ -z "$id" ]; then $WRANGLER d1 create wartabiye-newsletter >/dev/null; id=$($WRANGLER d1 list --json | jq -r '.[] | select(.name=="wartabiye-newsletter") | .uuid'); fi
+          [ -n "$id" ] || { echo "::error::could not create the D1 database: the API token needs Account · D1 · Edit"; exit 1; }
+          sed -i "s/^database_id = .*/database_id = \"$id\"/" wrangler.toml
+          grep -q "$id" wrangler.toml
+      - name: Deploy
+        if: steps.cf.outputs.ready == 'yes'
+        id: deploy
+        run: |
+          $WRANGLER deploy 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          [ -n "$url" ] || { echo "::error::no workers.dev address in the deploy output"; exit 1; }
+          # the confirm / unsubscribe links must point at this Worker: correct PUBLIC_URL if Cloudflare gave another address
+          if ! grep -q "^PUBLIC_URL = \"$url\"" wrangler.toml; then
+            sed -i "s#^PUBLIC_URL = .*#PUBLIC_URL = \"$url\"#" wrangler.toml
+            $WRANGLER deploy >/dev/null
+            echo "::warning::PUBLIC_URL in workers/newsletter/wrangler.toml should be $url"
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Secrets (stored only in Cloudflare, never printed)
+        if: steps.cf.outputs.ready == 'yes'
+        run: |
+          python3 -c "import hmac,hashlib,os;print(hmac.new(os.environ['CLOUDFLARE_API_TOKEN'].strip().encode(),b'wartabiye-newsletter-v1',hashlib.sha256).hexdigest(),end='')" | $WRANGLER secret put NEWSLETTER_ADMIN_TOKEN >/dev/null
+          echo "admin token stored"
+          if [ -n "$BREVO_API_KEY" ]; then printf '%s' "$BREVO_API_KEY" | tr -d '[:space:]' | $WRANGLER secret put BREVO_API_KEY >/dev/null; echo "Brevo key stored"
+          else echo "::notice::BREVO_API_KEY is not set yet: the signup box stays hidden (steps: workers/newsletter/README.md)"; fi
+      - name: Live check (health, admin only, CORS for the website only, Brevo key and sender)
+        if: steps.cf.outputs.ready == 'yes'
+        id: live
+        env: { URL: '${{ steps.deploy.outputs.url }}' }
+        run: |
+          ok=; for i in $(seq 1 30); do
+            if curl -fsS -m 15 -o health.json "$URL/v1/health" && [ "$(jq -r .ok health.json)" = true ]; then ok=1; break; fi; sleep 10; done
+          cat health.json; echo
+          [ -n "$ok" ] || { echo "::error::$URL does not answer (database missing?)"; exit 1; }
+          tok=$(python3 -c "import hmac,hashlib,os;print(hmac.new(os.environ['CLOUDFLARE_API_TOKEN'].strip().encode(),b'wartabiye-newsletter-v1',hashlib.sha256).hexdigest())"); echo "::add-mask::$tok"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/v1/stats"); [ "$code" = 401 ] || { echo "::error::stats open to strangers ($code)"; exit 1; }
+          for i in 1 2 3 4 5 6; do code=$(curl -s -o stats.json -w '%{http_code}' -H "Authorization: Bearer $tok" "$URL/v1/stats"); [ "$code" = 200 ] && break; sleep 10; done
+          [ "$code" = 200 ] || { echo "::error::admin token not accepted ($code)"; exit 1; }
+          echo "subscribers: $(jq -c '{active, pending, lastRun}' stats.json)"
+          curl -sS -D h1 -o /dev/null -X OPTIONS -H 'Origin: https://www.wartabiyetv.com' "$URL/v1/subscribe"; grep -qi '^access-control-allow-origin: https://www.wartabiyetv.com' h1
+          curl -sS -D h2 -o /dev/null -X OPTIONS -H 'Origin: https://evil.example' "$URL/v1/subscribe"; ! grep -qi '^access-control-allow-origin' h2
+          mail=no
+          if [ "$(jq -r .configured health.json)" = true ]; then
+            curl -sS -m 30 -H "Authorization: Bearer $tok" "$URL/v1/check" > check.json || true
+            if [ "$(jq -r .ok check.json)" = true ]; then mail=yes; echo "Brevo OK, sender: $(jq -r .sender check.json | sed 's/^\(..\).*@/\1…@/')"
+            else echo "::warning::Brevo is not ready: $(jq -r .error check.json). The signup box stays hidden until this works."; fi
+          fi
+          echo "mail=$mail" >> "$GITHUB_OUTPUT"
+      - name: Signup box on the website (on only when email sending works)
+        if: steps.cf.outputs.ready == 'yes'
+        working-directory: .
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          MAIL: ${{ steps.live.outputs.mail }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git checkout -- workers/newsletter/wrangler.toml
+          want=""; [ "$MAIL" = yes ] && want="$URL"
+          for d in 2 4 8 16 0; do
+            git pull -q --rebase origin main || true
+            WANT="$want" python3 - <<'PY'
+          import os, re
+          p = 'index.html'
+          s = open(p, encoding='utf-8').read()
+          n = re.sub(r'(<script src="assets/(?:min/)?newsletter(?:\.min)?\.js[^"]*" data-endpoint=")[^"]*(")', lambda m: m.group(1) + os.environ['WANT'] + m.group(2), s)
+          assert n.count('newsletter') >= 1, 'newsletter script tag missing in index.html'
+          if n != s: open(p, 'w', encoding='utf-8').write(n)
+          PY
+            git add index.html
+            if git diff --cached --quiet; then echo "website already set (${want:-box hidden})"; exit 0; fi
+            git config user.name "wartabiye-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            if [ -n "$want" ]; then msg="waa shidan yahay"; else msg="waa qarsoon yahay"; fi
+            git commit -q -m "Email-ka wararka: sanduuqa isdiiwaangelinta $msg"
+            if git push -q origin HEAD:main; then
+              for w in 5 15 30; do gh workflow run publish.yml --ref main && break; sleep $w; done
+              exit 0
+            fi
+            git reset -q --hard origin/main 2>/dev/null || true
+            [ "$d" = 0 ] || sleep "$d"
+          done
+          echo "::error::could not save the signup box setting"; exit 1
