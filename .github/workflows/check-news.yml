@@ -29,6 +29,8 @@ jobs:
         run: python3 tools/media_test.py && node --test workers/sports-api/test/worker.test.mjs && node tools/sports_feed.mjs test && python3 tools/live_feeds.py test
       - name: Notification feed, push rules and the push service (no network)
         run: python3 tools/build_notifications.py test && python3 tools/push_send.py test && node --test workers/push/test/worker.test.mjs && python3 tools/fast_monitor.py test && bash -n tools/fast_loop.sh && node --test workers/fast-trigger/test/worker.test.mjs
+      - name: Morning email stories and the signup script (no network; the service is tested in newsletter-deploy.yml)
+        run: python3 tools/build_newsletter.py test && node --check assets/newsletter.js && node --check workers/newsletter/src/index.js
       - name: Check the 5-minute source check is running (0 new stories is healthy; only a stopped checker fails)
         run: |
           git fetch -q --depth=1 origin fast-feed && git show origin/fast-feed:fast-status.json > /tmp/fast-status.json

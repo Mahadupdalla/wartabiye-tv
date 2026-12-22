@@ -1,0 +1,29 @@
+# Wartabiye TV daily news email (Cloudflare Workers + D1, free plan is enough).
+# Deployed by .github/workflows/newsletter-deploy.yml with the same Cloudflare token as the secure admin: it creates the
+# D1 database once, stores BREVO_API_KEY (repository secret) and the admin token, and turns the signup box on in the site.
+name = "wartabiye-newsletter"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+# subscribers (email, language, status, private link token), the last morning run and rate limits
+[[d1_databases]]
+binding = "DB"
+database_name = "wartabiye-newsletter"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# every 10 minutes from 07:00 to 08:50 Nairobi time (04:00-05:50 UTC); each run sends a batch until everyone has today's email
+[triggers]
+crons = ["*/10 4-5 * * *"]
+
+[vars]
+# only these sites may subscribe from a browser
+ALLOWED_ORIGINS = "https://www.wartabiyetv.com,https://wartabiyetv.com"
+# the stories (data/newsletter.json) and every link in the email
+SITE_URL = "https://www.wartabiyetv.com/"
+# this Worker's own address (confirm and unsubscribe links); the deploy workflow corrects it if Cloudflare gives another
+PUBLIC_URL = "https://wartabiye-newsletter.wartabiye.workers.dev"
+# optional: the sender address; empty = the first active sender of the Brevo account
+MAIL_FROM = ""
+# confirmation emails per day at most (Brevo free plan: 300 emails a day in all)
+CONFIRM_PER_DAY = "100"
