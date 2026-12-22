@@ -89,7 +89,8 @@
   var VIDEO_FEED=null;
   function vT(v,f){return C.adText(v,f)}
   function vSo(v,f){var x=L()!=='so'&&v[L()]&&typeof v[L()][f]==='string'&&v[L()][f].trim();return L()!=='so'&&!x}
-  function vEl(tag,cls,v,f){return C.soAttr(el(tag,cls,vT(v,f)),vSo(v,f))}
+  // a video from a channel's own feed (v.auto) keeps its own language (v.language, e.g. English): never marked as Somali
+  function vEl(tag,cls,v,f){var e=C.soAttr(el(tag,cls,vT(v,f)),vSo(v,f));if(vSo(v,f)&&/^[a-z]{2}$/.test(v.language||'')&&v.language!=='so'){e.lang=v.language;e.dir=v.language==='ar'?'rtl':'ltr'}return e}
   var KINDS=['somalia','world','sports','interview','report','programme','live'];
   function kindName(k){var t=tr('vk_'+k);return t&&t!=='vk_'+k?t:k}
   function vHref(v){return '#muuqaal?v='+encodeURIComponent(v.id)}

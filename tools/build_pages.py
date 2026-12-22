@@ -96,8 +96,8 @@ ROBOTS = '<meta name="robots" content="index, follow, max-image-preview:large, m
 # interface words (assets/i18n.js) for the prerendered pages; Somali fallback when node is not available
 def load_i18n():
     try:
-        out = subprocess.run(['node', '-e', 'global.window=global;require(process.argv[1]);process.stdout.write(JSON.stringify(window.WT_I18N))',
-                              os.path.join(root, 'assets', 'i18n.js')], capture_output=True, text=True, timeout=60, check=True).stdout
+        out = subprocess.run(['node', '-e', 'global.window=global;require(process.argv[1]);require(process.argv[2]);process.stdout.write(JSON.stringify(window.WT_I18N))',
+                              os.path.join(root, 'assets', 'i18n.js'), os.path.join(root, 'assets', 'media-i18n.js')], capture_output=True, text=True, timeout=60, check=True).stdout
         return json.loads(out)
     except Exception:
         return {}
@@ -258,10 +258,19 @@ def subpage(seo, pre=None, show='storyView', kind='articles', base='../', lang='
         page = page.replace('<div class="mosaic" id="mosaic">', '<div class="mosaic" id="mosaic" hidden>', 1)
         for k, v in (home_pre or {}).items():
             page = region(page, k, v)
+    if lang != 'so':
+        r = SHELL.get(lang) or SHELL.setdefault(lang, shell_regions(lang))
+        page = shell_lang(page, lang)
+        for k in ('ftrend', 'fcats', 'tick'):
+            page = region(page, k, r[k])
+        return page
     page = region(page, 'ftrend', FOOT_TREND)
     page = region(page, 'fcats', FOOT_CATS)
     page = region(page, 'tick', TICK)
     return page
+
+
+SHELL = {}
 
 
 # ---------- prerendered pieces (same classes as assets/app.js, so the page does not jump when the app takes over) ----------
@@ -278,8 +287,9 @@ def ph(n, big=False, hero=False, lang='so'):
     elif big and n.get('imageAnimated'):
         small = ''   # a moving graphic: the full file on every screen size (the 480px card copy is a still)
     src = full if big else (small or full)
-    alt = (n.get(lang) or {}).get('imageAlt') if lang != 'so' and isinstance(n.get(lang), dict) else None
-    alt = alt or n.get('imageAlt') or n.get('title') or ''
+    x = n.get(lang) if lang != 'so' and isinstance(n.get(lang), dict) else None
+    # a translated page never falls back to the Somali photo text: the translated headline describes the photo instead
+    alt = ((x.get('imageAlt') or x.get('title')) if x else None) or n.get('imageAlt') or n.get('title') or ''
     if not src:
         return f'<span class="ph s-{section(n)} none"></span>'
     size = img_size(src)
@@ -386,6 +396,56 @@ FOOT_TREND = ''.join(f'<a href="{art_href(n)}"><span>{esc(n.get("title"))}</span
 # the DEGDEG ticker: the newest headlines as real links (never a "loading" placeholder in the HTML)
 TICK = ''.join(f'<a href="{art_href(n)}">{esc(n.get("title"))}</a>' for n in [x for x in public if not x.get('sponsored') and section(x) != 'sports'][:8])
 FOOT_CATS = ''.join(f'<a href="qayb/{slug(k)}/">{esc(k)}<span>{c}</span></a>' for k in CATS for c in [sum(1 for n in public if n.get("category") == k)] if c)
+
+
+def tr_title(n, lang):
+    x = n.get(lang)
+    return str(x.get('title') or '').strip() if isinstance(x, dict) else ''
+
+
+# the same pieces for a translated page (<lang>/war/<id>.html): translated headlines and section names only, so the HTML
+# a search engine (or a slow connection, before assets/app.js runs) sees never mixes Somali into the page's language
+def shell_regions(lang):
+    trend = [x for x in public if section(x) != 'sports' and tr_title(x, lang)][:3]
+    tick = [x for x in public if not x.get('sponsored') and section(x) != 'sports' and tr_title(x, lang)][:8]
+    return {'ftrend': ''.join(f'<a href="{art_href(n)}"><span>{esc(tr_title(n, lang))}</span><small>{esc(show_date(n.get("publishedAt"), lang, False))}</small></a>' for n in trend),
+            'tick': ''.join(f'<a href="{art_href(n)}">{esc(tr_title(n, lang))}</a>' for n in tick),
+            'fcats': ''.join(f'<a href="qayb/{slug(k)}/">{esc(cat_name(k, lang))}<span>{c}</span></a>' for k in CATS for c in [sum(1 for n in public if n.get("category") == k)] if c)}
+
+
+def shell_lang(page, lang):
+    """The interface text of the page shell (data-i18n, data-i18n-aria, data-i18n-ph in index.html) in the page's language."""
+    d = I18N.get(lang) or {}
+    ok = lambda k: isinstance(d.get(k), str) and d[k].strip() and '{' not in d[k]
+    page = re.sub(r'(<(\w+)\b[^>]*\bdata-i18n="(\w+)"[^>]*>)([^<]*)(</\2>)',
+                  lambda m: m.group(1) + esc(d[m.group(3)]) + m.group(5) if ok(m.group(3)) else m.group(0), page)
+
+    def attrs(m):
+        tag = m.group(0)
+        for src, dst in (('data-i18n-aria', 'aria-label'), ('data-i18n-ph', 'placeholder')):
+            k = re.search(src + r'="(\w+)"', tag)
+            if k and ok(k.group(1)):
+                tag = re.sub(dst + r'="[^"]*"', lambda _: f'{dst}="{esc(d[k.group(1)])}"', tag, count=1)
+        return tag
+    page = re.sub(r'<[^>]*\bdata-i18n-(?:aria|ph)="[^"]*"[^>]*>', attrs, page)
+    # the category links of the menu (no data-i18n: assets/app.js names them from data/site.json)
+    by_slug = {slug(k): k for k in CATS}
+    page = re.sub(r'(<a href="qayb/([\w-]+)/" data-nav="qayb-\2">)([^<]*)(</a>)',
+                  lambda m: m.group(1) + esc(cat_name(by_slug[m.group(2)], lang)) + m.group(4) if m.group(2) in by_slug else m.group(0), page)
+    # the motto and the programmes block (data/site.json, with the owner's translations) as assets/app.js shows them
+    st = SITE.get(lang) if isinstance(SITE.get(lang), dict) else {}
+    mt = st.get('motto') if isinstance(st.get('motto'), str) and st['motto'].strip() else d.get('motto')
+    if isinstance(mt, str) and mt.strip():
+        words = [esc(w.strip()) for w in mt.split('·') if w.strip()]
+        page = re.sub(r'(<span class="motto" id="motto">).*?(</span>)', lambda m: m.group(1) + '<i>◆</i>'.join(words) + m.group(2), page, count=1)
+    tp = st.get('programmes') if isinstance(st.get('programmes'), list) else []
+
+    def progs(m):
+        cells = re.findall(r'<div class="prog">(<div class="ic">.*?</svg></div>)', m.group(2))
+        out = [f'<div class="prog">{cells[i] if i < len(cells) else ""}<h3>{esc(g.get("title"))}</h3><p>{esc(g.get("text"))}</p>'
+               f'<span class="when">{esc(g.get("when"))}</span></div>' for i, g in enumerate(tp) if isinstance(g, dict) and g.get('title')]
+        return m.group(1) + '\n        ' + '\n        '.join(out) + '\n      ' + m.group(3) if out else m.group(0)
+    return re.sub(r'(<div class="progs" id="progs">)(.*?)(</div>\s*</div>\s*</section>)', progs, page, count=1, flags=re.S)
 
 # ---------- translations that may have their own page ----------
 
@@ -534,11 +594,12 @@ for n in public:
         by_txt = esc(T('wroteBy', lang))
         by_html = '<span class="by">' + (by_txt.replace('Wartabiye TV', '<b>Wartabiye TV</b>', 1) if 'Wartabiye TV' in by_txt else by_txt) + '</span>'
         based = ed_footer(n, lang)
-        rel = related(n)
+        # a translated page lists only related stories that have a headline in its language (never a Somali headline)
+        rel = related(n) if lang == 'so' else [r for r in related(n, 24) if tr_title(r, lang)][:6]
         rel_html = ''
         if rel:
             rel_html = ('<section class="related"><div class="blockhead"><h2>' + esc(T('related', lang)) + '</h2></div><div class="rgrid">'
-                        + ''.join(f'<a href="{art_href(r)}">{ph(r)}{cat_tag(r)}<h4>{esc(r.get("title"))}</h4>{meta_line(r)}</a>' for r in rel)
+                        + ''.join(f'<a href="{art_href(r)}">{ph(r, lang=lang)}{cat_tag(r, lang)}<h4>{esc(r.get("title") if lang == "so" else tr_title(r, lang))}</h4>{meta_line(r, lang)}</a>' for r in rel)
                         + '</div></section>')
         doc_html = ''
         dcm = n.get('document')
