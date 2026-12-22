@@ -8,6 +8,9 @@
  *   VAPID_PUBLIC_KEY   (var)     the public half; it is safe to publish (the browser needs it to subscribe)
  *   VAPID_SUBJECT      (var)     mailto: or https: contact for the push services
  *   SUBS               (KV)      one record per subscribed browser; nothing else about the visitor is stored
+ *   DB                 (D1)      used instead of SUBS when there is no KV store (the deploy workflow uses D1, which the
+ *                                site's Cloudflare token can create); same records, table "kv" (see d1kv below)
+ *   VAPID_PUBLIC_KEY may be left empty: it is then worked out from the private key (x, y of the JWK).
  *
  * Endpoints
  *   GET  /v1/health                       {"ok":true,"configured":bool}
@@ -93,7 +96,7 @@ export async function vapidHeader(endpoint, env, nowSec = Math.floor(Date.now() 
   const jwk = typeof env.VAPID_PRIVATE_JWK === 'string' ? JSON.parse(env.VAPID_PRIVATE_JWK) : env.VAPID_PRIVATE_JWK;
   const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y, d: jwk.d }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(header + '.' + claims)));
-  return `vapid t=${header}.${claims}.${b64u(sig)}, k=${env.VAPID_PUBLIC_KEY}`;
+  return `vapid t=${header}.${claims}.${b64u(sig)}, k=${vapidPublic(env)}`;
 }
 
 export async function sendOne(sub, message, env, urgent) {
@@ -111,6 +114,46 @@ export async function sendOne(sub, message, env, urgent) {
     body,
   });
   return r.status;
+}
+
+// ---------- D1 as a small key-value store (the same get/put/delete/list the code uses with Workers KV) ----------
+export const D1_SCHEMA = 'CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL, meta TEXT, exp INTEGER)';
+export function d1kv(db) {
+  const now = () => Math.floor(Date.now() / 1000);
+  let ready = null;
+  const init = () => ready || (ready = db.prepare(D1_SCHEMA).run());
+  return {
+    async get(k) {
+      await init();
+      const r = await db.prepare('SELECT v FROM kv WHERE k = ? AND (exp IS NULL OR exp > ?)').bind(k, now()).first();
+      return r ? r.v : null;
+    },
+    async put(k, v, o = {}) {
+      await init();
+      const exp = o.expirationTtl ? now() + Number(o.expirationTtl) : null;
+      await db.prepare('INSERT OR REPLACE INTO kv (k, v, meta, exp) VALUES (?, ?, ?, ?)').bind(k, String(v), o.metadata ? JSON.stringify(o.metadata) : null, exp).run();
+    },
+    async delete(k) { await init(); await db.prepare('DELETE FROM kv WHERE k = ?').bind(k).run(); },
+    // keys in order; the cursor is the last key of the page before
+    async list({ prefix = '', cursor, limit = 1000 } = {}) {
+      await init();
+      const n = Math.max(1, Math.min(1000, limit | 0 || 1000));
+      const { results } = await db.prepare('SELECT k, meta FROM kv WHERE substr(k, 1, ?) = ? AND k > ? AND (exp IS NULL OR exp > ?) ORDER BY k LIMIT ?')
+        .bind(prefix.length, prefix, cursor || '', now(), n + 1).all();
+      const page = results.slice(0, n);
+      const done = results.length <= n;
+      return { keys: page.map(r => ({ name: r.k, metadata: r.meta ? JSON.parse(r.meta) : undefined })), list_complete: done, cursor: done ? undefined : page[page.length - 1].k };
+    },
+  };
+}
+// the public half of the VAPID key: the var, or 0x04 || x || y of the private JWK
+export function vapidPublic(env) {
+  if (env.VAPID_PUBLIC_KEY) return env.VAPID_PUBLIC_KEY;
+  try {
+    const j = typeof env.VAPID_PRIVATE_JWK === 'string' ? JSON.parse(env.VAPID_PRIVATE_JWK) : env.VAPID_PRIVATE_JWK;
+    const x = unb64u(j.x), y = unb64u(j.y);
+    return x.length === 32 && y.length === 32 ? b64u(concat(new Uint8Array([4]), x, y)) : '';
+  } catch (e) { return ''; }
 }
 
 // ---------- helpers ----------
@@ -143,7 +186,7 @@ async function readBody(req) {
   if (t.length > 8192) throw new Error('body too large');
   return JSON.parse(t || '{}');
 }
-const configured = env => !!(env.SUBS && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_JWK);
+const configured = env => !!(env.SUBS && env.VAPID_PRIVATE_JWK && vapidPublic(env));
 // the mobile app needs only the store (Expo signs and delivers; no VAPID key)
 const appConfigured = env => !!env.SUBS;
 const EXPO_PUSH = 'https://exp.host/--/api/v2/push/send';
@@ -341,6 +384,7 @@ async function stats(env) {
 
 export default {
   async fetch(req, env) {
+    if (!env.SUBS && env.DB) env = { ...env, SUBS: d1kv(env.DB) };
     const h = cors(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     const path = new URL(req.url).pathname.replace(/\/+$/, '');
@@ -359,7 +403,7 @@ export default {
         return json(await stats(env), 200, h);
       }
       // browser push needs the VAPID keys as well
-      if (path === '/v1/key' && req.method === 'GET') return configured(env) ? json({ publicKey: env.VAPID_PUBLIC_KEY }, 200, { ...h, 'Cache-Control': 'public, max-age=3600' }) : json({ ok: false, error: 'not configured' }, 503, h);
+      if (path === '/v1/key' && req.method === 'GET') return configured(env) ? json({ publicKey: vapidPublic(env) }, 200, { ...h, 'Cache-Control': 'public, max-age=3600' }) : json({ ok: false, error: 'not configured' }, 503, h);
       if (!configured(env)) return json({ ok: false, error: 'not configured' }, 503, h);
       if (path === '/v1/subscribe' && req.method === 'POST') { const r = await subscribe(req, env); return json(r.body, r.status, h); }
       if (path === '/v1/unsubscribe' && req.method === 'POST') { const r = await unsubscribe(req, env); return json(r.body, r.status, h); }

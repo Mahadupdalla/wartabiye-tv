@@ -22,11 +22,29 @@ class KV {
   }
 }
 
+// PUSH_STORE=d1: the same tests on a real SQLite database behind a D1-shaped binding, as the deploy workflow runs it
+// (no KV store; the VAPID public key is worked out from the private key).
+class FakeD1 {
+  constructor(db) { this.db = db; }
+  prepare(sql) {
+    const db = this.db; let args = [];
+    const st = { bind(...a) { args = a; return st; },
+      async first() { return db.prepare(sql).get(...args) || null; },
+      async all() { return { results: db.prepare(sql).all(...args) }; },
+      async run() { db.prepare(sql).run(...args); return { success: true }; } };
+    return st;
+  }
+}
+const D1MODE = process.env.PUSH_STORE === 'd1';
+let DatabaseSync;
+if (D1MODE) ({ DatabaseSync } = await import('node:sqlite'));
+
 async function makeEnv() {
   const kp = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const jwk = await subtle.exportKey('jwk', kp.privateKey);
   const pub = b64u(await subtle.exportKey('raw', kp.publicKey));
-  return { env: { SUBS: new KV(), VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_JWK: JSON.stringify(jwk), PUSH_ADMIN_TOKEN: 'x'.repeat(40), ALLOWED_ORIGINS: 'https://www.wartabiyetv.com', SITE_URL: 'https://www.wartabiyetv.com/', VAPID_SUBJECT: 'mailto:t@example.com' }, verifyKey: kp.publicKey };
+  const store = D1MODE ? { DB: new FakeD1(new DatabaseSync(':memory:')), VAPID_PUBLIC_KEY: '' } : { SUBS: new KV(), VAPID_PUBLIC_KEY: pub };
+  return { pub, env: { ...store, VAPID_PRIVATE_JWK: JSON.stringify(jwk), PUSH_ADMIN_TOKEN: 'x'.repeat(40), ALLOWED_ORIGINS: 'https://www.wartabiyetv.com', SITE_URL: 'https://www.wartabiyetv.com/', VAPID_SUBJECT: 'mailto:t@example.com' }, verifyKey: kp.publicKey };
 }
 
 async function browser(n) {
@@ -61,7 +79,7 @@ function req(path, method = 'GET', body, headers = {}) {
 const ADMIN = { Authorization: 'Bearer ' + 'x'.repeat(40) };
 
 test('subscribe, send, decrypt, verify VAPID, dedupe, unsubscribe', async () => {
-  const { env, verifyKey } = await makeEnv();
+  const { env, verifyKey, pub } = await makeEnv();
   const b1 = await browser(1), b2 = await browser(2), b3 = await browser(3);
   let r = await worker.fetch(req('/v1/subscribe', 'POST', { subscription: b1.sub, categories: ['sports'], lang: 'en' }), env);
   assert.equal(r.status, 200);
@@ -95,7 +113,9 @@ test('subscribe, send, decrypt, verify VAPID, dedupe, unsubscribe', async () => 
   // VAPID JWT signed by our key, audience = the push service
   const m = d.init.headers.Authorization.match(/^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(.+)$/);
   assert.ok(m);
-  assert.equal(m[4], env.VAPID_PUBLIC_KEY);
+  assert.equal(m[4], pub); // in D1 mode worked out from the private key
+  r = await worker.fetch(req('/v1/key'), env);
+  assert.equal((await r.json()).publicKey, pub);
   const ok = await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, verifyKey, unb64u(m[3]), enc.encode(m[1] + '.' + m[2]));
   assert.ok(ok, 'VAPID signature verifies');
   assert.equal(JSON.parse(new TextDecoder().decode(unb64u(m[2]))).aud, 'https://push.example.net');

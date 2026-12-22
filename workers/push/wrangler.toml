@@ -1,18 +1,17 @@
-# Wartabiye TV push notifications (Cloudflare Workers + Workers KV, free plan is enough).
-# Setup (once, from this folder; see README.md):
-#   npx wrangler@3 kv namespace create SUBS          -> paste the id below
-#   node make-keys.mjs                               -> prints VAPID_PUBLIC_KEY (paste below) and the private key
-#   npx wrangler@3 secret put VAPID_PRIVATE_JWK      (paste the private key JSON; it is never in this repo)
-#   npx wrangler@3 secret put PUSH_ADMIN_TOKEN       (paste a long random password; the same value goes into the
-#                                                     GitHub repository secret PUSH_ADMIN_TOKEN)
-#   npx wrangler@3 deploy
+# Wartabiye TV push notifications (Cloudflare Workers + D1, free plan is enough).
+# Deployed by .github/workflows/push-deploy.yml with the same Cloudflare token as the secure admin: it creates the D1
+# database once, makes the VAPID key pair once (the private key is stored only in Cloudflare), sets PUSH_ADMIN_TOKEN and
+# writes the Worker address and the public key into data/notify-settings.json. Nothing has to be done by hand.
 name = "wartabiye-push"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
+workers_dev = true
 
-kv_namespaces = [
-  { binding = "SUBS", id = "PASTE_KV_NAMESPACE_ID_HERE" }
-]
+# subscribers, sent-ids and the delivery log (table "kv", created by the Worker itself)
+[[d1_databases]]
+binding = "DB"
+database_name = "wartabiye-push"
+database_id = "00000000-0000-0000-0000-000000000000"
 
 [vars]
 # only these sites may subscribe from a browser
@@ -21,5 +20,5 @@ ALLOWED_ORIGINS = "https://www.wartabiyetv.com,https://wartabiyetv.com"
 SITE_URL = "https://www.wartabiyetv.com/"
 # contact address the browser push services can use (RFC 8292)
 VAPID_SUBJECT = "mailto:admin@wartabiyetv.com"
-# public half of the VAPID key pair (safe to publish); from `node make-keys.mjs`
+# public half of the VAPID key pair; empty = worked out from the private key (secret VAPID_PRIVATE_JWK)
 VAPID_PUBLIC_KEY = ""

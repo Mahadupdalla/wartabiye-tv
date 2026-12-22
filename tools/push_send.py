@@ -2,8 +2,9 @@
 and for a verified LIVE TV broadcast (live-status workflow).
 
 Rules (the owner sets the numbers in /admin/ -> Ogeysiisyada -> Settings, file data/notify-settings.json):
-  - nothing is sent unless push is switched on, the Worker address and public key are set, and the GitHub secret
-    PUSH_ADMIN_TOKEN exists;
+  - nothing is sent unless push is switched on, the Worker address and public key are set, and a send token exists:
+    the GitHub secret PUSH_ADMIN_TOKEN, or (when that is not set) one worked out from the CLOUDFLARE_API_TOKEN secret,
+    exactly as .github/workflows/push-deploy.yml stores it in the Worker (so the owner has nothing to copy by hand);
   - only items that are NEW to the feed since the last run (data/push-log.json "knownIds") and published less than
     "maxAgeHours" ago; the very first run only records what exists (no alert for old stories);
   - Degdeg (breaking) stories and the owner's urgent alerts: sent at once to every subscriber (at most 3 per run,
@@ -16,8 +17,9 @@ The result of every run is written to data/push-log.json ("sent", "lastRun", sub
   python3 tools/push_send.py news [--dry-run]     new stories from data/notifications.json
   python3 tools/push_send.py live [--dry-run]     the verified broadcast in data/live-status.json
   python3 tools/push_send.py test                 self-test, no network, no files
+  python3 tools/push_send.py token                prints the send token (only for push-deploy.yml; never log it)
 """
-import json, os, sys, datetime, urllib.request
+import json, os, sys, datetime, hmac, hashlib, urllib.request
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EAT = datetime.timezone(datetime.timedelta(hours=3))
 SITE = 'https://www.wartabiyetv.com/'
@@ -26,6 +28,15 @@ DEFAULTS = {'pushEnabled': False, 'workerUrl': '', 'publicKey': '',
             'maxRoutinePerDay': 6, 'minMinutesBetweenRoutine': 90, 'maxBreakingPerDay': 4, 'maxAgeHours': 6,
             'quietHours': {'enabled': True, 'from': 23, 'to': 6}}
 PRIORITY = {'eastAfrica': 0, 'world': 1, 'sports': 2}
+
+
+def send_token(environ=os.environ):
+    """PUSH_ADMIN_TOKEN if set, else HMAC-SHA256(CLOUDFLARE_API_TOKEN, 'wartabiye-push-send-v1'): a secret only GitHub
+    Actions and the Worker know. A new Cloudflare token means a new send token: push-deploy.yml then runs again."""
+    t = (environ.get('PUSH_ADMIN_TOKEN') or '').strip()
+    if t: return t
+    cf = (environ.get('CLOUDFLARE_API_TOKEN') or '').strip()
+    return hmac.new(cf.encode(), b'wartabiye-push-send-v1', hashlib.sha256).hexdigest() if cf else ''
 
 
 def parse(t):
@@ -141,7 +152,7 @@ def run(mode, dry):
     cfg = settings_of(load(os.path.join(root, 'data', 'notify-settings.json'), {}))
     log_p = os.path.join(root, 'data', 'push-log.json')
     log = load(log_p, {})
-    token = os.environ.get('PUSH_ADMIN_TOKEN', '')
+    token = send_token()
     if mode == 'live':
         st = load(os.path.join(root, 'data', 'live-status.json'), {})
         if not (st.get('live') and st.get('videoId') and st.get('checkedAt')):
@@ -158,7 +169,7 @@ def run(mode, dry):
         to_send, skipped, keep = plan(feed, log, cfg, now)
     results = []
     if to_send and not token:
-        skipped += [(i['id'], 'GitHub secret PUSH_ADMIN_TOKEN is missing') for i, _ in to_send]; to_send = []
+        skipped += [(i['id'], 'no send token (GitHub secret PUSH_ADMIN_TOKEN or CLOUDFLARE_API_TOKEN) is set') for i, _ in to_send]; to_send = []
     retry = set()
     for it, urgent in to_send:
         msg = message(it, urgent)
@@ -222,11 +233,14 @@ def test():
     s, sk, _ = plan({'items': [it('m-1', 'world', 0, manual=True, push=False)]}, {'knownIds': ['x']}, on, now); assert s == []
     m = message(it('n-a', 'eastAfrica', 1, t={'en': {'title': 'E', 'summary': 'S'}}))
     assert m['t']['en'] == {'title': 'E', 'body': 'S'} and m['category'] == 'eastAfrica'
+    assert send_token({'PUSH_ADMIN_TOKEN': ' abc '}) == 'abc' and send_token({}) == ''
+    d = send_token({'CLOUDFLARE_API_TOKEN': 'cf'}); assert len(d) == 64 and d == send_token({'CLOUDFLARE_API_TOKEN': 'cf'}) != send_token({'CLOUDFLARE_API_TOKEN': 'cg'})
     print('push_send: all tests passed')
 
 
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[:1] == ['test']: test()
+    elif a[:1] == ['token']: sys.stdout.write(send_token())
     elif a[:1] in (['news'], ['live']): run(a[0], '--dry-run' in a)
     else: print(__doc__); sys.exit(2)

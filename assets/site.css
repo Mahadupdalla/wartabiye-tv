@@ -1255,6 +1255,12 @@ html[dir=rtl] .links.fade{-webkit-mask-image:linear-gradient(to left,#000 calc(1
 .ntbanner .ntx{color:#fff;flex:none}
 .ntbanner .ntx:hover{background:rgba(255,255,255,.15)}
 .ntbell{flex:none;width:20px;height:20px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10.3 20a1.9 1.9 0 0 0 3.4 0'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10.3 20a1.9 1.9 0 0 0 3.4 0'/%3E%3C/svg%3E") center/contain no-repeat}
+.ntask{flex-wrap:wrap;align-items:center}
+.ntask .ntasktx{display:flex;flex-direction:column;gap:2px;flex:1 1 220px;-webkit-line-clamp:unset;overflow:visible}
+.ntask .ntasktx b{font-size:15px}.ntask .ntasktx small{font-weight:400;font-size:13px;line-height:1.4;opacity:.92}
+.ntask .ntaskbt{display:flex;gap:6px;align-items:center;flex:none;margin-inline-start:auto}
+.ntask .ntno{color:#fff;opacity:.9;background:none;border:0;padding:7px 8px;font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.ntask.ntdone span{font-weight:600}
 @keyframes ntup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (max-width:640px){.ntpanel{width:100vw;max-height:calc(100vh - 120px);border-radius:0;border-inline:0}.ntitem{padding:10px 14px}}
 @media (max-width:360px){.tools .icobtn{width:32px}}
