@@ -244,7 +244,9 @@ def lite_item(o):
 # data/news-lite.json: what the pages load first (a small fraction of news.json), so the lists show at once even on a
 # slow phone connection; the full texts come from data/news.json only when an article is opened in the page
 lite_path = os.path.join(root, 'data', 'news-lite.json')
-lite_txt = json.dumps({**out, 'news': [lite_item(o) for o in news]}, ensure_ascii=False, separators=(',', ':'))
+# only a fallback since data/lite/ (17 Nov 2026): the newest LITE_MAX articles, so this file can never grow past GitHub's limit
+LITE_MAX = 1500
+lite_txt = json.dumps({**out, 'news': [lite_item(o) for o in news[:LITE_MAX]]}, ensure_ascii=False, separators=(',', ':'))
 if not os.path.exists(lite_path) or open(lite_path, encoding='utf-8').read() != lite_txt:
     open(lite_path, 'w', encoding='utf-8').write(lite_txt)
     print(f'{len(news)} published articles -> data/news-lite.json')
@@ -302,11 +304,12 @@ try:
 except Exception as e:  # the report is for /admin/ only: never block a publication
     print('attribution report skipped:', e)
 
-# keep the file untouched when nothing changed, so rebuilding never makes an empty commit
-old = json.load(open(dst, encoding='utf-8')) if os.path.exists(dst) else {}
-if {k: old.get(k) for k in out} == out:
+# data/news.json is the small index and the full articles are in data/news-parts/<10 days>.json (tools/news_store.py,
+# 22 Dec 2026: the single file had reached 50 MB, GitHub's limit is 100 MB). Files are kept untouched when nothing
+# changed, so rebuilding never makes an empty commit.
+import news_store
+now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3))).isoformat(timespec='seconds')
+if not news_store.write(out, root, now):
     print(f'{len(news)} published articles, data/news.json unchanged')
     raise SystemExit(0)
-out = {'updatedAt': datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3))).isoformat(timespec='seconds'), **out}
-json.dump(out, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-print(f'{len(news)} published articles -> data/news.json')
+print(f'{len(news)} published articles -> data/news.json (index) + {news_store.PARTS_DIR}/')

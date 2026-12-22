@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
   const base = process.argv[2].replace(/\/?$/, '/'), svc = process.argv[3].replace(/\/$/, ''), outDir = process.argv[4] || '';
-  const news = JSON.parse(fs.readFileSync('data/news.json', 'utf8')).news.filter(n => n.published !== false);
+  const news = require('./news_store.js').loadNews('.').news.filter(n => n.published !== false);
   const problems = [];
   const fail = m => { problems.push(m); console.log('PROBLEM:', m) };
   const ok = m => console.log('ok  ', m);

@@ -2,6 +2,7 @@
 Usage: python3 tools/add_news.py <file.json with a list of article objects (each has "id")> [--note TEXT]
 Existing articles with the same id are updated; nothing is deleted except the oldest "by":"claude" ones above 300."""
 import json, os, sys, datetime
+sys.exit("tools/add_news.py is retired: write data/news/<id>.json and run tools/build_news.py (data/news.json is now an index, data/news-parts/ holds the articles)")
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 path = os.path.join(root, 'data', 'news.json')
 data = json.load(open(path, encoding='utf-8'))

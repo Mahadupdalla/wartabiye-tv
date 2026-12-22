@@ -1,5 +1,5 @@
 /*! © 2026 Wartabiye TV. All Rights Reserved. This code, design, text and branding are the property of Wartabiye TV; copying, reuse or redistribution without written permission is prohibited. */
-/* Wartabiye TV public site. Reads data/news.json (articles), data/site.json (settings), data/pages.json (About, policies)
+/* Wartabiye TV public site. Reads data/lite/, data/story/<id>.json and, as a last resort, data/news.json + data/news-parts/ (articles), data/site.json (settings), data/pages.json (About, policies)
    and data/ads.json (approved adverts) from this GitHub Pages site. No accounts and no tracking of its own; Google AdSense (assets/ads.js) loads only after a publisher ID is saved in /admin/.
    Visitor preferences (language, theme, text size, saved articles) stay in the visitor's own browser (localStorage). */
 (function(){
@@ -1310,6 +1310,12 @@
 
   // ---------- load data ----------
   function getJSON(u){return fetch(u+(u.indexOf('?')<0?'?':'&')+'v='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+' '+u);return r.json()})}
+  // data/news.json is a small index since 22 Dec 2026 (tools/news_store.py): the full articles are in the files it lists
+  // under "parts" (data/news-parts/<10 days>.json). Only the last-resort paths below need them.
+  function fullNews(){return getJSON('data/news.json').then(function(j){if(!j||!Array.isArray(j.parts))return j;
+    return Promise.all(j.parts.map(function(p){return getJSON(p).catch(function(){return null})})).then(function(ps){var by={};
+      ps.forEach(function(x){((x&&x.news)||[]).forEach(function(n){if(n&&n.id)by[n.id]=n})});
+      return Object.assign({},j,{news:(j.news||[]).map(function(o){return by[o.id]}).filter(Boolean)})})})}
   function newsList(j){var lite=!!(j&&j._lite);return addLangs((Array.isArray(j)?j:j.news||[]).map(function(o){o=Object.assign({},o);o._id=o._id||o.id;if(lite)o._lite=true;return o}).filter(function(o){return typeof o.title==='string'&&o.title}).sort(function(a,b){return a.publishedAt<b.publishedAt?1:-1}))}
   // the small list first; the full file only if the small one is missing (an older publication)
   // Lighter pages (7 Dec 2026): the list (data/lite/so.json, the biggest file) was downloaded again on every page a reader
@@ -1320,7 +1326,7 @@
       return fetch('data/lite/so.json?v='+encodeURIComponent(v.ver)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(!j||j.ver!==v.ver)throw new Error('ver mismatch');return j})})
     .catch(function(){return getJSON('data/lite/so.json')})}
   function getNews(){return listFile().then(function(j){if(!j||!j.ver||!Array.isArray(j.news))throw new Error('no data/lite');j._lite=true;SPLIT=true;if(VER!==j.ver){VER=j.ver;LT={};ltP={}}lsSet('wartabiye-ver',j.ver);return j})
-    .catch(function(){SPLIT=false;return getJSON('data/news-lite.json').then(function(j){if(j&&!Array.isArray(j))j._lite=true;return j},function(){return getJSON('data/news.json')})})}
+    .catch(function(){SPLIT=false;return getJSON('data/news-lite.json').then(function(j){if(j&&!Array.isArray(j))j._lite=true;return j},function(){return fullNews()})})}
   // one language's titles and summaries for the lists (data/lite/<lang>.json), joined to the Somali list
   function langReady(l){return l==='so'||!SPLIT||!!LT[l]}
   function addLang(list,l){var t=LT[l];if(!t)return list;list.forEach(function(x){if(x._lite&&t[x._id]&&!x[l])x[l]=t[x._id]});return list}
@@ -1344,7 +1350,7 @@
     return storyP[id]}
   // a refreshed small list keeps the article texts already loaded
   function keepTexts(l){var old={};ALL.forEach(function(x){if(!x._lite)old[x._id]=x});return l.map(function(o){var x=old[o._id];return x&&x.publishedAt===o.publishedAt?x:o})}
-  function needFull(){if(fullP)return fullP;fullP=getJSON('data/news.json').then(function(j){var full=newsList(j),seen={};full.forEach(function(x){seen[x._id]=1});
+  function needFull(){if(fullP)return fullP;fullP=fullNews().then(function(j){var full=newsList(j),seen={};full.forEach(function(x){seen[x._id]=1});
     ALL=full.concat(ALL.filter(function(x){return !seen[x._id]&&!x._lite})).sort(function(a,b){return a.publishedAt<b.publishedAt?1:-1});FULL=true;syncItems();
     var h=location.hash.slice(1);if(/^war-/.test(h)||(!h&&window.WARTABIYE_STORY))route()},function(e){fullP=null;console.error('Wartabiye: news.json load failed',e)});return fullP}
   (async function(){

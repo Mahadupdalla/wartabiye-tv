@@ -205,7 +205,8 @@ if __name__ == '__main__':
         test()
     else:
         import json, os, collections
-        news = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'news.json'), encoding='utf-8'))['news']
+        import news_store
+        news = news_store.load()['news']
         c = collections.Counter(t['slug'] for n in news if n.get('published', True) is not False for t in topics_of(n, 20))
         for t in TOPICS:
             print(f'{c[t["slug"]]:5}  {t["slug"]}')

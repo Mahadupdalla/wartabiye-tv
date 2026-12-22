@@ -44,7 +44,7 @@ sports_cycle() {
     if python3 tools/build_news.py >/dev/null && python3 tools/check_site.py >/dev/null; then
       git add data/news/*-natiijo-*.json
     else
-      echo "result reports did not pass the site check: not published"; git checkout -q -- data/news.json $(git ls-files data/news-lite.json data/lite data/story); git clean -qf data/news data/lite data/story; new=0
+      echo "result reports did not pass the site check: not published"; git checkout -q -- data/news.json $(git ls-files data/news-parts data/news-lite.json data/lite data/story); git clean -qf data/news data/news-parts data/lite data/story; new=0
     fi
   fi
   # the result-check status for /admin/: with every new report, otherwise about once an hour
@@ -58,7 +58,7 @@ sports_cycle() {
   git "${BOT[@]}" commit -q -m "$msg" || return 1
   # the rebuilt data/news.json etc. are not committed (the publish workflow builds them): drop them, or the rebase
   # refuses to start ("cannot pull with rebase: You have unstaged changes", seen 9 Nov 09:35 UTC: 3 reports lost)
-  git reset -q --hard HEAD; git clean -qf data/lite data/story 2>/dev/null || true
+  git reset -q --hard HEAD; git clean -qf data/news-parts data/lite data/story 2>/dev/null || true
   push_main || return 1
   if [ "$new" -gt 0 ]; then
     # a push made with the job's token starts no workflow: start the publish workflow (pages, bell, push alerts)
@@ -89,7 +89,7 @@ photo_rescue_cycle() {
   fi
   git diff --cached --quiet && return 0
   git "${BOT[@]}" commit -q -m "Sawirro: $new war oo sugayay sawir ayaa la helay sawir, waana la daabacay" || return 1
-  git reset -q --hard HEAD; git clean -qf data/lite data/story 2>/dev/null || true
+  git reset -q --hard HEAD; git clean -qf data/news-parts data/lite data/story 2>/dev/null || true
   push_main || return 1
   gh workflow run publish.yml --repo "$REPO" --ref main || echo "could not start the publish workflow"
 }
@@ -112,7 +112,7 @@ sports_writer_cycle() {
     if python3 tools/build_news.py >/dev/null && python3 tools/check_site.py >/dev/null && python3 tools/translations.py verify >/dev/null; then
       git add data/news/ img/news/
     else
-      echo "sports articles did not pass the site check: not published"; git checkout -q -- data/ img/ 2>/dev/null; git clean -qf data/news img/news; new=0
+      echo "sports articles did not pass the site check: not published"; git checkout -q -- data/ img/ 2>/dev/null; git clean -qf data/news data/news-parts img/news; new=0
     fi
   fi
   # the counts for /admin/ and the owner: with every new article, otherwise about once an hour
@@ -127,7 +127,7 @@ sports_writer_cycle() {
   git "${BOT[@]}" commit -q -m "$msg" || return 1
   # the rebuilt data/news.json etc. are not committed (the publish workflow builds them): drop them, or the rebase
   # refuses to start ("cannot pull with rebase: You have unstaged changes", seen 9 Nov 09:35 UTC: 3 reports lost)
-  git reset -q --hard HEAD; git clean -qf data/lite data/story 2>/dev/null || true
+  git reset -q --hard HEAD; git clean -qf data/news-parts data/lite data/story 2>/dev/null || true
   push_main || return 1
   if [ "$pub" -gt 0 ]; then
     gh workflow run publish.yml --repo "$REPO" --ref main || echo "could not start the publish workflow"
@@ -153,7 +153,7 @@ news_writer_cycle() {
     if python3 tools/build_news.py >/dev/null && { python3 tools/check_site.py >/dev/null || python3 tools/quarantine.py; } && python3 tools/translations.py verify >/dev/null; then
       git add data/news/ img/news/
     else
-      echo "news articles did not pass the site check: not published"; git checkout -q -- data/ img/ 2>/dev/null; git clean -qf data/news img/news; new=0
+      echo "news articles did not pass the site check: not published"; git checkout -q -- data/ img/ 2>/dev/null; git clean -qf data/news data/news-parts img/news; new=0
     fi
   fi
   old=$(python3 -c "import json;print(json.load(open('data/world/news-writer-status.json')).get('lastCheckAt',''))" 2>/dev/null || true)

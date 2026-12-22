@@ -48,7 +48,7 @@ function publish() {             // the same steps as .github/workflows/publish.
 const newsFile = id => path.join(tmp, 'data', 'news', id + '.json');
 const readNews = id => JSON.parse(fs.readFileSync(newsFile(id), 'utf8'));
 const writeNews = (id, o) => fs.writeFileSync(newsFile(id), JSON.stringify(o, null, 1));
-const website = () => JSON.parse(fs.readFileSync(path.join(tmp, 'data', 'news.json'), 'utf8')).news;
+const website = () => createRequire(import.meta.url)('../../tools/news_store.js').loadNews(tmp).news;
 // sports stories are not on the app's home screen (owner's rule of 29 Nov 2026), so the "newest article" checks use the
 // newest story that is not sports
 const homeTop = () => website().find(n => n.section !== 'sports' && n.category !== 'Ciyaaraha');

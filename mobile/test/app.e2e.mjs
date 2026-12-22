@@ -43,7 +43,14 @@ if (!LIVE) {
   siteServer = serve(repo, SITE_PORT, false);
 }
 const getJSON = async u => { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now()); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
-const news = (await getJSON(base + 'data/news.json')).news.filter(n => n.published !== false).sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1));
+// data/news.json is an index since 22 Dec 2026: the full articles (translations, photo credits) are in its "parts"
+const newsIndex = await getJSON(base + 'data/news.json');
+if (Array.isArray(newsIndex.parts)) {
+  const by = {};
+  for (const part of await Promise.all(newsIndex.parts.map(pp => getJSON(base + pp).catch(() => null)))) for (const n of (part && part.news) || []) by[n.id] = n;
+  newsIndex.news = newsIndex.news.map(o => by[o.id]).filter(Boolean);
+}
+const news = newsIndex.news.filter(n => n.published !== false).sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1));
 let apiOk = true;
 try { await getJSON(base + 'api/v1/meta.json'); } catch (e) { apiOk = false; }
 console.log(`content: ${base} (${news.length} articles, api/v1 ${apiOk ? 'present' : 'not published yet: the app reads data/news.json'})`);

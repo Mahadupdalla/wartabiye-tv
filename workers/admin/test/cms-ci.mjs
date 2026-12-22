@@ -119,7 +119,7 @@ async function editTitle(p, id, to) {
 try {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } });
   const p = await signIn(ctx);
-  const news = JSON.parse(readFileSync(join(ADMIN, '..', '..', 'data', 'news.json'), 'utf8')).news;
+  const news = createRequire(import.meta.url)('../../../tools/news_store.js').loadNews(join(ADMIN, '..', '..')).news;
 
   // 1. the dashboard's own Articles screen reads the real website files
   let t0 = Date.now();

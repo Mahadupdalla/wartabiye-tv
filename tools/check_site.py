@@ -3,7 +3,9 @@ own photo (present, described, credited, not shared with another article),
 known section / sport / region values, sponsored articles named, and every advert in data/ads.json labelled and well formed."""
 import json, os, sys, datetime
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-news = json.load(open(os.path.join(root, 'data', 'news.json'), encoding='utf-8'))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import news_store  # noqa: E402  data/news.json index + data/news-parts/ (22 Dec 2026)
+news = news_store.load(root)
 items = news['news'] if isinstance(news, dict) else news
 errors, seen, used_imgs = [], set(), {}
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

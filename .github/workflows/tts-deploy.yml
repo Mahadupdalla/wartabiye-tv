@@ -118,7 +118,7 @@ jobs:
           [ -n "$ok" ] || { echo "::error::$URL is not reachable"; exit 1; }
           cat health.json; echo
           if [ "$MODE" != on ] || [ "$(jq -r '.configured' health.json)" != true ]; then echo "show=no" >> "$GITHUB_OUTPUT"; exit 0; fi
-          id=$(python3 -c "import json;n=[x for x in json.load(open('../../data/news.json'))['news'] if x.get('published')!=False and x.get('body')];n.sort(key=lambda x:x.get('publishedAt',''),reverse=True);print(n[0]['id'])")
+          id=$(python3 -c "import json,sys;sys.path.insert(0,'../../tools');import news_store;n=[x for x in news_store.load('../..')['news'] if x.get('published')!=False and x.get('body')];n.sort(key=lambda x:x.get('publishedAt',''),reverse=True);print(n[0]['id'])")
           for lang in so en; do
             curl -sS -m 120 -H 'Origin: https://www.wartabiyetv.com' "$URL/v1/listen?id=$id&lang=$lang" -o listen.json; cat listen.json; echo
             jq -e '.ok == true and (.duration > 1)' listen.json >/dev/null || { echo "::error::narration of $id in $lang failed: $(jq -c . listen.json)"; exit 1; }
