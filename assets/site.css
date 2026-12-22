@@ -1571,3 +1571,18 @@ html.wt-wait #main::before{content:"";position:absolute;left:50%;top:40px;width:
 .topicpage .tcards{margin:26px 0 30px}
 .topicpage .secblock{margin-top:8px}
 .topicpage .hubhead+.wrap>.secblock:first-child{margin-top:26px}
+/* War toos ah: live updates page for big events (assets/app.js liveBlock, tools/build_pages.py), 22 Dec 2026 */
+.liveblog{margin:0 0 26px;padding:16px 18px 4px;border:1px solid var(--line,#dfe6ee);border-inline-start:4px solid var(--blue);border-radius:var(--r-sm,8px);background:var(--surface,#fff)}
+.liveblog.on{border-inline-start-color:var(--red)}
+.lbhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lbhead h2{margin:0;font:800 19px/1.25 var(--display)}
+.lbhead .cat{position:static}
+.lbnote,.lblast{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.lblast{font-weight:700;color:var(--fg)}
+.liveblog .lntl{margin-top:10px}
+.lbu .lntx > p.lubody{font-size:16px;line-height:1.55;margin:0 0 8px}
+.lbu .lntx h3{font-size:18px}
+.lbimg{margin:6px 0 10px;display:grid;gap:4px}
+.lbimg img{width:100%;max-width:640px;height:auto;border-radius:6px;display:block}
+.lbimg figcaption{font-size:12px;color:var(--muted)}
+@media (max-width:640px){.liveblog{padding:12px 12px 2px}.liveblog .lntl::before{inset-inline-start:58px}.liveblog .lnitem{grid-template-columns:52px minmax(0,1fr);gap:16px}.liveblog .lnitem::before{inset-inline-start:54px}.liveblog .lnitem time b{font-size:14px}}

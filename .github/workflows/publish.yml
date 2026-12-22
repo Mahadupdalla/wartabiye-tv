@@ -38,7 +38,7 @@ jobs:
         run: python3 tools/build_news.py
       - name: Check news, dates and images (nothing is published if this fails)
         run: |
-          python3 tools/image_system_test.py && python3 tools/media_test.py && node tools/sports_feed.mjs test && python3 tools/live_feeds.py test && python3 tools/attribution.py test
+          python3 tools/image_system_test.py && python3 tools/media_test.py && node tools/sports_feed.mjs test && python3 tools/live_feeds.py test && python3 tools/attribution.py test && python3 tools/live_blog.py test
           python3 -c "import json;[json.load(open(f)) for f in ('data/site.json','data/live.json','data/sports.json','data/media-sources.json')]"
           # one bad NEW automatic article (no photo, shared photo, missing description ...) is held in Sugaya sawir with the
           # reason instead of blocking every other article; anything else still stops the publication (tools/quarantine.py)

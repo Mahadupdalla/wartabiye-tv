@@ -27,6 +27,7 @@ EAT = datetime.timezone(datetime.timedelta(hours=3))
 LANGS = ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru')
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import live_blog  # noqa: E402  War toos ah: live updates pages (data/news/<id>.json "live")
 import topics as TOP  # noqa: E402  topic and city pages (wararka/<slug>/) for Somali searches
 import build_min  # noqa: E402  minified JS/CSS for visitors (assets/min/, made by tools/build_min.py at every publish)
 # the template always starts from the readable assets; write() points each page at the up-to-date minified copies
@@ -349,6 +350,8 @@ def meta_line(n, lang='so'):
 
 
 def cat_tag(n, lang='so'):
+    if live_blog.is_live(n) and not n.get('sponsored'):
+        return f'<span class="cat red lvtag">{esc(T("liveBadge", lang))}</span>'
     s = section(n)
     if s in ('sports', 'world'):
         return f'<span class="cat">{esc(T(s, lang))}</span>'
@@ -575,6 +578,14 @@ for n in public:
             art['translationOfWork'] = {'@id': page_url(n)}
         if n.get('sponsored'):
             art['@type'] = 'AdvertiserContentArticle'
+        elif isinstance(n.get('live'), dict):
+            # War toos ah: Google's live blog markup (LiveBlogPosting with its updates, newest first)
+            lv = n['live']
+            art['@type'] = 'LiveBlogPosting'
+            art['coverageStartTime'] = lv.get('startedAt') or pub
+            if not live_blog.is_live(n):
+                art['coverageEndTime'] = lv.get('endedAt') or lv.get('lastAt') or mod
+            art['liveBlogUpdate'] = live_blog.ld_updates(n, lang, url, img_url)
         art = {k: v for k, v in art.items() if v is not None}
         bc = {'@context': 'https://schema.org', '@type': 'BreadcrumbList',
               'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': c[0], 'item': c[1]} for i, c in enumerate(crumbs)]}
@@ -650,9 +661,28 @@ for n in public:
                             f'<a class="chip" href="wararka/{t["slug"]}/" data-tn="{esc(json.dumps({l: TOP.name(t, l) for l in ("so",) + TOP.LANGS}, ensure_ascii=False))}">{esc(TOP.name(t, lang))}</a>'
                             for t in tops) + '</div></nav>')
         lede = f'<p class="lede">{esc(summary)}</p>' if body and summary else ''
+        live_html = ''
+        if isinstance(n.get('live'), dict):  # War toos ah (same layout as assets/app.js liveBlock)
+            on = live_blog.is_live(n)
+            ups = live_blog.updates_in(n, lang)
+            li = []
+            for u in ups:
+                ti, tx = live_blog.u_text(u, lang, 'title'), live_blog.u_text(u, lang, 'text')
+                im = ''
+                if u.get('image'):
+                    ia = live_blog.u_text(u, lang, 'imageAlt') or (u.get('imageAlt') if lang == 'so' else '') or ti or ''
+                    im = (f'<figure class="lbimg"><img src="{esc(u["image"])}" loading="lazy" decoding="async" alt="{esc(ia)}">'
+                          + (f'<figcaption>{esc(T("photo", lang))}: {esc(u["imageCredit"])}</figcaption>' if u.get('imageCredit') else '') + '</figure>')
+                li.append(f'<li class="lnitem lbu brk" id="{esc(u["id"])}"><time datetime="{esc(u["at"])}"><b>{esc(live_blog.hhmm(u["at"]))}</b>'
+                          f'<span>{esc(show_date(u["at"], lang, False))}</span></time><div class="lntx">' + (f'<h3>{esc(ti)}</h3>' if ti else '')
+                          + ''.join(f'<p class="lubody">{rich(p)}</p>' for p in re.split(r'\n+', tx) if p.strip()) + im + '</div></li>')
+            live_html = (f'<section class="liveblog{" on" if on else ""}" data-live-id="{esc(nid)}" aria-label="{esc(T("liveTitle", lang))}"><div class="lbhead">'
+                         + (f'<span class="cat red lvtag">{esc(T("liveBadge", lang))}</span>' if on else '') + f'<h2>{esc(T("liveTitle", lang))}</h2></div>'
+                         + f'<p class="lbnote">{esc(T("liveAuto" if on else "liveEnded", lang))}</p>'
+                         + (f'<ol class="lntl lbl">{"".join(li)}</ol>' if li else f'<p class="empty">{esc(T("liveNone", lang))}</p>') + '</section>')
         text = inner if body else f'<p>{esc(summary or title)}</p>'
         pre = (cr + cat_tag(n, lang) + f'<h1>{esc(title)}</h1>{lede}<div class="byline"><img src="img/logo-160.webp" alt="" width="36" height="36">'
-               f'<div class="meta">{by_html}{when}</div></div>{fig}<div class="body">{text}</div>{doc_html}{top_html}{based}{rel_html}'
+               f'<div class="meta">{by_html}{when}</div></div>{fig}{live_html}<div class="body">{text}</div>{doc_html}{top_html}{based}{rel_html}'
                f'<a class="back" href="./">{esc(T("back", lang))}</a>')
         if lang == 'so':
             write(os.path.join(out_dir, nid + '.html'), subpage(seo, pre), wanted)

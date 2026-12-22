@@ -72,12 +72,13 @@ def img(u):
 
 def translation(it, lang):
     """The real translation in `lang`, or None (assets/app.js trOf())."""
+    import live_blog  # War toos ah: the live updates go first in the app's text (installed apps show them as they are)
     if lang == 'so':
-        return {'title': s(it.get('title')), 'summary': s(it.get('summary')), 'body': s(it.get('body')), 'imageAlt': s(it.get('imageAlt')), 'status': 'original'}
+        return {'title': s(it.get('title')), 'summary': s(it.get('summary')), 'body': live_blog.app_body(it, 'so', s(it.get('body'))), 'imageAlt': s(it.get('imageAlt')), 'status': 'original'}
     x = it.get(lang)
     if not isinstance(x, dict) or not s(x.get('title')):
         return None
-    t = {'title': s(x.get('title')), 'summary': s(x.get('summary')), 'body': s(x.get('body')), 'imageAlt': s(x.get('imageAlt')),
+    t = {'title': s(x.get('title')), 'summary': s(x.get('summary')), 'body': live_blog.app_body(it, lang, s(x.get('body'))), 'imageAlt': s(x.get('imageAlt')),
          # "manual" = checked by a person in /admin/; anything else is an automatic translation and is labelled as such
          'status': 'manual' if x.get('status') == 'manual' else 'auto'}
     if img(x.get('image')):
