@@ -7,7 +7,7 @@ import {
   sameOrigin, limits, clearSessionCookie,
 } from './auth.js';
 import { loginPage, csp, page } from './pages.js';
-import { collect, summary, realtime, rollup } from './analytics.js';
+import { collect, topArticles, summary, realtime, rollup } from './analytics.js';
 import { proxy, automation } from './github.js';
 import { searchConsole } from './gsc.js';
 import { imageSearch, imageFetch, imageFind, imageProviders, imageTrack } from './images.js';
@@ -32,6 +32,7 @@ export default {
     const p = url.pathname;
     try {
       if (p === '/c') return await collect(req, env);
+      if (p === '/top') return await topArticles(req, env);
       // the website's publishing workflow (GitHub OIDC token, no session): translation of the owner's articles
       if (p === '/ci/translate') return await ciTranslate(req, env);
       if (!env.SESSION_SECRET) return new Response('Admin is not configured yet (SESSION_SECRET missing).', { status: 503 });
