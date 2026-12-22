@@ -73,6 +73,33 @@ def article_item(n, now):
             **({'tag': 'news'} if kind_of(n, now) == 'eastAfrica' and not n.get('country') and n.get('region') != 'east-africa' else {})}
 
 
+def live_items(n, now):
+    """War toos ah (tools/live_blog.py): the newest updates of a page that is live now go in the bell as "live" items,
+    linked to the update on the article page (at most LIVE_PER_PAGE per page, so one event never fills the bell)."""
+    import live_blog
+    if not live_blog.is_live(n, now):
+        return []
+    out = []
+    for u in (n.get('live') or {}).get('updates', [])[:LIVE_PER_PAGE]:
+        if not parse(u.get('at')):
+            continue
+        t = {}
+        for lang in LANGS:
+            x = u.get(lang)
+            tl = n.get(lang) if isinstance(n.get(lang), dict) else {}
+            if isinstance(x, dict) and x.get('text') and tl.get('title'):
+                t[lang] = {'title': tl['title'][:160], 'summary': short(((x.get('title') + ': ') if x.get('title') else '') + x['text'])}
+        img = u.get('thumb') or u.get('image') or n.get('thumb') or n.get('image')
+        out.append({'id': 'l-' + n['id'] + '-' + u['id'], 'kind': 'live', 'title': n['title'][:160],
+                    'summary': short(((u.get('title') + ': ') if u.get('title') else '') + u['text']), 't': t,
+                    'url': 'war/' + n['id'] + '.html#' + u['id'], 'thumb': img if img and str(img).startswith('img/') else None,
+                    'time': u['at'], 'important': True, 'article': n['id']})
+    return out
+
+
+LIVE_PER_PAGE = 3
+
+
 def alert_item(a, news_by_id, now, problems):
     aid = a['id']
     if a.get('published') is False: return None
@@ -102,6 +129,8 @@ def build(news, alerts, status, settings, prev, now):
     cutoff = now - datetime.timedelta(days=FEED_DAYS)
     problems = []
     items = [article_item(n, now) for n in news if parse(n.get('publishedAt')) and cutoff <= parse(n['publishedAt']) <= now + datetime.timedelta(minutes=5)]
+    for n in news:
+        items.extend(it for it in live_items(n, now) if cutoff <= parse(it['time']) <= now + datetime.timedelta(minutes=5))
     for a in alerts:
         it = alert_item(a, news_by_id, now, problems)
         if it and parse(it['time']) >= cutoff: items.append(it)
@@ -177,6 +206,16 @@ def test():
     assert next(i for i in out2['items'] if i['id'] == 'n-a')['addedAt'] == next(i for i in out['items'] if i['id'] == 'n-a')['addedAt']
     assert ids == sorted(ids, key=lambda i: -parse(next(x for x in out['items'] if x['id'] == i)['time']).timestamp())
     assert out['push']['enabled'] is False
+    lv = n('lv', 2, live={'active': True, 'lastAt': iso(now - datetime.timedelta(minutes=10)), 'updates': [
+        {'id': 'u2', 'at': iso(now - datetime.timedelta(minutes=10)), 'text': 'Labaad', 'title': 'Cusub'},
+        {'id': 'u1', 'at': iso(now - datetime.timedelta(minutes=50)), 'text': 'Koowaad', 'en': {'text': 'First'}}]}, en={'title': 'Live en'})
+    out3, _ = build(news + [lv], [], {}, {}, None, now)
+    li = [i for i in out3['items'] if i['id'].startswith('l-lv-')]
+    assert [i['id'] for i in li] == ['l-lv-u2', 'l-lv-u1'] and li[0]['kind'] == 'live' and li[0]['url'] == 'war/lv.html#u2', li
+    assert li[0]['summary'] == 'Cusub: Labaad' and li[1]['t']['en'] == {'title': 'Live en', 'summary': 'First'}
+    lv['live']['active'] = False
+    out4, _ = build(news + [lv], [], {}, {}, None, now)
+    assert not [i for i in out4['items'] if i['id'].startswith('l-')], 'an ended live page sends nothing'
     print('build_notifications: all tests passed')
 
 

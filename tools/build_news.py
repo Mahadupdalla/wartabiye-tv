@@ -7,6 +7,7 @@ import json, os, glob, datetime, sys
 from translations import LANGS, text_hash, has
 import attribution
 import image_system
+import live_blog
 
 
 def is_animated(path):
@@ -163,6 +164,8 @@ for f in sorted(glob.glob(os.path.join(root, 'data', 'news', '*.json'))):
     # outlet ("Sida ay werisay Hiiraan Online, …") leave the public text, and the outlets are credited once in the
     # article's editorial footer ("credit"). Only data/news.json changes: the article file keeps its original text.
     attribution.apply(n, LANGS)
+    # War toos ah (tools/live_blog.py): updates cleaned and sorted newest first, "lastAt" and "updatedAt" set
+    live_blog.normalize(n, root)
     # regional stories written before 8 Nov 2026 have no "country": derive it from the headline (or the outlet's home
     # country) so the Somalia page (#soomaaliya) lists them too; only data/news.json changes, never the article file
     if (n.get('section') or 'somalia') == 'somalia' and not n.get('country') and n.get('region') != 'east-africa-wide':
@@ -239,6 +242,8 @@ LITE_DROP = ('body', 'alsoReportedBy', 'originalTitle', 'verification', 'imageSo
 def lite_item(o):
     """The same article without its full text (in every language): enough for every list, card and the ticker."""
     o = {k: v for k, v in o.items() if k not in LITE_DROP}
+    if isinstance(o.get('live'), dict):  # the lists carry only the live summary; the updates come with the article
+        o['live'] = live_blog.lite(o['live'])
     for lang in LANGS:
         if isinstance(o.get(lang), dict):
             o[lang] = {k: v for k, v in o[lang].items() if k != 'body'}

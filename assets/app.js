@@ -169,7 +169,11 @@
   // a story the owner pinned ("pinned": true in data/news/<id>.json, 15 Dec 2026) stays FIRST on the home feed and in the top
   // tile until the owner removes the pin; it never expires on its own
   function isPinned(it){return !!(it&&it.pinned===true&&!it.sponsored)}
-  function mixFeed(list){var pp=list.filter(isPinned).sort(function(a,b){return new Date(b.publishedAt)-new Date(a.publishedAt)});
+  // War toos ah: a live page (tools/live_blog.py) is FIRST on the home feed while it is live (newest update first); it
+  // drops back to the normal ranking when the editor ends it or after 24 hours without an update
+  function mixFeed(list){var lv=list.filter(isLive).sort(function(a,b){return liveAt(b)-liveAt(a)});
+    if(lv.length)return lv.concat(mixFeedP(list.filter(function(x){return !isLive(x)})));return mixFeedP(list)}
+  function mixFeedP(list){var pp=list.filter(isPinned).sort(function(a,b){return new Date(b.publishedAt)-new Date(a.publishedAt)});
     if(pp.length)return pp.concat(mixFeed1(list.filter(function(x){return !isPinned(x)})));return mixFeed1(list)}
   function mixFeed1(list){var now=Date.now();var pin=list.filter(function(x){return pinBreak(x,now)}).sort(function(a,b){return new Date(b.publishedAt)-new Date(a.publishedAt)});
     if(pin.length)return pin.concat(mixFeed0(list.filter(function(x){return !pinBreak(x,now)})));return mixFeed0(list)}
@@ -182,9 +186,46 @@
   var PICK_MS=6*3600e3;
   function pickLive(it){if(!it)return false;var t=new Date(it.publishedAt).getTime();return !isNaN(t)&&Date.now()-t<PICK_MS}
   function isBreaking(it){if(!it.breaking)return false;var d=new Date(it.publishedAt);return !isNaN(d)&&Date.now()-d.getTime()<BREAK_MS}
+  // ---------- War toos ah: live updates page for big events (tools/live_blog.py, owner's request 22 Dec 2026) ----------
+  // "live" in the article: {active, startedAt, lastAt, endedAt, updates:[{id, at, title, text, image, imageAlt, imageCredit, <lang>:{title, text}}]}
+  // (the lists carry only {active, startedAt, lastAt, n}). LIVE = active and updated in the last 24 hours.
+  var LIVE_STALE=24*3600e3,LIVE_POLL=+window.WT_LIVE_POLL||60e3;
+  function liveAt(it){var v=it&&it.live;var t=new Date(v&&(v.lastAt||v.startedAt)||it&&it.publishedAt).getTime();return isNaN(t)?0:t}
+  function isLive(it){var v=it&&it.live;if(!v||typeof v!=='object'||v.active===false||it.sponsored)return false;var t=liveAt(it);return !!t&&Date.now()-t<LIVE_STALE}
+  function liveTag(){return el('span','cat red lvtag',tr('liveBadge'))}
+  function luTxt(u,f){if(L==='so')return typeof u[f]==='string'?u[f].trim():'';var t=u[L];if(t&&typeof t==='object'&&typeof t.text==='string'&&t.text.trim())return typeof t[f]==='string'?t[f].trim():'';return null}
+  function liveBlock(it,fresh){var v=it&&it.live;if(!v||typeof v!=='object'||!Array.isArray(v.updates))return null;
+    var on=isLive(it),s=el('section','liveblog'+(on?' on':''));s.setAttribute('data-live-id',it._id||it.id);s.setAttribute('aria-label',tr('liveTitle'));
+    var hd=el('div','lbhead');if(on)hd.append(liveTag());hd.append(el('h2',null,tr('liveTitle')));s.append(hd,el('p','lbnote',on?tr('liveAuto'):tr('liveEnded')));
+    var ups=v.updates.filter(function(u){return u&&u.id&&luTxt(u,'text')}),miss=v.updates.length-ups.length;
+    if(ups.length){var lt=el('p','lblast');lt.setAttribute('aria-live','polite');var d0=new Date(ups[0].at);lt.textContent=trf('liveLast',{t:eat(d0)+' (EAT) · '+ago(ups[0].at)});s.append(lt)}
+    if(L!=='so'&&miss>0&&tr('liveNotTr'))s.append(el('p','trnote',trf('liveNotTr',{n:miss})));
+    if(!ups.length){s.append(el('p','empty',tr('liveNone')));return s}
+    var ol=el('ol','lntl lbl');
+    ups.forEach(function(u){var nw=!!(fresh&&fresh[u.id]);var li=el('li','lnitem lbu brk'+(nw?' new':''));li.id=u.id;var d=new Date(u.at);
+      var t=el('time');t.dateTime=u.at;t.append(el('b',null,isNaN(d)?'--:--':eat(d)),el('span',null,ago(u.at)));
+      var tx=el('div','lntx');if(nw){var tg=el('p','lntags');tg.append(el('span','lnnew',tr('lnNew')));tx.append(tg)}
+      var ti=luTxt(u,'title');if(ti)tx.append(el('h3',null,ti));
+      String(luTxt(u,'text')).split(/\n+/).forEach(function(p){p=p.trim();if(p)tx.append(rich(el('p','lubody'),p))});
+      var iu=imgUrl(u.image);if(iu){var fg=el('figure','lbimg');var im=el('img');im.src=imgUrl(u.thumb)&&innerWidth<=640?imgUrl(u.thumb):iu;im.loading='lazy';im.decoding='async';
+        var ia=L!=='so'&&u[L]&&typeof u[L].imageAlt==='string'?u[L].imageAlt:'';im.alt=ia||(L==='so'?u.imageAlt:'')||ti||'';fg.append(im);if(u.imageCredit)fg.append(el('figcaption',null,tr('photo')+': '+u.imageCredit));tx.append(fg)}
+      li.append(t,tx);ol.append(li)});
+    s.append(ol);return s}
+  // the open live page asks for its own small file (data/story/<id>.json) every minute and puts new updates on top,
+  // without reloading the page or moving the reader; it stops when the reader leaves the page or the coverage ends
+  var LW={id:null,t:0};
+  function liveWatch(it){clearTimeout(LW.t);LW.id=null;if(!it||!isLive(it)||it._preview)return;LW.id=it._id;LW.t=setTimeout(livePoll,LIVE_POLL)}
+  function livePoll(){var id=LW.id;if(!id)return;var sel='.liveblog[data-live-id="'+id.replace(/"/g,'')+'"]';if(!$('story').querySelector(sel)){LW.id=null;return}
+    if(document.hidden){LW.t=setTimeout(livePoll,LIVE_POLL);return}
+    getJSON('data/story/'+encodeURIComponent(id)+'.json').then(function(o){if(LW.id!==id||!o||!o.live||typeof o.title!=='string')return;
+      var cur=$('story').querySelector(sel);if(!cur)return;var had={};[].forEach.call(cur.querySelectorAll('li.lbu'),function(x){had[x.id]=1});
+      var fresh={},n=0;(o.live.updates||[]).forEach(function(u){if(u&&u.id&&!had[u.id]&&luTxt(u,'text')){fresh[u.id]=1;n++}});
+      o=Object.assign({},o);o._id=o._id||o.id;ALL=ALL.map(function(x){return x._id===id?o:x});syncItems();
+      var nb=liveBlock(o,fresh);if(nb)cur.replaceWith(nb);if(!isLive(o))LW.id=null})
+      .catch(function(){}).then(function(){if(LW.id===id){clearTimeout(LW.t);LW.t=setTimeout(livePoll,LIVE_POLL)}})}
   // partner content (21 Dec 2026): sponsorKind "notice" = OGEYSIIS, "partner" = ISKAASHI, otherwise XAYEYSIIS
   function sponLabel(it){return it.sponsorKind==='notice'?tr('noticeLabel'):it.sponsorKind==='partner'?tr('partnerLabel'):tr('sponsored')}
-  function catTag(it){if(it.sponsored)return el('span','cat spon',sponLabel(it));if(isBreaking(it))return el('span','cat red',tr('breaking'));
+  function catTag(it){if(it.sponsored)return el('span','cat spon',sponLabel(it));if(isLive(it))return liveTag();if(isBreaking(it))return el('span','cat red',tr('breaking'));
     var s=section(it);if(s==='sports'||s==='world')return el('span','cat',tr(s));
     return it.category?el('span','cat',catName(it.category)):null}
   function whenText(it){var d=new Date(it.publishedAt);if(isNaN(d))return tr('timeUnknown');if(it.timeVerified===false)return dayMonth(d)+' · '+tr('timeUnverified');return ago(it.publishedAt)}
@@ -601,6 +642,7 @@
     else if(it.result&&it.result.score){var fr=el('figcaption');fr.append((F(it,'imageAlt')||'')+(it.result.provider?' · '+it.result.provider:''));fig.append(fr)}
     else{var fn=el('figcaption');fn.append(tr('noImg')+'.');fig.append(fn)}
     A.append(fig);
+    var lb=liveBlock(it);if(lb)A.append(lb);liveWatch(it);
     var bd=soAttr(el('div','body'),isSo(it));var txt2=(body||sum||F(it,'title'));
     txt2.split(/\n+/).forEach(function(p){p=p.trim();if(!p)return;if(/^##\s+/.test(p))bd.append(el('h2','sub',p.replace(/^##\s+/,'')));else if(/^>\s*/.test(p)){var bq=el('blockquote','quote');bq.append(rich(el('p'),p.replace(/^>\s*/,'')));bd.append(bq)}else bd.append(rich(el('p'),p))});A.append(bd);
     // photo gallery under the text, like a social media post (owner's request, 15 Dec 2026): "gallery" = [{image, thumb, alt}],
