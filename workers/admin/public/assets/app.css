@@ -313,3 +313,13 @@ input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{b
 .fni-ck{display:flex;flex-wrap:wrap;gap:4px}.fni-score{flex:1;position:relative;height:18px;background:var(--soft);border-radius:9px;overflow:hidden;min-width:90px}
 .fni-score i{position:absolute;inset:0 auto 0 0;background:var(--blue);opacity:.25}.fni-score span{position:relative;font-size:11.5px;font-weight:700;padding:0 8px;line-height:18px}
 .fni-rej{font-size:12.5px;max-height:220px;overflow:auto}.fni details{margin-top:14px}
+
+/* advertiser report: print / save as PDF shows only the report */
+@media print{
+  .side,.top,.scrim,.noprint,.tip,.modal{display:none!important}
+  body,.shell,.mainwrap{display:block;background:#fff;color:#000}
+  main{padding:0!important}
+  .card{break-inside:avoid;box-shadow:none;border:1px solid #ccc}
+  .cols-2,.cols-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rank .b span{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
