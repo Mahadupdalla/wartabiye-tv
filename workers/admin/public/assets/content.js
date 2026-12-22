@@ -210,6 +210,25 @@
     }
     return Promise.all([next(), next(), next()]).then(function () { return { done: done, failed: failed }; });
   }
+  // War toos ah (live updates, tools/live_blog.py): each update is translated on its own into the missing languages
+  // (an update the owner translated by hand, status "manual", is never replaced)
+  function liveTodo(n) { var out = []; ((n && n.live && n.live.updates) || []).forEach(function (u) { if (!u || !String(u.text || '').trim()) return; LANGS.forEach(function (l) { var t = u[l[0]]; if (!(t && String(t.text || '').trim())) out.push([u, l[0]]); }); }); return out; }
+  function translateLive(n, onStep) {
+    var q = liveTodo(n), total = q.length, done = 0, failed = 0;
+    function next() {
+      var j = q.shift(); if (!j) return Promise.resolve();
+      var u = j[0], l = j[1], src = { lang: l, title: u.title || String(u.text).split(/\n/)[0].slice(0, 160), body: u.text, imageAlt: u.imageAlt || '' };
+      return fetch('/api/translate', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(src) })
+        .then(function (r) { if (r.status === 401) { location.href = '/login?e=expired'; throw new Error('signed out'); } return r.json().then(function (x) { if (!r.ok) throw new Error((x && (x.message || x.error)) || 'failed'); return x; }); })
+        .then(function (x) {
+          var t = { text: String(x.body || '').trim() || (u.title ? '' : String(x.title || '').trim()) };
+          if (u.title && x.title) t.title = x.title; if (u.imageAlt && x.imageAlt) t.imageAlt = x.imageAlt; t.status = 'auto';
+          if (t.text) { u[l] = t; done++; } else failed++;
+        }).catch(function () { failed++; })
+        .then(function () { if (onStep) onStep(done + failed, total); return next(); });
+    }
+    return Promise.all([next(), next(), next()]).then(function () { return { done: done, failed: failed, total: total }; });
+  }
   function langNames(ls) { return ls.map(function (c) { var f = LANGS.find(function (l) { return l[0] === c; }); return f ? f[1] : c; }).join(', '); }
   // articles saved in the Full editor: while the dashboard is open, the owner's recent published articles that are
   // still missing a language are translated here, one at a time, and saved (one commit per article)
@@ -220,10 +239,10 @@
       TX.busy = true;
       return load(true).then(function () { return ensurePeriod(3); }).then(function () {
         var since = Date.now() - 3 * 86400e3, skip = TX.skip || (TX.skip = {});
-        var a = STORE.articles.find(function (x) { return !x._partial && x.by === 'admin' && x.published !== false && x.autoTranslate !== false && Date.parse(x.publishedAt) > since && !skip[x.id + x._sha] && langsToDo(x, false).length; });
+        var a = STORE.articles.find(function (x) { return !x._partial && x.by === 'admin' && x.published !== false && x.autoTranslate !== false && Date.parse(x.publishedAt) > since && !skip[x.id + x._sha] && (langsToDo(x, false).length || liveTodo(x).length); });
         if (!a) return;
-        var n = JSON.parse(JSON.stringify(a)), todo = langsToDo(n, false);
-        return translateArticle(n, todo).then(function (r) {
+        var n = JSON.parse(JSON.stringify(a)), todo = langsToDo(n, false), lvDone = 0;
+        return translateArticle(n, todo).then(function (r) { return translateLive(n).then(function (lr) { lvDone = lr.done; if (lr.failed) r.failed.push('live'); if (lr.done && r.done.indexOf('live') < 0) r.done.push('live updates'); return r; }); }).then(function (r) {
           if (!r.done.length) { skip[a.id + a._sha] = 1; return; }
           return commitFiles([{ path: a._file, text: json2(n), expect: a._sha }], 'Maamul: turjumaad "' + a.id + '" (' + r.done.join(', ') + ')').then(function () {
             toast('Translated “' + (a.title || a.id) + '” into ' + langNames(r.done) + '.');
@@ -550,7 +569,76 @@
     var prev = h('div', { class: 'card ed-prev', hidden: true });
     var bar = h('div', { class: 'ed-bar' });
     var hist = isNew ? null : historyCard(a);
-    form.append(h('div', { class: 'ed-grid' }, h('div', null, main, trBox), h('div', null, side, photoCard, hist)), prev, errs, bar);
+    var extraFiles = [], localUrl = {};   // photos of new live updates, committed with the article
+    var liveCard = liveEditor();
+    form.append(h('div', { class: 'ed-grid' }, h('div', null, main, liveCard, trBox), h('div', null, side, photoCard, hist)), prev, errs, bar);
+
+    // ---- War toos ah: live updates page for a big event (tools/live_blog.py; the website shows it, refreshes it every
+    // minute for readers, marks it TOOS on the homepage and gives Google LiveBlogPosting markup)
+    function liveEditor() {
+      var box = h('div', { class: 'card lv-card' }), isPub = !isNew && a.published !== false;
+      function draw() {
+        box.innerHTML = '';
+        var lv = art.live;
+        box.append(h('h3', { text: 'War toos ah · Live updates' }));
+        if (!lv) {
+          box.append(h('p', { class: 'sub', text: 'For a big event that keeps changing (an attack, an election, a big match, a disaster). This article becomes a live page: a red TOOS label on the homepage and on the article, the page stays first on the homepage, your updates show newest first with their time, and the page refreshes itself every minute for readers. Updates are translated into every language. The article still needs its own photo.' }),
+            h('button', { class: 'btn primary', type: 'button', text: 'Make this a live page (TOOS)', onclick: function () { art.live = { active: true, startedAt: nowMogadishu(), updates: [] }; dirty = true; draw(); } }));
+          return;
+        }
+        var on = lv.active !== false, ups = lv.updates || (lv.updates = []);
+        box.append(h('p', { class: 'sub' }, chip(on ? 'pub' : 'draft', on ? 'TOOS · live now' : 'Ended'), ' Started ' + fmtDate(lv.startedAt) + ' · ' + ups.length + ' update(s)' + (on ? '. It stops showing TOOS by itself 24 hours after the last update.' : '')));
+        if (on) {
+          var ut = inp('', { maxlength: 140, placeholder: 'Optional' }), ux = area('', 4), uc = inp(''), ua = inp(''), uph = null, phBox = h('div', { class: 'lv-ph' });
+          var drawUph = function () {
+            phBox.innerHTML = '';
+            if (uph) phBox.append(h('img', { src: uph.url, alt: '', style: 'max-width:100%;max-height:180px;border-radius:6px;display:block' }), h('button', { class: 'btn small', type: 'button', text: 'Remove photo', onclick: function () { uph = null; drawUph(); } }));
+            else phBox.append(h('button', { class: 'btn small', type: 'button', text: 'Add a photo to this update (optional)', onclick: function () { pickFile(function (f) { cropDialog(f, (art.id || slug(title.value)) + '-toos', function (res) { uph = res; drawUph(); }); }); } }));
+          };
+          drawUph();
+          box.append(h('div', { class: 'lv-add' }, field('Update headline (optional)', ut, 'e.g. "Madaxweynaha oo hadal ka jeediyay"'),
+            field('What is new (Somali)', ux, 'Short and factual: what happened, where, who, how many. The time is added for you (now, Mogadishu). Leave an empty line between paragraphs.'),
+            field('Photo', phBox), h('div', { class: 'two' }, field('Photo by (credit)', uc), field('Photo description', ua)),
+            h('button', { class: 'btn primary', type: 'button', text: isPub ? 'Publish this update now' : 'Add update (published with the article)', onclick: function () {
+              var text = ux.value.trim(); if (!text) return toast('Write what is new first.', true);
+              var u = { id: 'u-' + Date.now().toString(36), at: nowMogadishu(), text: text };
+              if (ut.value.trim()) u.title = ut.value.trim();
+              if (uph) { u.image = uph.path; localUrl[uph.path] = uph.url; extraFiles.push({ path: uph.path, bytes: uph.bytes, expect: null }); if (uc.value.trim()) u.imageCredit = uc.value.trim(); if (ua.value.trim()) u.imageAlt = ua.value.trim(); }
+              ups.unshift(u); dirty = true;
+              if (isPub) doSave(true, 'Live update published'); else draw();
+            } })));
+        }
+        if (ups.length) box.append(h('ol', { class: 'lv-list', style: 'list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px' }, ups.map(function (u, i) {
+          var nl = LANGS.filter(function (l) { return u[l[0]] && u[l[0]].text; }).length;
+          return h('li', { style: 'border:1px solid var(--line,#ddd);border-radius:8px;padding:10px 12px' },
+            h('b', { text: fmtDate(u.at) }), u.title ? h('div', { style: 'font-weight:700;margin-top:4px', text: u.title }) : null,
+            h('div', { style: 'white-space:pre-wrap;margin-top:4px', text: u.text }),
+            u.image ? h('img', { src: localUrl[u.image] || full(u.image), alt: '', style: 'max-width:180px;border-radius:4px;margin-top:6px;display:block' }) : null,
+            h('div', { class: 'row', style: 'margin-top:6px' }, h('small', { class: 'hint', text: 'Translated: ' + nl + ' of ' + LANGS.length + ' languages' }),
+              h('button', { class: 'btn small ghost', type: 'button', text: 'Edit', onclick: function () { editUpdate(u); } }),
+              h('button', { class: 'btn small danger', type: 'button', text: 'Delete', onclick: function () { if (!confirm('Delete this update from the live page?')) return; ups.splice(i, 1); dirty = true; if (isPub) doSave(true, 'Live update deleted'); else draw(); } })));
+        })));
+        box.append(h('div', { class: 'row', style: 'margin-top:12px' }, on
+          ? h('button', { class: 'btn', type: 'button', text: 'End live coverage', onclick: function () { if (!confirm('End the live coverage? The page and its updates stay, without the red TOOS label.')) return; lv.active = false; lv.endedAt = nowMogadishu(); dirty = true; if (isPub) doSave(true, 'Live coverage ended'); else draw(); } })
+          : h('button', { class: 'btn', type: 'button', text: 'Restart live coverage', onclick: function () { lv.active = true; delete lv.endedAt; dirty = true; if (isPub) doSave(true, 'Live coverage restarted'); else draw(); } }),
+          !ups.length ? h('button', { class: 'btn ghost', type: 'button', text: 'Not a live page', onclick: function () { delete art.live; dirty = true; draw(); } }) : null));
+      }
+      function editUpdate(u) {
+        var et = inp(u.title || '', { maxlength: 140 }), ex = area(u.text, 6), ec = inp(u.imageCredit || '');
+        var m = modal('Edit live update · ' + fmtDate(u.at), h('div', null, field('Update headline (optional)', et), field('Text (Somali)', ex), u.image ? field('Photo by (credit)', ec) : null,
+          h('p', { class: 'sub', text: 'Machine translations of this update are written again after a change. Translations you wrote by hand are kept.' })),
+          [h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: function () { m.remove(); } }),
+            h('button', { class: 'btn primary', type: 'button', text: isPub ? 'Save and publish' : 'Save', onclick: function () {
+              var tx = ex.value.trim(); if (!tx) return toast('The update needs text.', true);
+              var changed = tx !== u.text || et.value.trim() !== (u.title || '');
+              u.text = tx; if (et.value.trim()) u.title = et.value.trim(); else delete u.title;
+              if (u.image) { if (ec.value.trim()) u.imageCredit = ec.value.trim(); else delete u.imageCredit; }
+              if (changed) LANGS.forEach(function (l) { if (u[l[0]] && u[l[0]].status !== 'manual') delete u[l[0]]; });
+              m.remove(); dirty = true; if (isPub) doSave(true, 'Live update corrected'); else draw();
+            } })]);
+      }
+      draw(); return box;
+    }
     form.addEventListener('input', function () { dirty = true; }); form.addEventListener('change', function () { dirty = true; });
 
     function collect(publish) {
@@ -626,6 +714,7 @@
       if (e.length) { errs.append(h('div', { class: 'banner bad', html: W().ic('warn') + '<div><b>Not saved yet</b><span></span></div>' })); errs.querySelector('span').textContent = e.join(' '); errs.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       var changes = [{ path: 'data/news/' + n.id + '.json', text: json2(n), expect: isNew ? null : a._sha }];
       if (newPhoto) changes.push({ path: newPhoto.path, bytes: newPhoto.bytes, expect: null });
+      extraFiles.forEach(function (f) { if (n.live && (n.live.updates || []).some(function (u) { return u.image === f.path; })) changes.push(f); });
       busy(true);
       var somaliChanged = isNew || ['title', 'summary', 'body', 'imageAlt'].some(function (k) { return String(n[k] || '') !== String((a || {})[k] || ''); });
       var todo = n.autoTranslate !== false && (n.published !== false || n.publishAt) ? langsToDo(n, somaliChanged) : [];
@@ -634,10 +723,15 @@
         if (!on) return;
         progress('Translating 0 of ' + todo.length + ' languages…');
         return translateArticle(n, todo, function (k, t) { progress('Translating ' + k + ' of ' + t + ' languages…'); }).then(function (r) { trRes = r; progress('Saving…'); });
+      }).then(function () {
+        if (n.autoTranslate === false || !(n.published !== false || n.publishAt) || !liveTodo(n).length) return;
+        return trStatus().then(function (on) { if (!on) return; progress('Translating the live updates…');
+          return translateLive(n, function (k, t) { progress('Translating the live updates: ' + k + ' of ' + t + '…'); }).then(function (r) { if (r.failed) toast(r.failed + ' live update translation(s) not done yet. The dashboard tries again in a few minutes.', true); progress('Saving…'); }); });
       });
       var verb = isNew ? 'war cusub' : n.publishAt ? 'jadwal' : publish === false && a && a.published !== false ? 'ka qari bogga' : 'wax ka beddel';
+      if (label === 'Live update published') verb = 'war toos ah';
       ready.then(function () { changes[0].text = json2(n); return commitFiles(changes, 'Maamul: ' + verb + ' "' + n.id + '"'); }).then(function (c) {
-        dirty = false;
+        dirty = false; extraFiles = [];
         if (trRes && trRes.done.length) toast('Translated into ' + langNames(trRes.done) + '.');
         if (trRes && trRes.failed.length) toast('Not translated yet: ' + langNames(trRes.failed) + '. The dashboard tries again in a few minutes.', true);
         track(label + ': ' + n.title, c, n.published !== false ? { id: n.id, expect: 'present', title: n.title, image: n.image } : { id: n.id, expect: 'absent' }, n.published !== false ? articleUrl(n.id) : null);
