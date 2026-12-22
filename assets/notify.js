@@ -4,7 +4,7 @@
    and the verified LIVE TV status (assets/media.js). Never shows anything that is not a real page of the site.
    What the visitor has read or cleared stays in this browser only (localStorage "wartabiye-nt"); no account, no tracking.
    Push: the browser asks for permission ONLY after the visitor presses "Enable notifications" (bell) or "Yes" on the
-   polite invitation card (shown once, never in the first seconds, again only after 14 days). The subscription is sent to
+   polite invitation card (never in the first seconds, again only after 3 days). The subscription is sent to
    the Wartabiye TV push service (a Cloudflare Worker, address in /admin/ -> Ogeysiisyada); it can be turned off here. */
 (function(){
   'use strict';
@@ -218,16 +218,17 @@
     if(Notification.permission==='denied'){b.append(el('p','nterr',tr('denied')));return b}
     var on=S.push&&Notification.permission==='granted';
     if(!on){b.append(el('p',null,tr('pushIntro')));var e=el('button','ntbtn',busy?tr('busy'):tr('enable'));e.type='button';e.disabled=busy;e.addEventListener('click',function(){enable()});b.append(e)}
+    else if(cfg.everyStory){b.append(el('p',null,tr('askDone')));var d0=el('button','ntlink',busy?tr('busy'):tr('disable'));d0.type='button';d0.disabled=busy;d0.addEventListener('click',disable);b.append(d0)}
     else{b.append(el('p',null,tr('pushOn')));var g=el('div','ntcats');(cfg.categories||KINDS).filter(function(k){return k!=='breaking'}).forEach(function(k){var lab=el('label');var c=document.createElement('input');c.type='checkbox';c.checked=cats().indexOf(k)>=0;c.addEventListener('change',function(){setCats(k,c.checked)});lab.append(c,document.createTextNode(' '+tr(k)));g.append(lab)});b.append(g);
       var d=el('button','ntlink',busy?tr('busy'):tr('disable'));d.type='button';d.disabled=busy;d.addEventListener('click',disable);b.append(d)}
-    b.append(el('p','ntsmall',tr('limits')));if(msg)b.append(el('p','nterr',msg));return b}
+    if(!cfg.everyStory)b.append(el('p','ntsmall',tr('limits')));if(msg)b.append(el('p','nterr',msg));return b}
 
   // ---------- polite invitation ----------
-  // Never in the first seconds: after 45 s on a first visit, 12 s on a later page or visit; only when browser push is
-  // ready on the site and the browser has not been asked yet; "Not now" (or closing) waits 14 days. The browser's own
+  // Never in the first seconds: after 20 s on a first visit, 8 s on a later page or visit; only when browser push is
+  // ready on the site and the browser has not been asked yet; "Not now" waits 3 days. The browser's own
   // permission prompt appears ONLY after "Yes".
   S.views=(S.views||0)+1;save();
-  var ASK_DELAY=S.views>1?12e3:45e3,ASK_GAP=14*864e5,askEl=null;
+  var ASK_DELAY=S.views>1?8e3:20e3,ASK_GAP=3*864e5,askEl=null;
   function canAsk(){try{return !!pushCfg()&&supported()&&!(ios()&&!standalone())&&Notification.permission==='default'&&!S.push&&!(S.askedAt&&Date.now()-S.askedAt<ASK_GAP)&&!askEl}catch(e){return false}}
   function card(cls,label){var c=el('div','ntbanner ntask'+(cls?' '+cls:''));c.setAttribute('role','dialog');c.setAttribute('aria-label',label);return c}
   function drop(c){c.classList.add('out');setTimeout(function(){c.remove()},400)}
