@@ -107,7 +107,9 @@ def load(p, default):
 
 def main():
     now = datetime.datetime.now(EAT)
-    news = load(os.path.join(root, 'data', 'news.json'), {}).get('news', [])
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import news_store  # data/news.json index + data/news-parts/ (22 Dec 2026)
+    news = news_store.load(root, {}).get('news', [])
     out = build(news, now, lambda p: os.path.isfile(os.path.join(root, p)))
     dst = os.path.join(root, 'data', 'newsletter.json')
     prev = load(dst, None)
