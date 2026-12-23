@@ -1,0 +1,43 @@
+name: X (Twitter) – warka ugu weyn 2 saac kasta
+# Every 2 hours: posts the main story of the last hours (breaking > important > newest, with its photo and link)
+# to Wartabiye TV's X account. tools/x_post.py picks it; data/x-posted.json keeps what was already posted.
+# Needs the repository secrets X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_TOKEN_SECRET
+# (X Developer Console, app permission "Read and write"). Without them the run only says so and posts nothing.
+# Switch off or change: data/x-settings.json ("enabled", "includeLink", "maxAgeHours", "hashtags").
+on:
+  schedule:
+    - cron: '5 */2 * * *'
+  pull_request:
+    paths: ['tools/x_post.py', '.github/workflows/x-post.yml', 'data/x-settings.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: x-post
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Self-test
+        run: python3 tools/x_post.py test
+      - name: Which story would be posted (pull requests only, nothing sent)
+        if: github.event_name == 'pull_request'
+        run: python3 tools/x_post.py --dry
+      - name: Post the main story to X
+        if: github.event_name != 'pull_request'
+        env:
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+        run: python3 tools/x_post.py
+      - name: Remember what was posted
+        if: github.event_name != 'pull_request'
+        run: |
+          git diff --quiet -- data/x-posted.json && exit 0
+          git config user.name "wartabiye-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/x-posted.json && git commit -q -m "X: war la dhigay"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 7; done
