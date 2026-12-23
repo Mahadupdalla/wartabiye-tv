@@ -23,6 +23,7 @@ Standard library only.
   python3 tools/x_post.py          post (or say why nothing was posted)
   python3 tools/x_post.py --dry    pick and print the post, send nothing
   python3 tools/x_post.py owner    post the owner's own new articles (by "admin") as soon as they are live
+  python3 tools/x_post.py now      the main story at once, without waiting for its 2-hour slot (owner's ask)
   python3 tools/x_post.py auto     both: run by publish.yml after every publish (GitHub's schedule rarely fires here)
   python3 tools/x_post.py test     self-test (no network)
   python3 tools/x_post.py status   what Buffer did with the posts sent (Actions: run the workflow with "status")
@@ -312,7 +313,7 @@ def recent_posts(log, now, minutes):
     return out
 
 
-def main(dry=False, mode='top'):
+def main(dry=False, mode='top', force=False):
     """mode "top": the main story of the last hours (every 2 hours; skipped when an owner article went out in the last
     ~2 hours, so that slot is used once). mode "owner": every new owner article, as soon as it is live (every 20 minutes).
     Both stop at "monthlyLimit" posts in 30 days, which keeps Buffer's free plan (1,000 requests, 2 a post) safe."""
@@ -338,7 +339,7 @@ def main(dry=False, mode='top'):
         picks = candidates(pool, posted_ids, now, float(s.get('ownerMaxAgeHours', 24)), lang=lang)
         limit = 3
     else:
-        if not dry and recent_posts(log, now, 115):
+        if not dry and not force and recent_posts(log, now, 115):
             print('A post went out in the last 2 hours: the next main story waits for its slot.')
             return
         picks = candidates(news, posted_ids, now, float(s.get('maxAgeHours', 3)), lang=lang)
@@ -433,4 +434,4 @@ if __name__ == '__main__':
             main(dry='--dry' in sys.argv, mode='owner')
             main(dry='--dry' in sys.argv, mode='top')
         else:
-            main(dry='--dry' in sys.argv, mode='owner' if 'owner' in sys.argv[1:] else 'top')
+            main(dry='--dry' in sys.argv, mode='owner' if 'owner' in sys.argv[1:] else 'top', force='now' in sys.argv[1:])
