@@ -12,7 +12,7 @@ Run by .github/workflows/x-post.yml every 2 hours. Each run posts at most ONE ar
   - only articles from the last `maxAgeHours` hours (data/x-settings.json) that were never posted before;
   - the biggest story wins: breaking first, then important, then the newest.
 The article's own photo is attached, so every post has a picture. The post is the Somali title plus the article link
-(X shows the link as a card too). With "includeLink": false in data/x-settings.json the link is left out (X charges
+(X shows the link as a card too). The language is "language" in data/x-settings.json (owner, 23 Dec 2026: English); a story without an up-to-date translation in it is skipped. With "includeLink": false in data/x-settings.json the link is left out (X charges
 much less for a post without a link, but readers cannot click through).
 
 Already posted ids are kept in data/x-posted.json so nothing is posted twice.
@@ -31,7 +31,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://www.wartabiyetv.com/'
 SETTINGS = 'data/x-settings.json'
 POSTED = 'data/x-posted.json'
-DEFAULTS = {'enabled': True, 'includeLink': True, 'maxAgeHours': 3, 'hashtags': ['WartabiyeTV']}
+DEFAULTS = {'enabled': True, 'language': 'en', 'includeLink': True, 'maxAgeHours': 3, 'hashtags': ['WartabiyeTV']}
 TWEET_URL = 'https://api.x.com/2/tweets'
 MEDIA_URL = 'https://api.x.com/2/media/upload'
 LINK_LEN = 23  # X counts every link as 23 characters
@@ -59,7 +59,26 @@ def parse_time(t):
         return None
 
 
-def candidates(news, posted, now, max_age_hours, root=ROOT):
+def lang_title(n, lang):
+    """The story's title in this language, or None when there is no up-to-date translation."""
+    if lang == 'so':
+        return n.get('title')
+    x = n.get(lang)
+    if not isinstance(x, dict) or not str(x.get('title') or '').strip() or lang in (n.get('translationsBehind') or []):
+        return None
+    return x['title']
+
+
+def article_link(n, lang, root=ROOT):
+    """The story's page in this language: its own translated page when the site has one, else the page with ?lang=."""
+    if lang == 'so':
+        return SITE + 'war/' + n['id'] + '.html'
+    if os.path.exists(os.path.join(root, lang, 'war', n['id'] + '.html')):
+        return SITE + lang + '/war/' + n['id'] + '.html'
+    return SITE + 'war/' + n['id'] + '.html?lang=' + lang
+
+
+def candidates(news, posted, now, max_age_hours, root=ROOT, lang='so'):
     """Articles that may be posted, biggest story first."""
     done = set(posted)
     since = now - timedelta(hours=max_age_hours)
@@ -70,6 +89,8 @@ def candidates(news, posted, now, max_age_hours, root=ROOT):
             continue
         if n['image'].startswith('img/category/') or n.get('imageKind') == 'category':
             continue  # a section graphic is not the story's own photo
+        if not lang_title(n, lang):
+            continue  # no translation in the posting language yet
         if n['id'] in done or t < since or t > now + timedelta(minutes=5):
             continue
         if not os.path.exists(os.path.join(root, n['image'])) or not os.path.exists(os.path.join(root, 'war', n['id'] + '.html')):
@@ -89,13 +110,17 @@ def is_live(url):
         return False
 
 
-def tweet_text(n, include_link=True, hashtags=()):
-    """Title (+ link) (+ hashtags), cut to fit 280 characters as X counts them."""
+BREAKING = {'so': 'DEGDEG', 'en': 'BREAKING', 'ar': 'عاجل', 'fr': 'URGENT', 'nl': 'BREAKING', 'it': 'ULTIM\'ORA',
+            'de': 'EILMELDUNG', 'tr': 'SON DAKİKA', 'es': 'ÚLTIMA HORA'}
+
+
+def tweet_text(n, include_link=True, hashtags=(), lang='so', root=ROOT):
+    """Title (+ link) (+ hashtags) in the posting language, cut to fit 280 characters as X counts them."""
     tags = ' '.join('#' + h.lstrip('#') for h in hashtags if h)
-    link = SITE + 'war/' + n['id'] + '.html' if include_link else ''
-    title = ' '.join(n['title'].split())
+    link = article_link(n, lang, root) if include_link else ''
+    title = ' '.join((lang_title(n, lang) or n['title']).split())
     if n.get('breaking'):
-        title = 'DEGDEG: ' + title
+        title = BREAKING.get(lang, 'BREAKING') + ': ' + title
     room = MAX_LEN - (LINK_LEN + 2 if link else 0) - (len(tags) + 2 if tags else 0)
     if len(title) > room:
         title = title[:room - 1].rstrip() + '…'
@@ -252,17 +277,18 @@ def main(dry=False):
     log = load_json(POSTED, {'posted': []})
     posted_ids = [p['id'] for p in log.get('posted', [])]
     now = datetime.now(timezone.utc)
-    picks = candidates(news, posted_ids, now, float(s.get('maxAgeHours', 3)))
+    lang = s.get('language') or 'so'
+    picks = candidates(news, posted_ids, now, float(s.get('maxAgeHours', 3)), lang=lang)
     if not picks:
         print('No new article with a photo in the last hours: nothing posted.')
         return
     if not dry:  # only a story whose page and photo are both live on the website
-        picks = [p for p in picks if is_live(SITE + 'war/' + p['id'] + '.html') and is_live(SITE + p['image'])][:1]
+        picks = [p for p in picks if is_live(article_link(p, lang).split('?')[0]) and is_live(SITE + p['image'])][:1]
         if not picks:
             print('The new stories are not live on the website yet (page or photo): nothing posted.')
             return
     n = picks[0]
-    text = tweet_text(n, bool(s.get('includeLink', True)), s.get('hashtags') or [])
+    text = tweet_text(n, bool(s.get('includeLink', True)), s.get('hashtags') or [], lang)
     print('Article:', n['id'])
     print(text)
     if dry:
@@ -301,13 +327,18 @@ def _test():
             open(os.path.join(d, 'img', i + '.jpg'), 'w').close()
             open(os.path.join(d, 'war', i + '.html'), 'w').close()
             t = (datetime(2026, 12, 23, 12, tzinfo=timezone.utc) - timedelta(minutes=mins)).isoformat()
-            return dict(id=i, title='T ' + i, image='img/' + i + '.jpg', published=True, publishedAt=t, **kw)
+            return dict(id=i, title='T ' + i, en={'title': 'E ' + i}, image='img/' + i + '.jpg', published=True, publishedAt=t, **kw)
         now = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
         news = [art('cat', 1, imageKind='category'), art('a', 10), art('b', 30, important=True), art('c', 60), art('old', 600, breaking=True),
                 art('done', 5, breaking=True), dict(art('nophoto', 5), image=''), dict(art('draft', 5), published=False)]
         os.remove(os.path.join(d, 'war', 'c.html'))
         got = [n['id'] for n in candidates(news, ['done'], now, 3, root=d)]
         assert got == ['b', 'a'], got
+        assert [n['id'] for n in candidates(news + [dict(art('noen', 5), en={})], ['done'], now, 3, root=d, lang='en')] == ['b', 'a']
+        assert article_link(news[1], 'en', d) == SITE + 'war/a.html?lang=en'
+        os.makedirs(os.path.join(d, 'en', 'war')); open(os.path.join(d, 'en', 'war', 'a.html'), 'w').close()
+        assert article_link(news[1], 'en', d) == SITE + 'en/war/a.html'
+        assert tweet_text(news[1], True, [], 'en', d) == 'E a\n\n' + SITE + 'en/war/a.html'
         news.append(art('brk', 50, breaking=True))
         assert candidates(news, ['done'], now, 3, root=d)[0]['id'] == 'brk'
     t = tweet_text({'id': 'x', 'title': 'W ' * 300}, True, ['WartabiyeTV'])
@@ -315,6 +346,8 @@ def _test():
     assert counted <= MAX_LEN and t.endswith('#WartabiyeTV') and SITE + 'war/x.html' in t, (counted, t)
     t = tweet_text({'id': 'x', 'title': 'Hal war', 'breaking': True}, False, [])
     assert t == 'DEGDEG: Hal war', t
+    t = tweet_text({'id': 'x', 'title': 'Hal war', 'en': {'title': 'One story'}, 'breaking': True}, False, [], 'en')
+    assert t == 'BREAKING: One story', t
     assert pick_x_channel([('o1', [{'id': 'f', 'service': 'facebook'}]), ('o2', [{'id': 't', 'service': 'twitter'}])]) == ('o2', 't')
     assert pick_x_channel([('o1', [{'id': 'f', 'service': 'facebook'}])]) is None
     print('x_post tests: OK')
