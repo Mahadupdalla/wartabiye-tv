@@ -22,6 +22,7 @@ Standard library only.
 
   python3 tools/x_post.py          post (or say why nothing was posted)
   python3 tools/x_post.py --dry    pick and print the post, send nothing
+  python3 tools/x_post.py owner    post the owner's own new articles (by "admin") as soon as they are live
   python3 tools/x_post.py test     self-test (no network)
   python3 tools/x_post.py status   what Buffer did with the posts sent (Actions: run the workflow with "status")
 """
@@ -298,7 +299,22 @@ def buffer_status():
                   f'{(n.get("text") or "")[:80]!r}')
 
 
-def main(dry=False):
+OWNER_BY = ('admin', 'owner')  # articles the owner sent to publish (by "admin"), not the automatic news runs
+
+
+def recent_posts(log, now, minutes):
+    out = []
+    for p in log.get('posted', []):
+        t = parse_time(p.get('at'))
+        if t and now - t < timedelta(minutes=minutes):
+            out.append(p)
+    return out
+
+
+def main(dry=False, mode='top'):
+    """mode "top": the main story of the last hours (every 2 hours; skipped when an owner article went out in the last
+    ~2 hours, so that slot is used once). mode "owner": every new owner article, as soon as it is live (every 20 minutes).
+    Both stop at "monthlyLimit" posts in 30 days, which keeps Buffer's free plan (1,000 requests, 2 a post) safe."""
     s = settings()
     if not s.get('enabled'):
         print('X posting is switched off in data/x-settings.json.')
@@ -310,37 +326,55 @@ def main(dry=False):
     posted_ids = [p['id'] for p in log.get('posted', [])]
     now = datetime.now(timezone.utc)
     lang = s.get('language') or 'so'
-    picks = candidates(news, posted_ids, now, float(s.get('maxAgeHours', 3)), lang=lang)
+    month = len(recent_posts(log, now, 30 * 24 * 60))
+    if month >= int(s.get('monthlyLimit', 450)):
+        print(f'{month} posts in the last 30 days: monthly limit reached, nothing posted (Buffer free plan).')
+        return
+    if mode == 'owner':
+        pool = [n for n in news if n.get('by') in OWNER_BY]
+        since = parse_time(s.get('ownerSince') or '')  # owner articles from before this feature are not posted
+        pool = [n for n in pool if not since or (parse_time(n.get('publishedAt')) or since) >= since]
+        picks = candidates(pool, posted_ids, now, float(s.get('ownerMaxAgeHours', 24)), lang=lang)
+        limit = 3
+    else:
+        if not dry and any(p.get('owner') for p in recent_posts(log, now, 110)):
+            print('An owner article went out in the last 2 hours: this slot is already used.')
+            return
+        picks = candidates(news, posted_ids, now, float(s.get('maxAgeHours', 3)), lang=lang)
+        limit = 1
     if not picks:
-        print('No new article with a photo in the last hours: nothing posted.')
+        print('No new article with a photo: nothing posted.')
         return
     if not dry:  # only a story whose page and photo are both live on the website
-        picks = [p for p in picks if is_live(article_link(p, lang).split('?')[0]) and is_live(SITE + p['image'])][:1]
+        picks = [p for p in picks if is_live(article_link(p, lang).split('?')[0]) and is_live(SITE + p['image'])][:limit]
         if not picks:
             print('The new stories are not live on the website yet (page or photo): nothing posted.')
             return
-    n = picks[0]
-    text = tweet_text(n, bool(s.get('includeLink', True)), s.get('hashtags') or [], lang)
-    print('Article:', n['id'])
-    print(text)
-    if dry:
-        return
     buffer_key = os.environ.get('BUFFER_API_KEY', '')
     keys = {k: os.environ.get(k, '') for k in ('X_API_KEY', 'X_API_SECRET', 'X_ACCESS_TOKEN', 'X_ACCESS_TOKEN_SECRET')}
-    if buffer_key:
-        tid = buffer_post(n, text, buffer_key, log)
-    elif all(keys.values()):
-        tid = post_tweet(text, upload_image(os.path.join(ROOT, n['image']), keys), keys)
-    else:
-        print('::notice::X not connected yet: add the repository secret BUFFER_API_KEY (free, buffer.com) '
-              'or the four X_API_* secrets.')
-        return
-    log.setdefault('posted', []).insert(0, {'id': n['id'], 'tweet': tid, 'at': now.strftime('%Y-%m-%dT%H:%M:%SZ')})
-    log['posted'] = log['posted'][:500]
-    with open(os.path.join(ROOT, POSTED), 'w', encoding='utf-8') as f:
-        json.dump(log, f, ensure_ascii=False, indent=1)
-        f.write('\n')
-    print('Posted:', tid if tid.startswith('buffer:') else f'https://x.com/i/status/{tid}')
+    for n in picks[:limit]:
+        text = tweet_text(n, bool(s.get('includeLink', True)), s.get('hashtags') or [], lang)
+        print('Article:', n['id'])
+        print(text)
+        if dry:
+            continue
+        if buffer_key:
+            tid = buffer_post(n, text, buffer_key, log)
+        elif all(keys.values()):
+            tid = post_tweet(text, upload_image(os.path.join(ROOT, n['image']), keys), keys)
+        else:
+            print('::notice::X not connected yet: add the repository secret BUFFER_API_KEY (free, buffer.com) '
+                  'or the four X_API_* secrets.')
+            return
+        entry = {'id': n['id'], 'tweet': tid, 'at': now.strftime('%Y-%m-%dT%H:%M:%SZ')}
+        if n.get('by') in OWNER_BY:
+            entry['owner'] = True
+        log.setdefault('posted', []).insert(0, entry)
+        log['posted'] = log['posted'][:500]
+        with open(os.path.join(ROOT, POSTED), 'w', encoding='utf-8') as f:
+            json.dump(log, f, ensure_ascii=False, indent=1)
+            f.write('\n')
+        print('Posted:', tid if tid.startswith('buffer:') else f'https://x.com/i/status/{tid}')
 
 
 def _test():
@@ -382,6 +416,9 @@ def _test():
     assert t == 'BREAKING: One story', t
     assert pick_x_channel([('o1', [{'id': 'f', 'service': 'facebook'}]), ('o2', [{'id': 't', 'service': 'twitter'}])]) == ('o2', 't')
     assert pick_x_channel([('o1', [{'id': 'f', 'service': 'facebook'}])]) is None
+    log = {'posted': [{'id': 'a', 'at': '2026-12-23T11:00:00Z', 'owner': True}, {'id': 'b', 'at': '2026-11-01T00:00:00Z'}]}
+    assert [p['id'] for p in recent_posts(log, datetime(2026, 12, 23, 12, tzinfo=timezone.utc), 110)] == ['a']
+    assert len(recent_posts(log, datetime(2026, 12, 23, 12, tzinfo=timezone.utc), 30 * 24 * 60)) == 1
     print('x_post tests: OK')
 
 
@@ -391,4 +428,4 @@ if __name__ == '__main__':
     elif sys.argv[1:] == ['status']:
         buffer_status()
     else:
-        main(dry='--dry' in sys.argv)
+        main(dry='--dry' in sys.argv, mode='owner' if 'owner' in sys.argv[1:] else 'top')
