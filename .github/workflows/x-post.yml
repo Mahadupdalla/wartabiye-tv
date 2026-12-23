@@ -11,6 +11,12 @@ on:
   pull_request:
     paths: ['tools/x_post.py', '.github/workflows/x-post.yml', 'data/x-settings.json']
   workflow_dispatch:
+    inputs:
+      task:
+        description: 'post = post the main story now; status = only show what Buffer did with earlier posts'
+        default: post
+        type: choice
+        options: [post, status]
 permissions:
   contents: write
 concurrency:
@@ -26,8 +32,13 @@ jobs:
       - name: Which story would be posted (pull requests only, nothing sent)
         if: github.event_name == 'pull_request'
         run: python3 tools/x_post.py --dry
+      - name: What Buffer did with the posts (status only)
+        if: github.event_name == 'workflow_dispatch' && inputs.task == 'status'
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: python3 tools/x_post.py status
       - name: Post the main story to X
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && inputs.task != 'status'
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           X_API_KEY: ${{ secrets.X_API_KEY }}
