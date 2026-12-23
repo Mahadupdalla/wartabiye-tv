@@ -7,16 +7,17 @@ name: X (Twitter) – warka ugu weyn 2 saac kasta
 # Switch off or change: data/x-settings.json ("enabled", "includeLink", "maxAgeHours", "hashtags").
 on:
   schedule:
-    - cron: '5 */2 * * *'
+    - cron: '5 */2 * * *'      # the main story
+    - cron: '*/20 * * * *'     # the owner's own articles, soon after they go live
   pull_request:
     paths: ['tools/x_post.py', '.github/workflows/x-post.yml', 'data/x-settings.json']
   workflow_dispatch:
     inputs:
       task:
-        description: 'post = post the main story now; status = only show what Buffer did with earlier posts'
+        description: 'post = the main story now; owner = the owner articles now; status = what Buffer did with earlier posts'
         default: post
         type: choice
-        options: [post, status]
+        options: [post, owner, status]
 permissions:
   contents: write
 concurrency:
@@ -45,7 +46,8 @@ jobs:
           X_API_SECRET: ${{ secrets.X_API_SECRET }}
           X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
           X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
-        run: python3 tools/x_post.py
+        run: |
+          if [ "${{ github.event.schedule }}" = '*/20 * * * *' ] || [ "${{ inputs.task }}" = owner ]; then python3 tools/x_post.py owner; else python3 tools/x_post.py; fi
       - name: Remember what was posted
         if: github.event_name != 'pull_request'
         run: |
