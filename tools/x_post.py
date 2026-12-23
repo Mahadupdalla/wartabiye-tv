@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Post the main story of the last two hours to Wartabiye TV's X (Twitter) account.
 
+Two ways to reach X, the first one whose secret is set is used:
+  1. Buffer (free plan, buffer.com): repository secret BUFFER_API_KEY (Buffer -> Settings -> API). Buffer's free plan
+     publishes to one connected X account and allows 1,000 API requests a month; a run uses 2 (photo + post).
+     The X channel is found once and remembered in data/x-posted.json.
+  2. X API directly (pay-per-use, about $0.20 a post with a link): the four X_* secrets below.
+
 Run by .github/workflows/x-post.yml every 2 hours. Each run posts at most ONE article:
   - only published articles that have a photo and a live page (war/<id>.html);
   - only articles from the last `maxAgeHours` hours (data/x-settings.json) that were never posted before;
@@ -149,6 +155,80 @@ def post_tweet(text, media_id, keys):
     return tid
 
 
+# ---- Buffer (free plan) ----
+BUFFER_API = 'https://api.buffer.com'
+BUFFER_UPLOAD = 'https://uploads.buffer.com/uploads/url'
+
+
+def _buffer(url, key, payload):
+    req = urllib.request.Request(url, data=json.dumps(payload).encode(), method='POST', headers={
+        'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'User-Agent': 'wartabiye-x-post'})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, json.loads(r.read().decode() or '{}')
+    except urllib.error.HTTPError as e:
+        body = e.read().decode(errors='replace')[:500]
+        raise SystemExit(f'Buffer answered {e.code}: {body}')
+
+
+def buffer_gql(key, query, variables=None):
+    _, r = _buffer(BUFFER_API, key, {'query': query, 'variables': variables or {}})
+    if r.get('errors'):
+        raise SystemExit('Buffer error: ' + '; '.join(e.get('message', '') for e in r['errors'])[:500])
+    return r.get('data') or {}
+
+
+def pick_x_channel(orgs):
+    """[(org_id, [channels])] -> (org_id, channel_id) of the first X/Twitter channel."""
+    for org_id, chans in orgs:
+        for c in chans or []:
+            if str(c.get('service', '')).lower() in ('twitter', 'x'):
+                return org_id, c['id']
+    return None
+
+
+def buffer_channel(key, log):
+    b = log.get('buffer') or {}
+    if b.get('channelId') and b.get('organizationId'):
+        return b['organizationId'], b['channelId']
+    orgs = buffer_gql(key, 'query { account { organizations { id name } } }').get('account', {}).get('organizations', [])
+    found = []
+    for o in orgs:
+        oid = json.dumps(str(o['id']))  # a quoted GraphQL string, so the id's type name does not matter
+        chans = buffer_gql(key, 'query { channels(input: { organizationId: %s }) { id name service } }' % oid).get('channels', [])
+        found.append((o['id'], chans))
+        got = pick_x_channel(found)
+        if got:
+            log['buffer'] = {'organizationId': got[0], 'channelId': got[1]}
+            return got
+    raise SystemExit('No X (Twitter) account is connected in Buffer yet: connect it at publish.buffer.com, then run again.')
+
+
+def buffer_post(n, text, key, log):
+    org_id, channel_id = buffer_channel(key, log)
+    status, up = _buffer(BUFFER_UPLOAD, key, {'url': SITE + n['image'],
+                                              'metadata': {'filename': os.path.basename(n['image']), 'organizationId': org_id}})
+    asset = up.get('id') or (up.get('asset') or {}).get('id') or (up.get('data') or {}).get('id')
+    if not asset:
+        raise SystemExit(f'Buffer photo upload gave no id: {json.dumps(up)[:300]}')
+    if status == 202:
+        time.sleep(20)  # Buffer is still fetching the photo; it is attached by id once ready
+    q = ('mutation P($input: CreatePostInput!) { createPost(input: $input) { '
+         '... on PostActionSuccess { post { id } } ... on MutationError { message } } }')
+    inp = {'text': text, 'channelId': channel_id, 'schedulingType': 'automatic', 'mode': 'shareNow',
+           'assets': [{'image': {'id': asset}}]}
+    try:
+        r = buffer_gql(key, q, {'input': inp}).get('createPost') or {}
+    except SystemExit as e:
+        if 'shareNow' not in str(e):
+            raise
+        inp['mode'] = 'addToQueue'  # if this account cannot share at once, the next queue slot (minutes away)
+        r = buffer_gql(key, q, {'input': inp}).get('createPost') or {}
+    if not (r.get('post') or {}).get('id'):
+        raise SystemExit('Buffer did not take the post: ' + (r.get('message') or json.dumps(r))[:300])
+    return 'buffer:' + r['post']['id']
+
+
 def main(dry=False):
     s = settings()
     if not s.get('enabled'):
@@ -170,18 +250,22 @@ def main(dry=False):
     print(text)
     if dry:
         return
+    buffer_key = os.environ.get('BUFFER_API_KEY', '')
     keys = {k: os.environ.get(k, '') for k in ('X_API_KEY', 'X_API_SECRET', 'X_ACCESS_TOKEN', 'X_ACCESS_TOKEN_SECRET')}
-    if not all(keys.values()):
-        print('::notice::X not connected yet: add the repository secrets X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_TOKEN_SECRET.')
+    if buffer_key:
+        tid = buffer_post(n, text, buffer_key, log)
+    elif all(keys.values()):
+        tid = post_tweet(text, upload_image(os.path.join(ROOT, n['image']), keys), keys)
+    else:
+        print('::notice::X not connected yet: add the repository secret BUFFER_API_KEY (free, buffer.com) '
+              'or the four X_API_* secrets.')
         return
-    media_id = upload_image(os.path.join(ROOT, n['image']), keys)
-    tid = post_tweet(text, media_id, keys)
     log.setdefault('posted', []).insert(0, {'id': n['id'], 'tweet': tid, 'at': now.strftime('%Y-%m-%dT%H:%M:%SZ')})
     log['posted'] = log['posted'][:500]
     with open(os.path.join(ROOT, POSTED), 'w', encoding='utf-8') as f:
         json.dump(log, f, ensure_ascii=False, indent=1)
         f.write('\n')
-    print(f'Posted: https://x.com/i/status/{tid}')
+    print('Posted:', tid if tid.startswith('buffer:') else f'https://x.com/i/status/{tid}')
 
 
 def _test():
@@ -214,6 +298,8 @@ def _test():
     assert counted <= MAX_LEN and t.endswith('#WartabiyeTV') and SITE + 'war/x.html' in t, (counted, t)
     t = tweet_text({'id': 'x', 'title': 'Hal war', 'breaking': True}, False, [])
     assert t == 'DEGDEG: Hal war', t
+    assert pick_x_channel([('o1', [{'id': 'f', 'service': 'facebook'}]), ('o2', [{'id': 't', 'service': 'twitter'}])]) == ('o2', 't')
+    assert pick_x_channel([('o1', [{'id': 'f', 'service': 'facebook'}])]) is None
     print('x_post tests: OK')
 
 
