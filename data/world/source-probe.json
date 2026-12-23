@@ -1,10 +1,10 @@
 {
  "note": "Owner's 100-source list: probe of the sources not yet switched on (tools/source_probe.py). Internal; never shown to readers.",
- "checkedAt": "2026-12-22T12:39:24+03:00",
+ "checkedAt": "2026-12-23T12:13:35+03:00",
  "counts": {
-  "no-feed": 30,
-  "stale": 11,
-  "working": 21,
+  "no-feed": 31,
+  "stale": 12,
+  "working": 19,
   "unreachable": 19,
   "robots-refused": 1
  },
@@ -428,11 +428,31 @@
    "id": "o024-allbanaadir-org",
    "name": "Allbanaadir",
    "state": "working",
-   "feed": "https://www.allbanaadir.org/feed/",
+   "feed": "https://allbanaadir.org/feed",
    "fresh7d": 10,
    "tried": [
     {
+     "url": "https://allbanaadir.org/",
+     "result": "homepage: The read operation timed out"
+    },
+    {
      "url": "https://www.allbanaadir.org/feed/",
+     "result": "The read operation timed out"
+    },
+    {
+     "url": "https://allbanaadir.org/feed/",
+     "result": "The read operation timed out"
+    },
+    {
+     "url": "https://allbanaadir.org/rss/",
+     "result": "The read operation timed out"
+    },
+    {
+     "url": "https://allbanaadir.org/rss.xml",
+     "result": "The read operation timed out"
+    },
+    {
+     "url": "https://allbanaadir.org/feed",
      "result": "10 items, 10 from the last 7 days"
     }
    ]
@@ -443,11 +463,11 @@
    "name": "Halgan News",
    "state": "working",
    "feed": "https://halgan.net/feed/",
-   "fresh7d": 3,
+   "fresh7d": 2,
    "tried": [
     {
      "url": "https://halgan.net/feed/",
-     "result": "10 items, 3 from the last 7 days"
+     "result": "10 items, 2 from the last 7 days"
     }
    ]
   },
@@ -643,7 +663,7 @@
     },
     {
      "url": "https://simbanews.net/feed/",
-     "result": "not a feed"
+     "result": "XML or text declaration not at start of entity: line 3, column 0"
     },
     {
      "url": "https://simbanews.net/rss/",
@@ -711,11 +731,11 @@
    "name": "Radio Ergo",
    "state": "working",
    "feed": "https://radioergo.org/feed/",
-   "fresh7d": 3,
+   "fresh7d": 2,
    "tried": [
     {
      "url": "https://radioergo.org/feed/",
-     "result": "10 items, 3 from the last 7 days"
+     "result": "10 items, 2 from the last 7 days"
     }
    ]
   },
@@ -2109,13 +2129,37 @@
    "n": 89,
    "id": "o089-parliament-gov-so",
    "name": "Federal Parliament – House of the People",
-   "state": "working",
-   "feed": "https://parliament.gov.so/rss.xml",
-   "fresh7d": 3,
+   "state": "no-feed",
+   "feed": null,
+   "fresh7d": null,
    "tried": [
     {
+     "url": "https://parliament.gov.so/",
+     "result": "homepage: HTTP Error 500: Internal Server Error"
+    },
+    {
      "url": "https://parliament.gov.so/rss.xml",
-     "result": "50 items, 3 from the last 7 days"
+     "result": "HTTP Error 500: Internal Server Error"
+    },
+    {
+     "url": "https://parliament.gov.so/feed/",
+     "result": "HTTP Error 500: Internal Server Error"
+    },
+    {
+     "url": "https://parliament.gov.so/rss/",
+     "result": "HTTP Error 500: Internal Server Error"
+    },
+    {
+     "url": "https://parliament.gov.so/feed",
+     "result": "HTTP Error 500: Internal Server Error"
+    },
+    {
+     "url": "https://parliament.gov.so/news-sitemap.xml",
+     "result": "HTTP Error 500: Internal Server Error"
+    },
+    {
+     "url": "https://parliament.gov.so/sitemap-news.xml",
+     "result": "HTTP Error 500: Internal Server Error"
     }
    ]
   },
@@ -2377,13 +2421,33 @@
    "n": 97,
    "id": "o097-raxanreeb-com",
    "name": "Raxanreeb Online",
-   "state": "working",
-   "feed": "https://raxanreeb.com/feed/",
-   "fresh7d": 2,
+   "state": "stale",
+   "feed": null,
+   "fresh7d": null,
    "tried": [
     {
      "url": "https://raxanreeb.com/feed/",
-     "result": "10 items, 2 from the last 7 days"
+     "result": "10 items, 0 from the last 7 days"
+    },
+    {
+     "url": "https://raxanreeb.com/rss/",
+     "result": "10 items, 0 from the last 7 days"
+    },
+    {
+     "url": "https://raxanreeb.com/rss.xml",
+     "result": "HTTP Error 404: Not Found"
+    },
+    {
+     "url": "https://raxanreeb.com/feed",
+     "result": "10 items, 0 from the last 7 days"
+    },
+    {
+     "url": "https://raxanreeb.com/news-sitemap.xml",
+     "result": "HTTP Error 404: Not Found"
+    },
+    {
+     "url": "https://raxanreeb.com/sitemap-news.xml",
+     "result": "HTTP Error 404: Not Found"
     }
    ]
   },
