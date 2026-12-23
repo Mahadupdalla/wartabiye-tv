@@ -23,6 +23,7 @@ Standard library only.
   python3 tools/x_post.py          post (or say why nothing was posted)
   python3 tools/x_post.py --dry    pick and print the post, send nothing
   python3 tools/x_post.py test     self-test (no network)
+  python3 tools/x_post.py status   what Buffer did with the posts sent (Actions: run the workflow with "status")
 """
 import base64, hashlib, hmac, json, os, secrets, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
@@ -266,6 +267,37 @@ def buffer_post(n, text, key, log):
     return 'buffer:' + r['post']['id']
 
 
+def buffer_status():
+    """Print what Buffer did with the posts this tool sent (sent / still waiting / failed), with X links if given."""
+    key = os.environ.get('BUFFER_API_KEY', '')
+    log = load_json(POSTED, {'posted': []})
+    if not key or not log.get('buffer'):
+        print('Buffer is not connected yet.')
+        return
+    org, chan = log['buffer']['organizationId'], log['buffer']['channelId']
+    try:
+        f = [x['name'] for x in buffer_gql(key, '{ __type(name: "Post") { fields { name } } }')['__type']['fields']]
+    except (SystemExit, KeyError, TypeError):
+        f = []
+    want = [x for x in ('status', 'dueAt', 'sentAt', 'externalLink', 'error') if x in f]
+    print('Post fields Buffer offers:', ', '.join(f) or '(unknown)')
+    mine = {p['tweet'].split(':', 1)[1]: p['id'] for p in log.get('posted', []) if str(p.get('tweet', '')).startswith('buffer:')}
+    for st in ('sent', 'scheduled', 'error', 'sending', 'draft'):
+        q = ('{ posts(first: 20, input: { organizationId: %s, filter: { status: %s, channelIds: [%s] } }) '
+             '{ edges { node { id text %s } } } }') % (json.dumps(org), st, json.dumps(chan), ' '.join(
+                 x if x != 'error' else 'error { message }' for x in want))
+        try:
+            edges = (buffer_gql(key, q).get('posts') or {}).get('edges') or []
+        except SystemExit as e:
+            print(f'[{st}] could not read: {e}')
+            continue
+        for e in edges:
+            n = e.get('node') or {}
+            tag = 'OURS ' + mine[n['id']] if n.get('id') in mine else ''
+            print(f'[{st}] {n.get("id")} {tag} {json.dumps({k: v for k, v in n.items() if k not in ("id", "text")})} '
+                  f'{(n.get("text") or "")[:80]!r}')
+
+
 def main(dry=False):
     s = settings()
     if not s.get('enabled'):
@@ -356,5 +388,7 @@ def _test():
 if __name__ == '__main__':
     if sys.argv[1:] == ['test']:
         _test()
+    elif sys.argv[1:] == ['status']:
+        buffer_status()
     else:
         main(dry='--dry' in sys.argv)
