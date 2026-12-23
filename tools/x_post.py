@@ -68,6 +68,8 @@ def candidates(news, posted, now, max_age_hours, root=ROOT):
         t = parse_time(n.get('publishedAt'))
         if not (n.get('published') and n.get('id') and n.get('title') and n.get('image') and t):
             continue
+        if n['image'].startswith('img/category/') or n.get('imageKind') == 'category':
+            continue  # a section graphic is not the story's own photo
         if n['id'] in done or t < since or t > now + timedelta(minutes=5):
             continue
         if not os.path.exists(os.path.join(root, n['image'])) or not os.path.exists(os.path.join(root, 'war', n['id'] + '.html')):
@@ -75,6 +77,16 @@ def candidates(news, posted, now, max_age_hours, root=ROOT):
         out.append((t, n))
     out.sort(key=lambda x: (bool(x[1].get('breaking')), bool(x[1].get('important')), x[0]), reverse=True)
     return [n for _, n in out]
+
+
+def is_live(url):
+    """True when the public site answers 200 for this address (page or photo)."""
+    try:
+        req = urllib.request.Request(url, method='HEAD', headers={'User-Agent': 'wartabiye-x-post'})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status == 200
+    except Exception:
+        return False
 
 
 def tweet_text(n, include_link=True, hashtags=()):
@@ -244,6 +256,11 @@ def main(dry=False):
     if not picks:
         print('No new article with a photo in the last hours: nothing posted.')
         return
+    if not dry:  # only a story whose page and photo are both live on the website
+        picks = [p for p in picks if is_live(SITE + 'war/' + p['id'] + '.html') and is_live(SITE + p['image'])][:1]
+        if not picks:
+            print('The new stories are not live on the website yet (page or photo): nothing posted.')
+            return
     n = picks[0]
     text = tweet_text(n, bool(s.get('includeLink', True)), s.get('hashtags') or [])
     print('Article:', n['id'])
@@ -286,7 +303,7 @@ def _test():
             t = (datetime(2026, 12, 23, 12, tzinfo=timezone.utc) - timedelta(minutes=mins)).isoformat()
             return dict(id=i, title='T ' + i, image='img/' + i + '.jpg', published=True, publishedAt=t, **kw)
         now = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
-        news = [art('a', 10), art('b', 30, important=True), art('c', 60), art('old', 600, breaking=True),
+        news = [art('cat', 1, imageKind='category'), art('a', 10), art('b', 30, important=True), art('c', 60), art('old', 600, breaking=True),
                 art('done', 5, breaking=True), dict(art('nophoto', 5), image=''), dict(art('draft', 5), published=False)]
         os.remove(os.path.join(d, 'war', 'c.html'))
         got = [n['id'] for n in candidates(news, ['done'], now, 3, root=d)]
