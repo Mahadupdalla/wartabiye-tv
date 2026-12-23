@@ -15,10 +15,10 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'auto = owner articles, else the main story if 2 hours passed; post = the main story now; owner = the owner articles now; status = what Buffer did with earlier posts'
+        description: 'now = the main story at once; auto = owner articles, else the main story if 2 hours passed; post = the main story now; owner = the owner articles now; status = what Buffer did with earlier posts'
         default: auto
         type: choice
-        options: [auto, post, owner, status]
+        options: [auto, post, now, owner, status]
 permissions:
   contents: write
 concurrency:
@@ -48,7 +48,7 @@ jobs:
           X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
           X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
         run: |
-          case "${{ inputs.task }}" in owner) python3 tools/x_post.py owner;; auto|'') python3 tools/x_post.py auto;; *) python3 tools/x_post.py;; esac
+          case "${{ inputs.task }}" in now) python3 tools/x_post.py now;; owner) python3 tools/x_post.py owner;; auto|'') python3 tools/x_post.py auto;; *) python3 tools/x_post.py;; esac
       - name: Remember what was posted
         if: github.event_name != 'pull_request'
         run: |
