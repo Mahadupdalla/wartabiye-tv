@@ -65,6 +65,8 @@ try:
 except Exception:
     SITE = {}
 LOGO = SITE_URL + 'img/logo.png'
+# (23 Dec 2026) wide 1200x630 picture for link previews: Facebook and WhatsApp show a big card for it, while the square logo only gets a small thumbnail
+SHARE = SITE_URL + 'img/share/wartabiye-share.jpg'
 ORG_ID = SITE_URL + '#organization'
 # the official social profiles (data/site.json "social", editable in /admin/), so search engines and AI assistants
 # connect the website, YouTube, Facebook and TikTok to one organisation
@@ -221,7 +223,9 @@ def ld(obj):
 
 
 def head(title, desc, url, img, kind='website', extra='', img_alt='', size=None, robots=True):
-    big = img != LOGO
+    if img == LOGO:
+        img, size, img_alt = SHARE, (1200, 630), img_alt or 'Wartabiye TV'
+    big = True
     s = (f'<title>{esc(title)}</title>\n<meta name="description" content="{esc(desc)}">\n'
          f'<link rel="canonical" href="{url}">\n' + (ROBOTS if robots else '') +
          f'<meta property="og:site_name" content="Wartabiye TV">\n<meta property="og:type" content="{kind}">\n'
