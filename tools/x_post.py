@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Post the main story of the last two hours to Wartabiye TV's X (Twitter) account.
+
+Run by .github/workflows/x-post.yml every 2 hours. Each run posts at most ONE article:
+  - only published articles that have a photo and a live page (war/<id>.html);
+  - only articles from the last `maxAgeHours` hours (data/x-settings.json) that were never posted before;
+  - the biggest story wins: breaking first, then important, then the newest.
+The article's own photo is attached, so every post has a picture. The post is the Somali title plus the article link
+(X shows the link as a card too). With "includeLink": false in data/x-settings.json the link is left out (X charges
+much less for a post without a link, but readers cannot click through).
+
+Already posted ids are kept in data/x-posted.json so nothing is posted twice.
+Needs four repository secrets from the X Developer Console (console.x.com), app with "Read and write" permission:
+  X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_TOKEN_SECRET
+Standard library only.
+
+  python3 tools/x_post.py          post (or say why nothing was posted)
+  python3 tools/x_post.py --dry    pick and print the post, send nothing
+  python3 tools/x_post.py test     self-test (no network)
+"""
+import base64, hashlib, hmac, json, os, secrets, sys, time, urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SITE = 'https://www.wartabiyetv.com/'
+SETTINGS = 'data/x-settings.json'
+POSTED = 'data/x-posted.json'
+DEFAULTS = {'enabled': True, 'includeLink': True, 'maxAgeHours': 3, 'hashtags': ['WartabiyeTV']}
+TWEET_URL = 'https://api.x.com/2/tweets'
+MEDIA_URL = 'https://api.x.com/2/media/upload'
+LINK_LEN = 23  # X counts every link as 23 characters
+MAX_LEN = 280
+
+
+def load_json(path, default):
+    try:
+        with open(os.path.join(ROOT, path), encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def settings():
+    s = dict(DEFAULTS)
+    s.update(load_json(SETTINGS, {}))
+    return s
+
+
+def parse_time(t):
+    try:
+        return datetime.fromisoformat(t.replace('Z', '+00:00'))
+    except (AttributeError, ValueError):
+        return None
+
+
+def candidates(news, posted, now, max_age_hours, root=ROOT):
+    """Articles that may be posted, biggest story first."""
+    done = set(posted)
+    since = now - timedelta(hours=max_age_hours)
+    out = []
+    for n in news:
+        t = parse_time(n.get('publishedAt'))
+        if not (n.get('published') and n.get('id') and n.get('title') and n.get('image') and t):
+            continue
+        if n['id'] in done or t < since or t > now + timedelta(minutes=5):
+            continue
+        if not os.path.exists(os.path.join(root, n['image'])) or not os.path.exists(os.path.join(root, 'war', n['id'] + '.html')):
+            continue
+        out.append((t, n))
+    out.sort(key=lambda x: (bool(x[1].get('breaking')), bool(x[1].get('important')), x[0]), reverse=True)
+    return [n for _, n in out]
+
+
+def tweet_text(n, include_link=True, hashtags=()):
+    """Title (+ link) (+ hashtags), cut to fit 280 characters as X counts them."""
+    tags = ' '.join('#' + h.lstrip('#') for h in hashtags if h)
+    link = SITE + 'war/' + n['id'] + '.html' if include_link else ''
+    title = ' '.join(n['title'].split())
+    if n.get('breaking'):
+        title = 'DEGDEG: ' + title
+    room = MAX_LEN - (LINK_LEN + 2 if link else 0) - (len(tags) + 2 if tags else 0)
+    if len(title) > room:
+        title = title[:room - 1].rstrip() + '…'
+    parts = [title] + ([link] if link else []) + ([tags] if tags else [])
+    return '\n\n'.join(parts)
+
+
+# ---- OAuth 1.0a (user context) ----
+
+def _q(s):
+    return urllib.parse.quote(str(s), safe='~')
+
+
+def oauth_header(method, url, keys, params=None, nonce=None, ts=None):
+    oauth = {
+        'oauth_consumer_key': keys['X_API_KEY'],
+        'oauth_nonce': nonce or secrets.token_hex(16),
+        'oauth_signature_method': 'HMAC-SHA1',
+        'oauth_timestamp': str(ts or int(time.time())),
+        'oauth_token': keys['X_ACCESS_TOKEN'],
+        'oauth_version': '1.0',
+    }
+    allp = dict(params or {}, **oauth)
+    base = '&'.join([method.upper(), _q(url), _q('&'.join(f'{_q(k)}={_q(v)}' for k, v in sorted(allp.items())))])
+    key = _q(keys['X_API_SECRET']) + '&' + _q(keys['X_ACCESS_TOKEN_SECRET'])
+    oauth['oauth_signature'] = base64.b64encode(hmac.new(key.encode(), base.encode(), hashlib.sha1).digest()).decode()
+    return 'OAuth ' + ', '.join(f'{_q(k)}="{_q(v)}"' for k, v in sorted(oauth.items()))
+
+
+def _send(req):
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read().decode() or '{}')
+    except urllib.error.HTTPError as e:
+        body = e.read().decode(errors='replace')[:500]
+        raise SystemExit(f'X answered {e.code}: {body}')
+
+
+def upload_image(path, keys):
+    with open(path, 'rb') as f:
+        data = f.read()
+    boundary = 'wtb' + secrets.token_hex(12)
+    ext = os.path.splitext(path)[1].lower()
+    ctype = {'.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif'}.get(ext, 'image/jpeg')
+    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="media_category"\r\n\r\ntweet_image\r\n'
+            f'--{boundary}\r\nContent-Disposition: form-data; name="media_type"\r\n\r\n{ctype}\r\n'
+            f'--{boundary}\r\nContent-Disposition: form-data; name="media"; filename="photo{ext}"\r\n'
+            f'Content-Type: {ctype}\r\n\r\n').encode() + data + f'\r\n--{boundary}--\r\n'.encode()
+    req = urllib.request.Request(MEDIA_URL, data=body, method='POST', headers={
+        'Authorization': oauth_header('POST', MEDIA_URL, keys),  # multipart fields are not signed
+        'Content-Type': f'multipart/form-data; boundary={boundary}'})
+    r = _send(req)
+    mid = (r.get('data') or {}).get('id') or r.get('media_id_string')
+    if not mid:
+        raise SystemExit(f'X photo upload gave no id: {json.dumps(r)[:300]}')
+    return str(mid)
+
+
+def post_tweet(text, media_id, keys):
+    payload = {'text': text}
+    if media_id:
+        payload['media'] = {'media_ids': [media_id]}
+    req = urllib.request.Request(TWEET_URL, data=json.dumps(payload).encode(), method='POST', headers={
+        'Authorization': oauth_header('POST', TWEET_URL, keys), 'Content-Type': 'application/json'})
+    r = _send(req)
+    tid = (r.get('data') or {}).get('id')
+    if not tid:
+        raise SystemExit(f'X gave no post id: {json.dumps(r)[:300]}')
+    return tid
+
+
+def main(dry=False):
+    s = settings()
+    if not s.get('enabled'):
+        print('X posting is switched off in data/x-settings.json.')
+        return
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import news_store
+    news = news_store.load(ROOT, default={'news': []}).get('news', [])
+    log = load_json(POSTED, {'posted': []})
+    posted_ids = [p['id'] for p in log.get('posted', [])]
+    now = datetime.now(timezone.utc)
+    picks = candidates(news, posted_ids, now, float(s.get('maxAgeHours', 3)))
+    if not picks:
+        print('No new article with a photo in the last hours: nothing posted.')
+        return
+    n = picks[0]
+    text = tweet_text(n, bool(s.get('includeLink', True)), s.get('hashtags') or [])
+    print('Article:', n['id'])
+    print(text)
+    if dry:
+        return
+    keys = {k: os.environ.get(k, '') for k in ('X_API_KEY', 'X_API_SECRET', 'X_ACCESS_TOKEN', 'X_ACCESS_TOKEN_SECRET')}
+    if not all(keys.values()):
+        print('::notice::X not connected yet: add the repository secrets X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_TOKEN_SECRET.')
+        return
+    media_id = upload_image(os.path.join(ROOT, n['image']), keys)
+    tid = post_tweet(text, media_id, keys)
+    log.setdefault('posted', []).insert(0, {'id': n['id'], 'tweet': tid, 'at': now.strftime('%Y-%m-%dT%H:%M:%SZ')})
+    log['posted'] = log['posted'][:500]
+    with open(os.path.join(ROOT, POSTED), 'w', encoding='utf-8') as f:
+        json.dump(log, f, ensure_ascii=False, indent=1)
+        f.write('\n')
+    print(f'Posted: https://x.com/i/status/{tid}')
+
+
+def _test():
+    import tempfile
+    # OAuth signature: the worked example from X's "Creating a signature" documentation
+    keys = {'X_API_KEY': 'xvz1evFS4wEEPTGEFPHBog', 'X_API_SECRET': 'kAcSOqF21Fu85e7zjz7ZN2U4ZRhfV3WpwPAoE3Z7kBw',
+            'X_ACCESS_TOKEN': '370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb',
+            'X_ACCESS_TOKEN_SECRET': 'LswwdoUaIvS8ltyTt5jkRh4J50vUPVVHtR2YPi5kE'}
+    h = oauth_header('POST', 'https://api.twitter.com/1.1/statuses/update.json', keys,
+                     {'status': 'Hello Ladies + Gentlemen, a signed OAuth request!', 'include_entities': 'true'},
+                     nonce='kYjzVBB8Y0ZFabxSWbWovY3uYSQ2pTgmZeNu2VS4cg', ts=1318622958)
+    assert 'oauth_signature="hCtSmYh%2BiHYCEqBWrE7C7hYmtUk%3D"' in h, h
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, 'war')); os.makedirs(os.path.join(d, 'img'))
+        def art(i, mins, **kw):
+            open(os.path.join(d, 'img', i + '.jpg'), 'w').close()
+            open(os.path.join(d, 'war', i + '.html'), 'w').close()
+            t = (datetime(2026, 12, 23, 12, tzinfo=timezone.utc) - timedelta(minutes=mins)).isoformat()
+            return dict(id=i, title='T ' + i, image='img/' + i + '.jpg', published=True, publishedAt=t, **kw)
+        now = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
+        news = [art('a', 10), art('b', 30, important=True), art('c', 60), art('old', 600, breaking=True),
+                art('done', 5, breaking=True), dict(art('nophoto', 5), image=''), dict(art('draft', 5), published=False)]
+        os.remove(os.path.join(d, 'war', 'c.html'))
+        got = [n['id'] for n in candidates(news, ['done'], now, 3, root=d)]
+        assert got == ['b', 'a'], got
+        news.append(art('brk', 50, breaking=True))
+        assert candidates(news, ['done'], now, 3, root=d)[0]['id'] == 'brk'
+    t = tweet_text({'id': 'x', 'title': 'W ' * 300}, True, ['WartabiyeTV'])
+    counted = len(t) - len(SITE + 'war/x.html') + LINK_LEN
+    assert counted <= MAX_LEN and t.endswith('#WartabiyeTV') and SITE + 'war/x.html' in t, (counted, t)
+    t = tweet_text({'id': 'x', 'title': 'Hal war', 'breaking': True}, False, [])
+    assert t == 'DEGDEG: Hal war', t
+    print('x_post tests: OK')
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['test']:
+        _test()
+    else:
+        main(dry='--dry' in sys.argv)
