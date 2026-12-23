@@ -111,3 +111,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: for d in 5 15 30; do gh workflow run check-news.yml --ref main && exit 0; sleep $d; done
+      - name: Start the X (Twitter) post (owner articles at once, the main story every 2 hours; tools/x_post.py)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: for d in 5 15 30; do gh workflow run x-post.yml --ref main -f task=auto && exit 0; sleep $d; done || true

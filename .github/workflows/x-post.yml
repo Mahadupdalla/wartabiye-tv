@@ -1,5 +1,6 @@
 name: X (Twitter) – warka ugu weyn 2 saac kasta
-# Every 2 hours: posts the main story of the last hours (breaking > important > newest, with its photo and link)
+# Started by publish.yml after every publish (GitHub's own schedule rarely fires on this repository; the crons below
+# are only a back-up). Every 2 hours: posts the main story of the last hours (breaking > important > newest, with its photo and link)
 # to Wartabiye TV's X account. tools/x_post.py picks it; data/x-posted.json keeps what was already posted.
 # Free way: repository secret BUFFER_API_KEY (Buffer free plan with the X account connected).
 # Paid way: the repository secrets X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_TOKEN_SECRET
@@ -14,14 +15,14 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'post = the main story now; owner = the owner articles now; status = what Buffer did with earlier posts'
-        default: post
+        description: 'auto = owner articles, else the main story if 2 hours passed; post = the main story now; owner = the owner articles now; status = what Buffer did with earlier posts'
+        default: auto
         type: choice
-        options: [post, owner, status]
+        options: [auto, post, owner, status]
 permissions:
   contents: write
 concurrency:
-  group: x-post
+  group: x-post-${{ github.event_name == 'pull_request' && 'pr' || 'main' }}
 jobs:
   post:
     runs-on: ubuntu-latest
@@ -47,7 +48,7 @@ jobs:
           X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
           X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
         run: |
-          if [ "${{ github.event.schedule }}" = '*/20 * * * *' ] || [ "${{ inputs.task }}" = owner ]; then python3 tools/x_post.py owner; else python3 tools/x_post.py; fi
+          case "${{ inputs.task }}" in owner) python3 tools/x_post.py owner;; auto|'') python3 tools/x_post.py auto;; *) python3 tools/x_post.py;; esac
       - name: Remember what was posted
         if: github.event_name != 'pull_request'
         run: |

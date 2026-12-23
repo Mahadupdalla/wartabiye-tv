@@ -23,6 +23,7 @@ Standard library only.
   python3 tools/x_post.py          post (or say why nothing was posted)
   python3 tools/x_post.py --dry    pick and print the post, send nothing
   python3 tools/x_post.py owner    post the owner's own new articles (by "admin") as soon as they are live
+  python3 tools/x_post.py auto     both: run by publish.yml after every publish (GitHub's schedule rarely fires here)
   python3 tools/x_post.py test     self-test (no network)
   python3 tools/x_post.py status   what Buffer did with the posts sent (Actions: run the workflow with "status")
 """
@@ -337,8 +338,8 @@ def main(dry=False, mode='top'):
         picks = candidates(pool, posted_ids, now, float(s.get('ownerMaxAgeHours', 24)), lang=lang)
         limit = 3
     else:
-        if not dry and any(p.get('owner') for p in recent_posts(log, now, 110)):
-            print('An owner article went out in the last 2 hours: this slot is already used.')
+        if not dry and recent_posts(log, now, 115):
+            print('A post went out in the last 2 hours: the next main story waits for its slot.')
             return
         picks = candidates(news, posted_ids, now, float(s.get('maxAgeHours', 3)), lang=lang)
         limit = 1
@@ -428,4 +429,8 @@ if __name__ == '__main__':
     elif sys.argv[1:] == ['status']:
         buffer_status()
     else:
-        main(dry='--dry' in sys.argv, mode='owner' if 'owner' in sys.argv[1:] else 'top')
+        if 'auto' in sys.argv[1:]:  # after every publish: the owner's new articles at once, else the 2-hourly main story
+            main(dry='--dry' in sys.argv, mode='owner')
+            main(dry='--dry' in sys.argv, mode='top')
+        else:
+            main(dry='--dry' in sys.argv, mode='owner' if 'owner' in sys.argv[1:] else 'top')
