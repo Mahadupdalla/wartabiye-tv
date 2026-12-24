@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Sports gate check, run before STEP 8 of tools/news_task_prompt.md.
+
+Usage: python3 tools/sports_gate.py --slot 03:18 --sports 2 --tried 13 --wide 2 --second 2
+Prints "GATE PASS ..." or "GATE FAIL ..." with what to do next.
+The minute is counted from the slot time (Africa/Nairobi, +03:00).
+"""
+import argparse
+import datetime as dt
+
+LIMIT = 80          # 2-hour schedule limit (minute 80 from the slot)
+NEED_TRIED = 20
+NEED_WIDE = 6
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--slot", required=True, help="slot time HH:MM, Nairobi")
+ap.add_argument("--sports", type=int, required=True, help="sports stories written this run")
+ap.add_argument("--tried", type=int, required=True, help="sportsFootballTried")
+ap.add_argument("--wide", type=int, required=True, help="wide searches done")
+ap.add_argument("--second", type=int, required=True, help="second-round candidates looked at")
+ap.add_argument("--pool-done", action="store_true", help="every real-news football item in the pool was tried")
+a = ap.parse_args()
+
+now = dt.datetime.now(dt.timezone(dt.timedelta(hours=3)))
+h, m = map(int, a.slot.split(":"))
+slot = now.replace(hour=h, minute=m, second=0, microsecond=0)
+if slot > now:
+    slot -= dt.timedelta(days=1)
+minute = int((now - slot).total_seconds() // 60)
+
+if a.sports >= 15:
+    print(f"GATE PASS (15 sports stories, minute {minute})")
+elif minute >= LIMIT:
+    print(f"GATE PASS (time, minute {minute})")
+else:
+    todo = []
+    if a.tried < NEED_TRIED and not a.pool_done:
+        todo.append(f"try {NEED_TRIED - a.tried} more football items from the pool (tried {a.tried})")
+    if a.wide < NEED_WIDE:
+        todo.append(f"do {NEED_WIDE - a.wide} more wide searches (done {a.wide})")
+    if a.second < 1:
+        todo.append("do the second round")
+    if todo:
+        print(f"GATE FAIL at minute {minute} of {LIMIT}: do NOT start STEP 8. " + "; ".join(todo) + ". Then run this check again.")
+    else:
+        print(f"GATE PASS (candidates, minute {minute}, tried {a.tried}, wide {a.wide}, second {a.second})")
