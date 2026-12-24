@@ -424,7 +424,9 @@
     mo.append(bmBtn(it));tx.append(mo);r.append(pa,tx);return r;
   }
   function card(it,lead){
-    var a=el('a','card'+(lead?' lead':''));a.href=href(it);var p=ph(it,null,lead);var ct=catTag(it);if(ct)p.append(ct);
+    var a=el('a','card'+(lead?' lead':''));a.href=href(it);var p=ph(it,null,lead);
+    // a section's lead card is the first big picture on a phone: it loads first (24 Dec 2026)
+    var im0=lead&&p.querySelector('img');if(im0){im0.loading='eager';im0.setAttribute('fetchpriority','high')}var ct=catTag(it);if(ct)p.append(ct);
     var cb=el('div','cb');cb.append(tEl('h3',null,it,'title'));if(F(it,'summary'))cb.append(tEl('p',null,it,'summary'));var mt=meta(it,true);var sb=soBadge(it);if(sb)mt.append(sb);cb.append(mt);
     a.append(p,cb);return a;
   }
@@ -485,7 +487,7 @@
     }
     var catSo=cat?CATS.find(function(k){return slug(k)===cat}):null;
     var home=!cat&&!query;
-    var mh=$('mosaicHead');if(mh)mh.hidden=!showMosaic;
+    var mh=$('mosaicHead');if(mh)mh.hidden=M.hidden;  // (24 Dec 2026) the heading follows its tiles: hiding it before the stories had loaded moved the page up and down (layout shift)
     $('listTitle').textContent=query?tr('searchResults'):(catSo?catName(catSo):home&&showMosaic?tr('eaBlock'):tr('latest'));
     var lt=$('listAll');if(lt){lt.hidden=!(home&&showMosaic);lt.textContent=tr('seeAll')+' →'}
     LI.innerHTML='';var gap=trGap();if(gap)LI.append(gap);
@@ -603,7 +605,7 @@
     A.append(tEl('h1',null,it,'title'));
     var body=F(it,'body').trim(),sum=F(it,'summary').trim();
     if(body&&sum)A.append(tEl('p','lede',it,'summary'));
-    var by=el('div','byline');var lg=el('img');lg.src='img/logo.png';lg.alt='';lg.width=36;lg.height=36;by.append(lg);
+    var by=el('div','byline');var lg=el('img');lg.src='img/logo-160.webp';lg.alt='';lg.width=36;lg.height=36;by.append(lg);
     var m=el('div','meta');m.append(byLine(it));var d=new Date(it.publishedAt);
     if(!isNaN(d)){if(it.timeVerified===false)m.append(el('span','dot',fullDate(d)+' · '+tr('timeUnverifiedLong')));else{var tm=el('time','dot',fullDate(d)+(parts(d).t?' · '+parts(d).t:''));tm.dateTime=it.publishedAt;m.append(tm,el('span','dot',ago(it.publishedAt)))}}
     m.append(el('span','dot',trf('readTime',{n:readMinutes(it)})));by.append(m);
@@ -1476,7 +1478,9 @@
     ALL=full.concat(ALL.filter(function(x){return !seen[x._id]&&!x._lite})).sort(function(a,b){return a.publishedAt<b.publishedAt?1:-1});FULL=true;syncItems();
     var h=location.hash.slice(1);if(/^war-/.test(h)||(!h&&window.WARTABIYE_STORY))route()},function(e){fullP=null;console.error('Wartabiye: news.json load failed',e)});return fullP}
   (async function(){
-    var res=await Promise.allSettled([getNews(),getJSON('data/site.json'),Promise.resolve(null),getJSON('data/ads.json')]);
+    // (24 Dec 2026) site.json and ads.json were asked for by the small script in <head> while the scripts loaded (window.WT_EJ)
+    function earlyJSON(u){var e=window.WT_EJ&&WT_EJ[u];if(e){delete WT_EJ[u];return e.catch(function(){return getJSON(u)})}return getJSON(u)}
+    var res=await Promise.allSettled([getNews(),earlyJSON('data/site.json'),Promise.resolve(null),earlyJSON('data/ads.json')]);
     if(res[0].status==='fulfilled'){var j=res[0].value;ALL=newsList(j);if(j.lastRunAt)window.WARTABIYE_LAST_RUN=j.lastRunAt;window.WARTABIYE_LAST_OK=j.lastSuccessAt||j.lastRunAt||null}
     else{console.error('Wartabiye: news.json load failed',res[0].reason);loadError=String(res[0].reason&&res[0].reason.message||res[0].reason)}
     if(res[1].status==='fulfilled'){SITE=res[1].value}else console.error('Wartabiye: site.json load failed',res[1].reason);

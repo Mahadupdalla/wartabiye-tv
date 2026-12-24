@@ -32,6 +32,18 @@ import topics as TOP  # noqa: E402  topic and city pages (wararka/<slug>/) for S
 import build_min  # noqa: E402  minified JS/CSS for visitors (assets/min/, made by tools/build_min.py at every publish)
 # the template always starts from the readable assets; write() points each page at the up-to-date minified copies
 tpl = build_min.unrewrite(open(os.path.join(root, 'index.html'), encoding='utf-8').read())
+# the publication "ver" (data/lite/ver.json, made by tools/build_news.py) goes into the homepage and the section pages only
+# (WT_V0 in the small script in <head>), so their lists load at once; article pages keep asking data/lite/ver.json first, so
+# they do not all change at every publication
+tpl = re.sub(r'window\.WT_V0=(\'[^\']*\'|"[^"]*")', "window.WT_V0=''", tpl, count=1)
+try:
+    VER = str(json.load(open(os.path.join(root, 'data', 'lite', 'ver.json'), encoding='utf-8')).get('ver') or '')
+except Exception:
+    VER = ''
+
+
+def with_ver(page):
+    return page.replace("window.WT_V0=''", 'window.WT_V0=' + json.dumps(VER), 1) if re.fullmatch(r'[A-Za-z0-9_-]{4,64}', VER) else page
 a, b = tpl.index('<!--seo-->'), tpl.index('<!--/seo-->') + len('<!--/seo-->')
 assert '<!--story-->' in tpl, 'story marker missing in index.html'
 REGIONS = ('mosaic', 'list', 'blocks', 'ftrend', 'fcats', 'tick')
@@ -243,9 +255,9 @@ def head(title, desc, url, img, kind='website', extra='', img_alt='', size=None,
     return s + extra
 
 
-def write(path, page, wanted):
+def write(path, page, wanted, ver=False):
     wanted.add(path)
-    page = build_min.rewrite(page)
+    page = build_min.rewrite(with_ver(page) if ver else page)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if not os.path.exists(path) or open(path, encoding='utf-8').read() != page:
         open(path, 'w', encoding='utf-8').write(page)
@@ -287,7 +299,7 @@ SHELL = {}
 art_href = lambda n: f'war/{n["id"]}.html'
 
 
-def ph(n, big=False, hero=False, lang='so'):
+def ph(n, big=False, hero=False, lang='so', eager=False):
     full, small = n.get('image') or '', n.get('thumb') or ''
     large = '' if n.get('imageAnimated') else (n.get('large') or '')   # the 960px copy of a heavy photo (tools/make_thumbs.py)
     full = large or full
@@ -305,7 +317,8 @@ def ph(n, big=False, hero=False, lang='so'):
         return f'<span class="ph s-{section(n)} none"></span>'
     size = img_size(src)
     wh = f' width="{size[0]}" height="{size[1]}"' if size else ''
-    extra = ' loading="eager" fetchpriority="high"' if hero else ' loading="lazy"'
+    # the top picture of a page (the home top story, an article photo, a section's lead card) loads first (24 Dec 2026)
+    extra = ' loading="eager" fetchpriority="high"' if hero or eager else ' loading="lazy"'
     srcset = ''
     if small and full and small != full:
         sizes = '(max-width:1000px) 100vw, 860px' if big else '(max-width:640px) 92vw, (max-width:1000px) 46vw, 320px'
@@ -370,7 +383,7 @@ def row(n):
 
 
 def card(n, lead=False):
-    return (f'<a class="card{" lead" if lead else ""}" href="{art_href(n)}">{ph(n, big=lead)}<div class="cb">'
+    return (f'<a class="card{" lead" if lead else ""}" href="{art_href(n)}">{ph(n, big=lead, eager=lead)}<div class="cb">'
             f'<h3>{esc(n.get("title"))}</h3>' + (f'<p>{esc(n.get("summary"))}</p>' if n.get('summary') else '') + f'{meta_line(n)}</div></a>')
 
 
@@ -801,7 +814,7 @@ for route, (title, desc, key) in SECTIONS.items():
              + ld(crumbs) + f'<script>window.WARTABIYE_ROUTE={json.dumps(route)}</script>')
     seo_title = f'{title} | Wartabiye TV'
     write(os.path.join(root, route, 'index.html'), subpage(head(seo_title, desc, url, LOGO, 'website', extra), pre, 'pageView',
-                                                          'info' if route in INFO_ROUTES else 'sections'), sec_wanted)
+                                                          'info' if route in INFO_ROUTES else 'sections'), sec_wanted, ver=route not in INFO_ROUTES)
 
 # category pages: qayb/<category>/ (Siyaasadda, Amniga, Bulshada, Dhaqaalaha …), the home layout with that category's list
 cat_wanted = set()
@@ -824,7 +837,7 @@ for k in CATS:
     page = subpage(head(f'{title} | Wartabiye TV', desc, url, LOGO, 'website', extra), None, 'homeView', 'sections', base='../../',
                    home_pre={'list': ''.join(row(x) for x in items)})
     page = page.replace('<h2 id="listTitle" data-i18n="latest">Wararka cusub</h2>', f'<h1 id="listTitle">{esc(k)}</h1>', 1)
-    write(os.path.join(root, 'qayb', slug(k), 'index.html'), page, cat_wanted)
+    write(os.path.join(root, 'qayb', slug(k), 'index.html'), page, cat_wanted, ver=True)
 for f in glob.glob(os.path.join(root, 'qayb', '*', 'index.html')):
     if f not in cat_wanted:
         os.remove(f)
@@ -934,12 +947,87 @@ featured = [by_id[i] for i in feat_ids if i in by_id and parse(by_id[i].get('pub
 # owner's rule (29 Nov 2026): sports stories never appear on the homepage, only on the Sports page (as assets/app.js noSport)
 home_public = [x for x in public if section(x) != 'sports']
 featured = [x for x in featured if section(x) != 'sports']
-pool = [x for x in home_public if not x.get('sponsored') and x not in featured]
 # a story the owner pinned ("pinned": true, 15 Dec 2026) is the top tile until the pin is removed (as assets/app.js isPinned)
 pinned = sorted([x for x in home_public if x.get('pinned') is True and not x.get('sponsored')], key=lambda x: x.get('publishedAt') or '', reverse=True)
 featured = pinned + [x for x in featured if x not in pinned]
-pool = [x for x in pool if x not in pinned]
-mosaic = (featured + pool)[:5]
+
+
+# The five headline tiles in the same order as assets/app.js renderHome (mixFeed, rankScore, the 72-hour pool and the
+# lead with a photo), so on a phone the app keeps the photo that is already on screen instead of drawing another top
+# story over it (faster first view, no jump and no second top photo to download; 24 Dec 2026).
+def _ms(x):
+    t = _ts(x)
+    return t.timestamp() * 1000 if t else None
+
+
+def _is_breaking(x, now):
+    t = _ms(x)
+    return bool(x.get('breaking')) and t is not None and now - t < 12 * 3600e3
+
+
+def _rank_score(x, now):
+    t = _ms(x)
+    h = 1e4 if t is None else max(0, (now - t) / 36e5)
+    fade = max(0, 1 - h / 12)
+    if _is_breaking(x, now):
+        h -= 6 * fade
+    if x.get('important'):
+        h -= 3 * fade
+    if x.get('timeVerified') is False:
+        h += 2
+    return h
+
+
+def _live_at(x):
+    v = x.get('live') if isinstance(x.get('live'), dict) else {}
+    t = _ts({'publishedAt': v.get('lastAt') or v.get('startedAt') or x.get('publishedAt')})
+    return t.timestamp() * 1000 if t else 0
+
+
+def _is_live(x, now):
+    v = x.get('live')
+    if not isinstance(v, dict) or v.get('active') is False or x.get('sponsored'):
+        return False
+    t = _live_at(x)
+    return bool(t) and now - t < 24 * 3600e3
+
+
+def _newest(xs):
+    return sorted(xs, key=lambda x: _ms(x) or 0, reverse=True)
+
+
+def _mix0(lst, now):
+    q = [o[2] for o in sorted(((_rank_score(x, now), i, x) for i, x in enumerate(lst)), key=lambda o: (o[0], o[1]))]
+    out = []
+    while q:
+        k, n = 0, len(out)
+        if n >= 2 and section(out[n - 1]) == section(out[n - 2]):
+            s0 = section(out[n - 1])
+            for i in range(1, min(len(q), 4)):
+                if section(q[i]) != s0:
+                    k = i if section(q[0]) == s0 else 0
+                    break
+        out.append(q.pop(k))
+    return out
+
+
+def mix_feed(lst, now):
+    live = sorted([x for x in lst if _is_live(x, now)], key=_live_at, reverse=True)
+    rest = [x for x in lst if x not in live]
+    pins = _newest([x for x in rest if x.get('pinned') is True and not x.get('sponsored')])
+    rest = [x for x in rest if x not in pins]
+    brk = _newest([x for x in rest if _is_breaking(x, now) and now - (_ms(x) or 0) < 3 * 3600e3])
+    rest = [x for x in rest if x not in brk]
+    return live + pins + brk + _mix0(rest, now)
+
+
+_now_ms = _pick_now.timestamp() * 1000
+_ranked = mix_feed([x for x in home_public if not x.get('sponsored')], _now_ms)
+_fresh = [x for x in _ranked if _ms(x) is not None and _now_ms - _ms(x) < 72 * 3600e3]
+pool = _fresh if len(_fresh) >= 5 else _fresh + [x for x in _ranked if x not in _fresh]
+_has_img = lambda x: str(x.get('image') or '').lstrip('/').startswith(('img/', 'https://'))
+lead = featured[0] if featured else next((x for x in pool if _has_img(x) and not x.get('sponsored')), pool[0] if pool else None)
+mosaic = ([lead] if lead else []) + (featured[1:] + [x for x in pool if x not in featured and x is not lead])[:4]
 rest = [x for x in public if x not in mosaic and section(x) == 'somalia'][:20]
 blocks = ''
 for route, key, sec in (('caalamka', 'latestWorld', 'world'),):
@@ -969,7 +1057,7 @@ home = region(home, 'blocks', blocks)
 home = region(home, 'ftrend', FOOT_TREND)
 home = region(home, 'fcats', FOOT_CATS)
 home = region(home, 'tick', TICK)
-home = build_min.rewrite(home)
+home = build_min.rewrite(with_ver(home))
 if home != open(os.path.join(root, 'index.html'), encoding='utf-8').read():
     open(os.path.join(root, 'index.html'), 'w', encoding='utf-8').write(home)
 
