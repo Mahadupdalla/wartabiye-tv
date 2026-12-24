@@ -586,7 +586,28 @@ check('retry: a Retry-After of hours is not slept through: one call, no retry', 
 check('retry: the host then cools for the time it asked (hours, not 15 minutes)',
       float(open(IS._cool_file('api.openverse.org', _u)).read()) - _t.time() > 4 * 3600 and IS._cooling(_u))
 os.remove(IS._cool_file('api.openverse.org', _u))
+check('retry: a refusal is remembered as transient (rescue retries soon, not after hours)', _u in IS.TRANSIENT)
 IS.subprocess.run = _run
+
+# 24 Dec 2026: Commons' search page said "Search is currently too busy" (HTTP 200) and that was read as "no photo".
+# Now the search is asked again, then the subject's category page is read, and the refusal is marked as transient.
+_busy_calls = []
+def _busy_fetch(url, out=None, tries=6, headers=None, wait=8):
+    _busy_calls.append(url)
+    if 'index.php' in url:
+        return '<div class="cdx-message--error">An error has occurred while searching: Search is currently too busy.</div>'
+    if '/wiki/Category:' in url:
+        return '<a href="/wiki/File:Busy_Test_Person_2026.jpg">x</a>'
+    return None
+_cc, _sl = IS.commons_candidate, IS.time.sleep
+IS.fetch, IS.commons_candidate, IS.time.sleep = _busy_fetch, (lambda t: {'ref': t, 'title': t}), (lambda s: None)
+del IS.TRANSIENT[:]
+_res = IS.search_commons_pages('Busy Test Person')
+check('busy search: asked again before giving up', sum('index.php' in u for u in _busy_calls) == 3, str(_busy_calls))
+check('busy search: falls back to the category page and finds its file',
+      [c['ref'] for c in _res] == ['File:Busy Test Person 2026.jpg'] and any('Category:Busy_Test_Person' in u for u in _busy_calls), str(_res))
+check('busy search: marked as transient', bool(IS.TRANSIENT))
+IS.commons_candidate, IS.time.sleep = _cc, _sl
 IS.fetch = _f
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
