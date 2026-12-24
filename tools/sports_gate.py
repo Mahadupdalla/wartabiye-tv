@@ -11,6 +11,7 @@ import datetime as dt
 LIMIT = 80          # 2-hour schedule limit (minute 80 from the slot)
 NEED_TRIED = 20
 NEED_WIDE = 6
+KEEP_GOING = 60     # before this minute, "candidates" needs --pool-done
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--slot", required=True, help="slot time HH:MM, Nairobi")
@@ -40,6 +41,8 @@ else:
         todo.append(f"do {NEED_WIDE - a.wide} more wide searches (done {a.wide})")
     if a.second < 1:
         todo.append("do the second round")
+    if not todo and minute < KEEP_GOING and not a.pool_done:
+        todo.append(f"it is only minute {minute}: keep going down the pool's football list (and the 'unknown' items) past the {a.tried} tried, one confirmation search each, until minute {KEEP_GOING} or until every real-news item is tried (then use --pool-done)")
     if todo:
         print(f"GATE FAIL at minute {minute} of {LIMIT}: do NOT start STEP 8. " + "; ".join(todo) + ". Then run this check again.")
     else:
