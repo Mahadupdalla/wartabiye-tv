@@ -830,8 +830,18 @@ def retry_wait(code, retry_after, i, wait, cap=60):
     return min(cap, s) * (1 + random.random() * 0.2)
 
 
+# Hosts that refused during this attempt (HTTP 429 / 5xx, cooling, or Commons' "Search is currently too busy" page). A
+# draft whose search failed only because a host refused is NOT the same as a draft with no photo: rescue() retries it
+# after RETRY_TRANSIENT_MIN instead of the usual retry_hours (24 Dec 2026: 19 stories waited for hours in "Sugaya sawir"
+# while Wikimedia answered 429 and the search page said "too busy", which was read as "no results").
+TRANSIENT = []
+RETRY_TRANSIENT_MIN = 15
+_BUSY = ('Search is currently too busy', 'An error has occurred while searching')
+
+
 def fetch(url, out=None, tries=6, headers=None, wait=8):
     if _cooling(url):
+        TRANSIENT.append(url)
         return None
     headers = dict(_wikimedia_auth(url), **(headers or {}))
     code, ra = '', None
@@ -864,6 +874,8 @@ def fetch(url, out=None, tries=6, headers=None, wait=8):
             os.remove(hfile)
         except OSError:
             pass
+    if code in ('429',) or code.startswith('5'):
+        TRANSIENT.append(url)   # a refusal, not "nothing found": rescue tries this draft again soon (RETRY_TRANSIENT_MIN)
     if code == '429':
         # the host's own Retry-After, up to 6 hours (22 Dec 2026: Openverse asked anonymous clients to wait ~5 hours,
         # but every search still slept 2 x 60 s and retried, so a whole rescue pass of 15 minutes reached only 3 drafts)
@@ -1007,7 +1019,19 @@ def search_commons_pages(q, limit=COMMONS_PAGES_MAX):
         url = 'https://commons.wikimedia.org/wiki/' + urllib.parse.quote('Category:' + q[4:].replace(' ', '_'))
     else:
         url = 'https://commons.wikimedia.org/w/index.php?' + urllib.parse.urlencode({'search': q + ' filetype:bitmap', 'ns6': 1, 'fulltext': 1, 'limit': 20})
-    html = fetch(url, tries=2, wait=5)
+    html = None
+    for i in range(3):
+        html = fetch(url, tries=2, wait=5)
+        # Commons' search page answers HTTP 200 with "Search is currently too busy" when CirrusSearch is overloaded (24
+        # Dec 2026); that used to be read as "no file found". Wait and ask again, then fall back to the category page.
+        if not html or not any(b in html for b in _BUSY):
+            break
+        html = None
+        time.sleep(retry_wait('503', None, i, 10, cap=40))
+    if html is None and not q.startswith('cat:') and q.strip():
+        TRANSIENT.append(url)
+        cat = q.strip().title() if q.strip().islower() else q.strip()
+        html = fetch('https://commons.wikimedia.org/wiki/' + urllib.parse.quote('Category:' + cat.replace(' ', '_'), safe=':'), tries=2, wait=5)
     if not html:
         return []
     titles = []
@@ -1681,6 +1705,7 @@ def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=False):
         old = _age_minutes(n) >= CARD_AFTER_MIN
         if old:
             st[nid] = now   # a younger draft is tried again at the next pass (10 minutes), then gets its card
+        del TRANSIENT[:]
         try:
             out = _attach_real(n)
             if out and out.get('published') is True and not image_problem(out):
@@ -1693,6 +1718,10 @@ def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=False):
                 os.remove(os.path.join(root, 'img', 'news', f'.{nid}.part'))
             except OSError:
                 pass
+        if old and TRANSIENT:
+            # no photo only because a host refused (429 / busy / cooling): try again in RETRY_TRANSIENT_MIN, not retry_hours
+            st[nid] = now - max(0, retry_hours * 3600 - RETRY_TRANSIENT_MIN * 60)
+            print(f'{nid}: a photo source refused ({len(TRANSIENT)} calls); tried again in {RETRY_TRANSIENT_MIN} minutes')
         if old and cards:
             try:
                 out = card_publish(nid)
