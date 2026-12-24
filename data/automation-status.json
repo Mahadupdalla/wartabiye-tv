@@ -1,15 +1,15 @@
 {
  "about": "Written every 5 minutes by tools/automation_watchdog.py (GitHub Actions); this copy is saved about once an hour and at once when the state changes. Do not edit.",
- "updatedAt": "2026-12-24T20:21:42+03:00",
- "overall": "ok",
- "overallText": "Wax walba si otomaatig ah ayay u shaqeynayaan",
+ "updatedAt": "2026-12-24T20:40:12+03:00",
+ "overall": "publishing",
+ "overallText": "Daabacaad ayaa socota",
  "lastSuccessfulPublishAt": "2026-12-24T16:52:51Z",
  "newestArticleAt": "2026-12-24T19:14:14+03:00",
- "lastSourceCheckAt": "2026-12-24T20:20:23+03:00",
+ "lastSourceCheckAt": "2026-12-24T20:30:17+03:00",
  "sourceChecks24h": 272,
  "publishedArticles": 3281,
  "liveArticles": 3281,
- "waitingForImage": 757,
+ "waitingForImage": 765,
  "liveInSync": true,
  "publishFailures24h": 0,
  "lastPublishRun": {
@@ -18,9 +18,14 @@
   "event": "push",
   "html_url": "https://github.com/Mahadupdalla/wartabiye-tv/actions/runs/51628858654"
  },
- "retry": null,
+ "retry": {
+  "attempts": 0,
+  "max": 4,
+  "lastRetryAt": "2026-12-24T16:47:05+00:00",
+  "since": "2026-12-24T17:40:10+00:00"
+ },
  "problems": [],
- "hourlyRoutineLastRunAt": "2026-12-24T18:25:00+03:00",
+ "hourlyRoutineLastRunAt": "2026-12-24T19:58:05+03:00",
  "writers": {
   "news": {
    "mode": "fallback",
@@ -41,22 +46,22 @@
    }
   },
   "sportsResults": {
-   "lastCheckAt": "2026-12-24T20:20:13+03:00",
-   "lastSuccessAt": "2026-12-24T20:20:13+03:00",
+   "lastCheckAt": "2026-12-24T20:30:11+03:00",
+   "lastSuccessAt": "2026-12-24T20:30:11+03:00",
    "lastReportAt": "2026-12-21T00:00:11+03:00",
    "newReports": 0,
    "failed": []
   }
  },
  "somalia": {
-  "lastSourceCheckAt": "2026-12-24T18:15:00+03:00",
+  "lastSourceCheckAt": "2026-12-24T19:59:00+03:00",
   "sourcesWorking": 11,
   "sources": 16,
   "latestDiscovered": {
-   "publishedAt": "2026-12-24T17:15:43+03:00",
-   "sourceName": "Radio Muqdisho (state broadcaster)",
-   "title": "ku-dhawaad 200 oo haween ah oo loo furay tababar ku saabsan Harqaanka iyo Qurxinta Dharka",
-   "url": "https://radiomuqdisho.so/ku-dhawaad-200-oo-haween-ah-oo-loo-furay-tababar-ku-saabsan-harqaanka-iyo-qurxinta-dharka/"
+   "publishedAt": "2026-12-24T19:11:56+03:00",
+   "sourceName": "Goobjoog News",
+   "title": "Wasaaradda Ganacsiga oo ku dhawaaqday shuruud cusub oo laga doonayo ganacsatada dalka",
+   "url": "https://goobjoog.com/2026/12/24/wasaaradda-ganacsiga-oo-ku-dhawaaqday-shuruud-cusub-oo-laga-doonayo-ganacsatada-dalka"
   },
   "latestPublished": {
    "id": "2026-12-24-muqdisho-golaha-wasiirrada-amniga-canshuuraha-sugnaanta-cuntada",
@@ -65,26 +70,34 @@
    "source": "Goobjoog News",
    "url": "/war/2026-12-24-muqdisho-golaha-wasiirrada-amniga-canshuuraha-sugnaanta-cuntada.html"
   },
-  "publishedLastRun": 4,
-  "rejectedLastRun": 83,
+  "publishedLastRun": 3,
+  "rejectedLastRun": 79,
   "rejectedReasons": {
    "old": 10,
-   "duplicate": 71,
-   "on-site": 2
+   "duplicate": 68,
+   "on-site": 1
   },
   "taskRejectedReasons": [
-   "Caasimada: Golaha Wasiirrada magacaabis mas'uul cusub: cinwaan keliya; Goobjoog war-saxaafadeedka kulanka laguma sheegin -> lama qorin",
-   "Radio Muqdisho: 200 haween tababar harqaan: barnaamij caadi ah, qiimo war yar",
-   "Hiiraan: Sanaag khilaaf Somaliland-Puntland: horay site-ka (48 saac, 23 Dec)",
-   "Puntland Post: Mareykanka digniin hoggaamiyeyaasha: horay site-ka (Golaha Ammaanka, Mareykan-Britain)",
-   "Turkiye Today: Wajid isku dhac: falanqeyn, il labaad lama helin",
-   "Horseed: safiirkii hore ee Itoobiya: wareysi/ra'yi, cinwaan keliya",
-   "Daljir/Hiiraan/Puntland Post: maqaallo ra'yi (Villa Soomaaliya, tacliinta sare, dastuurka) -> ra'yi",
-   "Shabelle/Caasimada/BBC: Eswatini, Ruushka, AUSSOM, Israa'iil-Somaliland, Puntland ajaanib, masaafurinta: horay site-ka",
-   "BBC Somali: Kanada lacag cadaan: cinwaan keliya, ma cadda inuu Soomaaliya khuseeyo",
-   "Addis Standard: duqeymo Suudaan Amhara: hal il, eedeyn culus -> lama daabicin"
+   "Golaha Wasiirrada Soomaaliya oo ansixiyay magacaabista mas'uul cusub (caasimada): headline-only; Hiiraan/Goobjoog lama helin -> pending",
+   "US warns Somalia's leaders (somaliguardian/puntlandpost): horay site-ka (Golaha Ammaanka: Mareykanka iyo Britain 12:14)",
+   "Britain oo Soomaaliya ugu baaqday heshiis siyaasadeed (hiiraan): horay site-ka",
+   "Ethiopia rejects Somalia's request to take sides, ex-diplomat says (somaliguardian/hiiraan/horseed): ra'yi safiir hore, ma aha go'aan rasmi ah",
+   "Fiqi iyo Wasiir Cadaala oo Jawaab Adag la siyeey (daljir): ra'yi/eedeyn hal il",
+   "200 haween tababar harqaan (radiomuqdisho): borotokool, qiime war yar",
+   "Maamulka Gobolka Banaadir fursad muhiim ah (caasimada): headline-only, faahfaahin la'aan",
+   "Daljir 18:30-18:36 (Diinsoor, Wabeeniye, Hantaara, Doofaarka, Sheekh Cabdiraxmaan): hal il, eedeymo/ra'yi -> lama daabicin",
+   "Brief clash in Wajid (turkiyetoday): falanqeyn; dagaalka Waajid horay site-ka (20 Dec)",
+   "Dhalanteedka Villa Soomaaliya (daljir): ra'yi",
+   "Golaha Ammaanka AUSSOM / Five Key Points (garoweonline/shabelle): horay site-ka",
+   "Maxkamad Mareykan ah oo hakisay masaafurinta (hiiraan/caasimada/aljazeera): horay site-ka (Boston 00:26)",
+   "Somalia-Russia talks Moscow (shabelle): horay site-ka",
+   "Eswatini repatriates Somali national (shabelle): horay site-ka",
+   "Israel, Somaliland ties (shabelle/hiiraan): headline-only, lama xaqiijin il kale",
+   "Higher education commercialized? (hiiraan): ra'yi",
+   "Puntland oo joojisay qaabilaadda ajaanibta (caasimada): headline-only, il kale lama helin",
+   "Five killed in Oromia's Arsi (addisstandard): khasaare hal il (dadka deegaanka) -> pending"
   ],
-  "waitingForImage": 145,
+  "waitingForImage": 148,
   "waitingIds": [
    "2026-11-25-guddoomiyaha-golaha-shacabka-kenya-itoobiya-uganda-al-shabaab",
    "2026-12-07-soomaaliya-jarmalka-wadahadallada-horumarinta-2027-muqdisho",
@@ -98,70 +111,90 @@
    "2026-12-03-galmudug-golaha-wasiirrada-shirkii-ugu-horreeyay-liibaan",
    "2026-11-19-africom-duqeymo-saddex-goobood-al-shabaab-leego-jamaame",
    "2026-11-12-xawaadle-dibadbax-15-november-hiiraan-hirshabeelle",
+   "2026-12-24-volker-turk-qorshaha-mareykanka-masaafurinta-qaxootiga-soomaalida",
    "2026-12-24-muqdisho-wasiirka-gaashaandhigga-safiirka-turkiga-iskaashiga-milatari",
    "2026-12-05-baarlamaanka-guddi-12-xubnood-xeerka-doorashooyinka-xisbiyada-qowdhan",
    "2026-12-01-gmdqs-dhammaad-diiwaangelinta-ururrada-siyaasadda-dib-u-eegis",
    "2026-11-13-soomaaliya-midowga-afrika-isku-filnaansho-accra",
    "2026-11-27-puntland-shirkadda-kalluumaysiga-maalgashadayaal-shisheeye",
    "2026-12-22-puntland-wareegto-xakameynta-ganacsiga-daawooyinka-caafimaadka",
-   "2026-11-28-puntland-difaacday-imaaraadka-cabdifataax-cabdinuur-boosaaso",
-   "2026-11-24-taiwan-wakiil-cusub-somaliland-chou-shyue-yow"
+   "2026-11-28-puntland-difaacday-imaaraadka-cabdifataax-cabdinuur-boosaaso"
   ],
   "stale": false,
   "problems": [],
   "lastSuccessfulPublishAt": "2026-12-24T16:52:51Z"
  },
  "photoWait": {
-  "waiting": 9,
-  "late": 9,
-  "stuck": 9,
+  "waiting": 15,
+  "late": 15,
+  "stuck": 13,
   "alert": true,
-  "oldestMinutes": 2868,
+  "oldestMinutes": 2806,
   "stories": [
-   {
-    "id": "2026-12-22-ezio-simonelli-figc-ku-xigeen-serie-a-codsi",
-    "title": "Serie A: Ezio Simonelli oo loo xilsaaray inuu u tartamo ku-xigeenka koowaad ee xiriirka kubadda cagta Talyaaniga",
-    "waitingMinutes": 2868
-   },
-   {
-    "id": "2026-12-22-barcelona-patri-guijarro-heshiis-cusub-2029",
-    "title": "Barcelona: Kabtanadda Patri Guijarro oo heshiis cusub oo ilaa 2029 ah la saxiixatay kooxda",
-    "waitingMinutes": 2862
-   },
    {
     "id": "2026-12-22-athletic-benat-prados-seedka-jilibka-jeexday-mar-labaad",
     "title": "Athletic Club: Beñat Prados oo mar labaad jeexday seedka jilibka, xilli ciyaareedkana dhammaaday",
-    "waitingMinutes": 2787
+    "waitingMinutes": 2806
    },
    {
     "id": "2026-12-22-piero-ausilio-tottenham-agaasime-isboorti",
     "title": "Tottenham oo ku dhow inay agaasime isboorti ka dhigato Piero Ausilio oo hore uga shaqeeyay Inter",
-    "waitingMinutes": 2767
+    "waitingMinutes": 2785
    },
    {
     "id": "2026-12-23-ipswich-anthony-barry-tababare-cusub-wadahadal",
     "title": "Ipswich Town oo ku dhow inay tababare ka dhigato Anthony Barry, kaaliyaha xulka England",
-    "waitingMinutes": 2664
+    "waitingMinutes": 2682
    },
    {
     "id": "2026-12-23-golaha-ammaanka-qm-aussom-kordhinta-muddada-kulan",
     "title": "AUSSOM: Golaha Ammaanka QM oo maanta ka shiraya kordhinta muddada iyo waajibaadka hawlgalka Soomaaliya",
-    "waitingMinutes": 2213
+    "waitingMinutes": 2232
    },
    {
     "id": "2026-12-23-cricket-brydon-carse-canaan-derby-england",
     "title": "England: Ciyaaryahanka cricket-ka Brydon Carse oo canaan loo jeediyay, balse aan la ganaaxin",
-    "waitingMinutes": 1760
+    "waitingMinutes": 1779
    },
    {
     "id": "2026-12-23-figc-galliani-golaha-federaalka-codbixinta-dib-loo-dhigay",
     "title": "FIGC: Adriano Galliani oo shiriyay golihiisii ugu horreeyay, codbixinta ku-xigeennada oo dib loo dhigay",
-    "waitingMinutes": 1536
+    "waitingMinutes": 1554
+   },
+   {
+    "id": "2026-12-24-milan-rabiot-soo-laabasho-monza-2-january",
+    "title": "Milan: Adrien Rabiot oo la sheegay inuu higsanayo inuu ku soo laabto kulanka Monza ee 2 January",
+    "waitingMinutes": 462
+   },
+   {
+    "id": "2026-12-24-ce-europa-real-madrid-tigidhada-copa-del-rey",
+    "title": "Copa del Rey: CE Europa oo 28 December bilaabaysa iibka tigidhada kulanka Real Madrid",
+    "waitingMinutes": 396
+   },
+   {
+    "id": "2026-12-24-badhan-puntland-48-saac-masuuliyiinta-somaliland",
+    "title": "Badhan: Booliska Puntland oo 48 saac u qabtay masuuliyiinta Somaliland ee Sanaag, Somaliland-na way diiday",
+    "waitingMinutes": 348
+   },
+   {
+    "id": "2026-12-24-liverpool-manu-fajardo-agaasime-farsamo-betis",
+    "title": "Liverpool: Manu Fajardo oo la sheegay inuu yahay musharaxa ugu horreeya ee agaasimaha farsamada",
+    "waitingMinutes": 339
    },
    {
     "id": "2026-12-24-muqdisho-wasiirka-gaashaandhigga-safiirka-turkiga-iskaashiga-milatari",
     "title": "Muqdisho: Wasiirka Gaashaandhigga iyo safiirka Turkiga oo ka wada hadlay xoojinta iskaashiga milatari",
-    "waitingMinutes": 192
+    "waitingMinutes": 211
+   },
+   {
+    "id": "2026-12-24-volker-turk-qorshaha-mareykanka-masaafurinta-qaxootiga-soomaalida",
+    "title": "Volker Türk oo ka xumaaday qorshaha Mareykanka ee masaafurinta qaxootiga Soomaalida, kuna baaqay in laga noqdo",
+    "waitingMinutes": 198
+   },
+   {
+    "id": "2026-12-24-lecce-bonucci-xilka-tababaraha-di-francesco",
+    "title": "Lecce: Leonardo Bonucci oo la sheegay in loo soo bandhigay xilka tababaraha, kaddib iscasilaadda Di Francesco",
+    "waitingMinutes": 189
    }
   ]
  }
