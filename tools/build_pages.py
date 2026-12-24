@@ -1071,12 +1071,14 @@ open(os.path.join(root, 'sitemap.xml'), 'w', encoding='utf-8').write(sm)
 cutoff = now - datetime.timedelta(hours=NEWS_HOURS)
 fresh = [n for n in public if parse(n.get('publishedAt')) and cutoff <= parse(n['publishedAt']) <= now + datetime.timedelta(minutes=10)
          and not n.get('sponsored')]
+# Google News wants zh-cn / zh-tw for Chinese (not plain zh); hreflang links keep zh
+NEWS_LANG = {'zh': 'zh-cn'}
 nurls = []
 for n in fresh:
     for lang in ['so'] + tr_pages.get(n['id'], []):
         x = n if lang == 'so' else n[lang]
         nurls.append(f'<url><loc>{page_url(n, lang)}</loc><news:news><news:publication><news:name>Wartabiye TV</news:name>'
-                     f'<news:language>{lang}</news:language></news:publication><news:publication_date>{w3c(n["publishedAt"])}</news:publication_date>'
+                     f'<news:language>{NEWS_LANG.get(lang, lang)}</news:language></news:publication><news:publication_date>{w3c(n["publishedAt"])}</news:publication_date>'
                      f'<news:title>{xesc(x.get("title"))}</news:title></news:news></url>')
 nurls = nurls[:1000]
 nsm = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
