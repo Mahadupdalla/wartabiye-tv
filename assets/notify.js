@@ -165,7 +165,7 @@
     var list=ITEMS.filter(visible);
     if(!list.length)panel.append(el('p','ntempty',tr('empty')));
     else{var ul=el('ul','ntlist');list.slice(0,30).forEach(function(it){var li=el('li'+'');var a=el('a','ntitem'+(unread(it)?' unread':'')+' k-'+it.kind);a.href=href(it.url);
-      var x=txt(it);var th=el('span','ntth');if(it.thumb&&/^img\//.test(it.thumb)){var im=new Image();im.src=encodeURI(it.thumb);im.alt='';im.loading='lazy';im.decoding='async';th.append(im)}else{th.classList.add('none');th.innerHTML=it.kind==='live'?'<i class="ntlive"></i>':'<img src="img/logo.png" alt="">'}
+      var x=txt(it);var th=el('span','ntth');if(it.thumb&&/^img\//.test(it.thumb)){var im=new Image();im.src=encodeURI(it.thumb);im.alt='';im.loading='lazy';im.decoding='async';th.append(im)}else{th.classList.add('none');th.innerHTML=it.kind==='live'?'<i class="ntlive"></i>':'<img src="img/logo-160.webp" alt="">'}
       var bd=el('span','ntbd');var tag=el('span','nttag',tr(it.tag==='news'?'news':it.kind));bd.append(tag);var h=el('b','nth',x.title);if(x.so){h.lang='so';h.dir='ltr'}bd.append(h);
       var tm=el('time','nttime');tm.dateTime=it.time;tm.textContent=it.live?clock(it.time):ago(it.time);tm.title=clock(it.time);bd.append(tm);
       a.append(th,bd);if(unread(it)){var dot=el('span','ntdot');dot.setAttribute('aria-label',tr('unread',{n:1}));a.append(dot)}
@@ -251,7 +251,9 @@
   // the bell's list is asked for once the page has finished loading (22 Dec 2026), so on a phone it does not compete
   // with the news and the photos of the first view
   function start(){refresh(true).then(function(){if(canAsk())setTimeout(ask,ASK_DELAY)})}
-  if(document.readyState==='complete')setTimeout(start,0);else window.addEventListener('load',function(){setTimeout(start,0)},{once:true});
+  // (24 Dec 2026) and, for a reader in another language, only once the stories are shown in that language (html.wt-wait gone)
+  function later(){if(/(^| )wt-wait( |$)/.test(document.documentElement.className))return setTimeout(later,400);setTimeout(start,0)}
+  if(document.readyState==='complete')later();else window.addEventListener('load',later,{once:true});
   setInterval(function(){if(document.visibilityState==='visible')refresh(false)},POLL_MS);
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&FEED&&Date.now()-ms(FEED.generatedAt||0)>POLL_MS)refresh(false)});
   window.WT_NOTIFY={refresh:refresh,items:function(){return ITEMS},open:open,ask:ask};

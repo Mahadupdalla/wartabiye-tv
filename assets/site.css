@@ -1478,6 +1478,10 @@ img,picture,video{-webkit-user-drag:none;-webkit-touch-callout:none}
    they are shown in the reader's language, a second or two (assets/app.js, "wt-wait") */
 html.wt-wait #main>*,html.wt-wait .tick-track{visibility:hidden}
 html.wt-wait #main{position:relative}
+/* (24 Dec 2026, phones) while the page waits for the reader's language its hidden Somali cards do not download their
+   photos: the stories are drawn again in that language, and only the photos then near the screen load, so on a slow
+   connection the language files and the top photo come first */
+html.wt-wait #main img[loading=lazy]{display:none}
 html.wt-wait #main::before{content:"";position:absolute;left:50%;top:40px;width:30px;height:30px;margin-left:-15px;border-radius:50%;border:3px solid rgba(0,0,0,.12);border-top-color:var(--red,#e30613);animation:wtspin .8s linear infinite;z-index:1}
 @keyframes wtspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){html.wt-wait #main::before{animation:none}}
