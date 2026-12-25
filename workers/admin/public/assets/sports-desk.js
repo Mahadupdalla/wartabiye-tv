@@ -37,6 +37,7 @@
   function ago(t) { return t ? W().ago(t) : '—'; }
   function when(t) { return t ? C().fmtDate(t) : '—'; }
   function chip(tone, text, title) { return h('span', { class: 'chip ' + (tone || ''), text: text, title: title || null }); }
+  function check(v, label) { var c = h('input', { type: 'checkbox' }); c.checked = !!v; return h('label', { class: 'chk' }, c, h('span', { text: label })); }
   function catName(slug) { var c = ((S.data && S.data.cfg.categories) || []).find(function (x) { return x.slug === slug; }); return c ? c.en : slug; }
 
   function loadAll() {
@@ -188,8 +189,8 @@
   function draft(a, x, el) {
     var sd = a.sportsDesk || {}, ck = sd.checks || {};
     var img = a.image ? h('img', { src: 'https://raw.githubusercontent.com/' + repo() + '/main/' + a.image, referrerpolicy: 'no-referrer', alt: a.imageAlt || '', style: 'width:220px;max-width:100%;border-radius:10px;object-fit:cover;aspect-ratio:16/10' }) : h('div', { class: 'noimg', style: 'width:220px;aspect-ratio:16/10', text: 'No photo yet' });
-    var checks = h('ul', { class: 'sched', style: 'margin:8px 0' });
-    Object.keys(CHECKNAME).forEach(function (k2) { var c = ck[k2]; checks.append(h('li', null, chip(c ? (c.ok ? 'ok' : 'bad') : '', c ? (c.ok ? '✓' : '✗') : '…'), h('b', { text: ' ' + CHECKNAME[k2] }), h('small', { text: c ? ' ' + c.detail : ' checked by the next 5-minute run' }))); });
+    var checks = h('ul', { class: 'deskchecks', style: 'list-style:none;padding:0;margin:10px 0;display:grid;gap:5px' });
+    Object.keys(CHECKNAME).forEach(function (k2) { var c = ck[k2]; checks.append(h('li', { style: 'display:flex;gap:8px;align-items:baseline;flex-wrap:wrap' }, chip(c ? (c.ok ? 'ok' : 'bad') : '', c ? (c.ok ? '✓' : '✗') : '…'), h('b', { text: CHECKNAME[k2] }), h('small', { class: 'hint', text: c ? c.detail : 'checked by the next 5-minute run' }))); });
     var rights = a.imageRights || {};
     var photoActs = h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;margin-top:6px' },
       a.image && sd.image !== 'approved' ? h('button', { class: 'btn small', type: 'button', text: 'Approve photo', onclick: function () { saveArticle(a, function (n) { n.sportsDesk = Object.assign({}, n.sportsDesk, { image: 'approved', imageApprovedAt: C().nowMogadishu() }); }, 'sawirka waa la ansixiyay', el); } }) : null,
@@ -225,6 +226,8 @@
   function approveDraft(a, el) {
     var n = base(a), sd = n.sportsDesk = Object.assign({}, n.sportsDesk), me = (W().me() || {}).login || 'owner', now = C().nowMogadishu();
     var photo = !!(n.image && !n.imagePending);
+    var failed = Object.keys(sd.checks || {}).filter(function (k2) { return !sd.checks[k2].ok && k2 !== 'nineLanguages' && k2 !== 'verifiedPhoto'; });
+    if (failed.length && !confirm('These checks did not pass: ' + failed.map(function (k2) { return CHECKNAME[k2] + ' (' + sd.checks[k2].detail + ')'; }).join('; ') + '. Publish anyway? (You can fix the text first with “Edit in the editor”.)')) return;
     if (sd.claim === 'rumour' && !confirm('This is a transfer RUMOUR. It is published with the “Xan:” (Rumour) label and says the clubs have not confirmed it. Continue?')) return;
     if (!confirm(photo ? 'Publish this story now? It goes live in 2–5 minutes.' : 'This draft has no verified photo, so it cannot go live yet (no photo, no publication). Approve it now? It goes live as soon as a photo is added.')) return;
     sd.approvedAt = now; sd.approvedBy = me;
@@ -290,11 +293,11 @@
   // ------------------------------------------------------------------ settings
   function drawSettings(body, el) {
     var s = Object.assign({}, S.data.cfg.settings || {}), w = (S.data.status || {}).writer || {};
-    var collect = C().check(s.collect !== false, 'Collect new stories every 5 minutes');
+    var collect = check(s.collect !== false, 'Collect new stories every 5 minutes');
     var ad = C().sel(s.autoDraft || 'off', [['off', 'Only when I ask (Write Somali draft)'], ['breaking', 'Also write breaking news automatically (as drafts for my approval)']]);
     var per = C().inp(s.draftsPerDay == null ? 8 : s.draftsPerDay, { type: 'number', min: 0, max: 40 });
     var usd = C().inp(s.usdPerDay == null ? 3 : s.usdPerDay, { type: 'number', min: 0, max: 50, step: '0.5' });
-    var ap = C().check(s.autoPublish === true, 'Publish automatically when every quality check passes');
+    var ap = check(s.autoPublish === true, 'Publish automatically when every quality check passes');
     var save = h('button', { class: 'btn primary', type: 'button', text: 'Save settings', onclick: function () {
       var on = ap.querySelector('input').checked;
       if (on && !(S.data.cfg.settings || {}).autoPublish && !confirm('Switch automatic publishing on? From now on, a Sports Desk draft goes live WITHOUT your approval when ALL checks pass: confirmed news (no rumours), two sources or an official source, the full article standard, no other outlet named, all 9 languages and a verified free-licence photo. Everything else still waits for you.')) return;
