@@ -850,7 +850,7 @@
 
   // ---------- NEWS BY DATE: Today / Week / Month / Year (owner's request, 25 Dec 2026) ----------
   // #xilli?w=day|week|month|year[&o=<periods back>][&k=<part>]. Every period is split into smaller parts, in Mogadishu
-  // time (EAT): Today by hour, a week (Monday to Sunday) by day, a month by week (1-7, 8-14, 15-21, 22-28, 29-31) and a
+  // time (EAT): Today in blocks of 2 hours, a week (Monday to Sunday) by day, a month by week (1-7, 8-14, 15-21, 22-28, 29-31) and a
   // year by month. With no part chosen, each part shows its newest stories and a link to all of them; "Previous" and
   // "Next" move one period back or forward. Only the stories the reader's language has are listed (as everywhere else).
   var TP_MODES=['day','week','month','year'],TP_TAB={day:'tpDay',week:'tpWeek',month:'tpMonth',year:'tpYear'},
@@ -866,21 +866,21 @@
     if(w==='month')return [Date.UTC(y,m-o,1)-EAT_MS,Date.UTC(y,m-o+1,1)-EAT_MS];
     return [Date.UTC(y-o,0,1)-EAT_MS,Date.UTC(y-o+1,0,1)-EAT_MS]}
   function p2(n){return String(n).padStart(2,'0')}
-  function tpKey(w,t,s){var e=eat(t);if(w==='day')return 'h'+e.getUTCHours();if(w==='week')return 'd'+Math.floor((t-s)/864e5);if(w==='month')return 'w'+(Math.floor((e.getUTCDate()-1)/7)+1);return 'm'+e.getUTCMonth()}
+  function tpKey(w,t,s){var e=eat(t);if(w==='day')return 'h'+(Math.floor(e.getUTCHours()/2)*2);if(w==='week')return 'd'+Math.floor((t-s)/864e5);if(w==='month')return 'w'+(Math.floor((e.getUTCDate()-1)/7)+1);return 'm'+e.getUTCMonth()}
   function monthYear(d){if(L!=='so')return fmt(d,{month:'long',year:'numeric'});var p=parts(d);return MONTHS[p.m]+' '+p.y}
   function monthName(d){if(L!=='so')return fmt(d,{month:'long'});return MONTHS[parts(d).m]}
   function dayRange(a,b){var x=new Date(a+12*3600e3),y=new Date(b-12*3600e3);var px=parts(x),py=parts(y);
     if(px.m===py.m&&px.y===py.y&&L==='so')return px.d+'–'+py.d+' '+MONTHS[px.m]+' '+px.y;return dayMonth(x)+' – '+dayMonthYear(y)}
   // the label of one part: [short label for its button, heading of its block]
   function tpLabel(w,k,s){var n=+k.slice(1);
-    if(w==='day')return [p2(n)+':00',p2(n)+':00 – '+p2(n)+':59 (EAT)'];
+    if(w==='day')return [p2(n)+':00–'+p2(n+2)+':00',p2(n)+':00 – '+p2(n+1)+':59 (EAT)'];
     if(w==='week'){var d=new Date(s+n*864e5+12*3600e3);var sh=L==='so'?DAYS[parts(d).wd]+' '+parts(d).d:fmt(d,{weekday:'short',day:'numeric'});return [sh,fullDate(d)]}
     if(w==='month'){var mid=new Date(s+12*3600e3),p=parts(mid),last=new Date(Date.UTC(p.y,p.m+1,0)).getUTCDate();var a=s+(n-1)*7*864e5,b=s+Math.min(n*7,last)*864e5;
       return [trf('tpWeekN',{n:n}),trf('tpWeekN',{n:n})+' · '+dayRange(a,b)]}
     var md=new Date(Date.UTC(new Date(s+EAT_MS).getUTCFullYear(),n,15));return [monthName(md),monthYear(md)]}
   function tpTitle(w,r){var a=new Date(r[0]+12*3600e3);if(w==='day')return fullDate(a);if(w==='week')return dayRange(r[0],r[1]);if(w==='month')return monthYear(a);return String(parts(a).y)}
   // the bar at the top of every page: the current choice is marked
-  function tpMark(h){var p=h!=null?tpParams(h):null;document.querySelectorAll('#tpBar [data-tp]').forEach(function(a){var on=!!p&&a.dataset.tp===p.w;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+  function tpMark(h){var p=h!=null?tpParams(h):null;document.querySelectorAll('#tpBar [data-tp],#tpHead [data-tp]').forEach(function(a){var on=!!p&&a.dataset.tp===p.w;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
   function renderTime(h){
     var V=$('pageView');V.innerHTML='';var p=tpParams(h),w=p.w,r=tpRange(w,p.o);
     setTitle(tr(TP_TAB[w])+' · '+tr('tpLabel'));
