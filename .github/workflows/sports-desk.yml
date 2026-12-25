@@ -1,0 +1,57 @@
+name: 'Sports Desk – 20 ilood (source test)'
+# The Sports Desk (tools/sports_desk.py, owner's request of 25 Dec 2026). The 5-minute collection itself runs inside the
+# source-monitor loop (tools/fast_loop.sh sports_desk_cycle, fast-sources.yml), because GitHub's own short schedules do
+# not fire reliably on this repository. This workflow only TESTS the 20 sources:
+#  - on a work branch (push): self-test, every candidate feed of every source tested one by one, and one full check
+#    (collect, duplicates, categories) on a copy; nothing is saved, the results are in the run's summary and artifact;
+#  - by hand on main (Run workflow), and every Monday: the same test, and the report is saved in
+#    data/sports/desk-sources-report.json (/admin/ -> Sports Desk -> Sources reads it).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
+  push:
+    branches-ignore: [main, world-feed, fast-feed, sports-desk, live-data]
+    paths: ['tools/sports_desk.py', 'data/sports/desk.json', '.github/workflows/sports-desk.yml']
+permissions:
+  contents: write
+concurrency:
+  group: sports-desk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Self-test (no network)
+        run: python3 tools/sports_desk.py test
+      - name: Test all 20 sources, one by one
+        run: |
+          python3 tools/sports_desk.py probe --out /tmp/desk-sources-report.json | tee /tmp/probe.txt
+          { echo '## Sports Desk: the 20 sources'; echo; echo '```'; cat /tmp/probe.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo DESK_REPORT_JSON && python3 -c "import json;d=json.load(open('/tmp/desk-sources-report.json'));print(json.dumps([{k:s[k] for k in ('id','status','workingFeeds','newest','needs')}|{'errors':[(x['url'],x.get('error')) for x in s['tests'] if not x.get('ok')]} for s in d['sources']],ensure_ascii=False))"
+      - name: One full check on a copy (collect, duplicates, categories; nothing saved)
+        run: |
+          cp /tmp/desk-sources-report.json data/sports/desk-sources-report.json
+          python3 tools/sports_desk.py cycle --state /tmp/desk | tee /tmp/cycle.txt
+          python3 tools/sports_desk.py cycle --state /tmp/desk | tail -3
+          { echo '## One check'; echo; echo '```'; cat /tmp/cycle.txt | head -60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo DESK_QUEUE_SAMPLE && python3 -c "import json;q=json.load(open('/tmp/desk/queue.json'))['items'];print(len(q));[print(x['st'],x['srcName'],x.get('pub'),x.get('cat'),x.get('claim'),'BRK' if x.get('brk') else '','|',x['t'][:90]) for x in q[:80]]"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sports-desk-${{ github.run_id }}
+          path: |
+            /tmp/desk-sources-report.json
+            /tmp/desk/
+          retention-days: 7
+      - name: Save the report (main only)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name wartabiye-bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          cp /tmp/desk-sources-report.json data/sports/desk-sources-report.json
+          git add data/sports/desk-sources-report.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Ciyaaraha (Sports Desk): tijaabada 20-ka ilood"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i*3)); done
+          exit 1
