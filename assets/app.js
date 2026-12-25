@@ -1443,7 +1443,7 @@
     var bar=document.querySelector('.topbar .wrap');if(!bar||!wcTz||!wcTime(wcTz,new Date()))return;
     var T=WCT[L]||WCT.en,b=$('wclock');
     if(!b){b=el('button','wclock');b.type='button';b.id='wclock';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','wclockPop');
-      b.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b class="wct"></b><span class="wcp"></span>';
+      b.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b class="wct"></b><i class="wcsep" aria-hidden="true"></i><span class="wcp"></span>';
       var p=el('div','wclock-pop');p.id='wclockPop';p.hidden=true;p.setAttribute('role','dialog');
       var box=el('span','wcbox');box.append(b,p);var c=$('city');if(c){c.hidden=true;c.after(box)}else bar.prepend(box);
       b.addEventListener('click',function(e){e.stopPropagation();if(wcClose())return;p.hidden=false;b.setAttribute('aria-expanded','true');wcPaint()});
@@ -1453,15 +1453,26 @@
       document.addEventListener('visibilitychange',function(){if(!document.hidden)wcPaint()})}
     b.setAttribute('aria-label',T.aria);b.title=T.aria;wcPaint();
   }
+  // the day and date at the visitor's place, in the page language (Somali day and month names from the site's own lists)
+  function wcDate(z,d){try{if(L==='so'){var q={};new Intl.DateTimeFormat('en-US',{timeZone:z,weekday:'short',day:'numeric',month:'numeric'}).formatToParts(d).forEach(function(x){q[x.type]=x.value});
+      return DAYS[['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(q.weekday)]+', '+q.day+' '+MONTHS[+q.month-1]}
+    return new Intl.DateTimeFormat(LANGS[L].loc,{timeZone:z,weekday:'long',day:'numeric',month:'long'}).format(d)}catch(e){return ''}}
+  function wcHour(z,d){try{return +new Intl.DateTimeFormat('en-GB',{timeZone:z,hour:'2-digit',hourCycle:'h23'}).format(d)}catch(e){return 12}}
+  var WCSUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>',
+    WCMOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
   function wcPaint(){
-    var b=$('wclock');if(!b)return;var d=new Date(),T=WCT[L]||WCT.en,me=wcCountry(wcTz),now=wcTime(wcTz,d);
+    var b=$('wclock');if(!b)return;var d=new Date(),T=WCT[L]||WCT.en,me=wcCountry(wcTz),now=wcTime(wcTz,d),off=wcOff(wcTz,d);
     b.querySelector('.wct').textContent=now;b.querySelector('.wcp').textContent=wcPlace();
     var p=$('wclockPop');if(!p||p.hidden)return;p.innerHTML='';p.setAttribute('aria-label',T.world);
-    var you=el('div','wcme');you.append(el('small',null,T.you),el('b',null,now),el('span',null,wcPlace()+(wcOff(wcTz,d)?' · '+wcOff(wcTz,d):'')));
-    var ul=el('ul');WCL.forEach(function(w){var nm=w[2][L]||w[2]._,rg=wcRegion(w[1]),li=el('li');
-      li.append(el('span','wcn',rg&&rg!==nm?nm+(L==='ar'?'، ':', ')+rg:nm),el('b',null,wcTime(w[0],d)));if(me===w[1]&&wcTime(w[0],d)===now)li.className='on';ul.append(li)});
-    p.append(you,el('h4',null,T.world),ul);
+    var hd=el('div','wch'),top=el('div','wch-top');top.append(el('span','wch-lab',T.you));if(off)top.append(el('span','wch-off',off));
+    hd.append(top,el('div','wch-time',now),el('div','wch-place',wcPlace()),el('div','wch-date',wcDate(wcTz,d)));
+    var ul=el('ul','wcl');WCL.forEach(function(w){var nm=w[2][L]||w[2]._,rg=wcRegion(w[1]),h=wcHour(w[0],d),day=h>=6&&h<18,li=el('li');
+      var ic=el('span','wci '+(day?'day':'night'));ic.innerHTML=day?WCSUN:WCMOON;
+      var nmw=el('span','wcn');nmw.append(el('b',null,nm));if(rg&&rg!==nm)nmw.append(el('small',null,rg));
+      li.append(ic,nmw,el('span','wcv',wcTime(w[0],d)));if(me===w[1]&&wcTime(w[0],d)===now)li.className='on';ul.append(li)});
+    p.append(hd,el('div','wcl-h',T.world),ul);
   }
+
 
   // ---------- language ----------
   // one name in every language (owner, 21 Dec 2026): "Wartabiye TV" everywhere, so Google and AI assistants see a single brand
