@@ -65,7 +65,7 @@ var c=null;try{c=localStorage.getItem('wartabiye-fonts')}catch(e){}if(c)return g
 function w(){if(/(^| )wt-wait( |$)/.test(document.documentElement.className))return setTimeout(w,300);setTimeout(go,0)}
 if(document.readyState==='complete')w();else window.addEventListener('load',w,{once:true});setTimeout(go,10000)})()</script>
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Public+Sans:wght@400..700&family=Noto+Kufi+Arabic:wght@500..900&family=Noto+Sans+Arabic:wght@400..700&display=swap"></noscript>
-<link rel="stylesheet" href="assets/min/site.min.css?v=e47bc32fc0">
+<link rel="stylesheet" href="assets/min/site.min.css?v=5ce10c63d9">
 <!-- Google AdSense (website only): filled in by tools/build_adsense.py from data/adsense.json; empty until a real publisher ID is saved in /admin/ -->
 <!--adsense-->
 <meta name="google-adsense-account" content="ca-pub-7231528908759370">
@@ -88,7 +88,7 @@ if(document.readyState==='complete')w();else window.addEventListener('load',w,{o
 <header class="logoband">
   <div class="wrap">
     <a class="brand" href="./"><img src="img/logo-160.webp" alt="Wartabiye TV logo" width="64" height="64"><span><b>WARTABIYE<span>TV</span></b><small id="tagline" data-i18n="tagline">أخبار · مقابلات · برامج</small></span></a>
-    <nav class="tphead" id="tpHead" aria-label="الأخبار حسب التاريخ" data-i18n-aria="tpLabel"><a href="#xilli?w=day" data-tp="day" data-i18n="tpDay">اليوم</a><a href="#xilli?w=week" data-tp="week" data-i18n="tpWeek">الأسبوع</a><a href="#xilli?w=month" data-tp="month" data-i18n="tpMonth">الشهر</a><a href="#xilli?w=year" data-tp="year" data-i18n="tpYear">السنة</a></nav>
+    <nav class="tphead" id="tpHead" aria-label="الأخبار حسب التاريخ" data-i18n-aria="tpLabel"><a href="#xilli?w=day" data-tp="day"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span data-i18n="tpDay">اليوم</span></a><a href="#xilli?w=week" data-tp="week"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14h1M11.5 14h1M15.5 14h1"/></svg><span data-i18n="tpWeek">الأسبوع</span></a><a href="#xilli?w=month" data-tp="month"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7 13.5h10M7 16.5h10"/></svg><span data-i18n="tpMonth">الشهر</span></a><a href="#xilli?w=year" data-tp="year"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4 6.9 19.1l1-5.6-4.1-4 5.7-.8z"/></svg><span data-i18n="tpYear">السنة</span></a></nav>
     <div class="hctl" id="hctl">
       <button type="button" class="tbtn" id="themeBtn" data-i18n-aria="theme" aria-label="ألوان الصفحة" aria-pressed="false"></button>
       <div class="lang" id="lang">
@@ -232,7 +232,7 @@ if(document.readyState==='complete')w();else window.addEventListener('load',w,{o
 <script src="assets/min/media.min.js?v=05072f3dc7"></script>
 <!-- article audio player: data-endpoint is filled in by .github/workflows/tts-deploy.yml (empty = no player) -->
 <script src="assets/min/listen.min.js?v=0d32129853" data-endpoint=""></script>
-<script src="assets/min/app.min.js?v=8dcfabbd51"></script>
+<script src="assets/min/app.min.js?v=31adc137b8"></script>
 <script src="assets/min/notify.min.js?v=846ea68095"></script>
 <!-- daily news email signup: data-endpoint is filled in by .github/workflows/newsletter-deploy.yml (empty = no box) -->
 <script src="assets/min/newsletter.min.js?v=3ce7588ceb" data-endpoint="" defer></script>
