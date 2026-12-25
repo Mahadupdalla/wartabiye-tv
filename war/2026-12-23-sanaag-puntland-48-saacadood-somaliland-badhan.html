@@ -74,7 +74,7 @@ var c=null;try{c=localStorage.getItem('wartabiye-fonts')}catch(e){}if(c)return g
 function w(){if(/(^| )wt-wait( |$)/.test(document.documentElement.className))return setTimeout(w,300);setTimeout(go,0)}
 if(document.readyState==='complete')w();else window.addEventListener('load',w,{once:true});setTimeout(go,10000)})()</script>
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Public+Sans:wght@400..700&family=Noto+Kufi+Arabic:wght@500..900&family=Noto+Sans+Arabic:wght@400..700&display=swap"></noscript>
-<link rel="stylesheet" href="assets/min/site.min.css?v=169f193c13">
+<link rel="stylesheet" href="assets/min/site.min.css?v=eaf13927af">
 <!-- Google AdSense (website only): filled in by tools/build_adsense.py from data/adsense.json; empty until a real publisher ID is saved in /admin/ -->
 <!--adsense-->
 <meta name="google-adsense-account" content="ca-pub-7231528908759370">
@@ -161,6 +161,10 @@ if(document.readyState==='complete')w();else window.addEventListener('load',w,{o
   </div>
 </div>
 
+<nav class="tpbar" id="tpBar" aria-label="Wararka xilliga" data-i18n-aria="tpLabel">
+  <div class="wrap"><span class="k"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span data-i18n="tpLabel">Wararka xilliga</span></span><div class="tptabs"><a href="#xilli?w=day" data-tp="day" data-i18n="tpDay">Maanta</a><a href="#xilli?w=week" data-tp="week" data-i18n="tpWeek">Toddobaad</a><a href="#xilli?w=month" data-tp="month" data-i18n="tpMonth">Bil</a><a href="#xilli?w=year" data-tp="year" data-i18n="tpYear">Sannad</a></div></div>
+</nav>
+
 <main id="main" tabindex="-1">
   <!-- HOME and category lists -->
   <div id="homeView" hidden>
@@ -220,7 +224,7 @@ if(document.readyState==='complete')w();else window.addEventListener('load',w,{o
     </div>
     <div>
       <h4 data-i18n="categories">Qaybaha</h4>
-      <div class="fcats" id="fcats"><!--pre:fcats--><a href="qayb/siyaasadda/">Siyaasadda<span>414</span></a><a href="qayb/amniga/">Amniga<span>153</span></a><a href="qayb/bulshada/">Bulshada<span>145</span></a><a href="qayb/dhaqaalaha/">Dhaqaalaha<span>135</span></a><a href="qayb/adduunka/">Adduunka<span>667</span></a><a href="qayb/ciyaaraha/">Ciyaaraha<span>1794</span></a><!--/pre:fcats--></div>
+      <div class="fcats" id="fcats"><!--pre:fcats--><a href="qayb/siyaasadda/">Siyaasadda<span>414</span></a><a href="qayb/amniga/">Amniga<span>153</span></a><a href="qayb/bulshada/">Bulshada<span>145</span></a><a href="qayb/dhaqaalaha/">Dhaqaalaha<span>135</span></a><a href="qayb/adduunka/">Adduunka<span>667</span></a><a href="qayb/ciyaaraha/">Ciyaaraha<span>1795</span></a><!--/pre:fcats--></div>
     </div>
   </div>
   <div class="fbot"><div class="wrap">
@@ -230,13 +234,13 @@ if(document.readyState==='complete')w();else window.addEventListener('load',w,{o
 </footer>
 <button type="button" class="totop" id="toTop" aria-label="↑"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 
-<script src="assets/min/i18n.min.js?v=50b8b4f658"></script>
+<script src="assets/min/i18n.min.js?v=c7532c87a7"></script>
 <script src="assets/min/media-i18n.min.js?v=200d96e662"></script>
 <script src="assets/min/sports-src.min.js?v=bbab3c8c64"></script>
 <script src="assets/min/media.min.js?v=05072f3dc7"></script>
 <!-- article audio player: data-endpoint is filled in by .github/workflows/tts-deploy.yml (empty = no player) -->
 <script src="assets/min/listen.min.js?v=0d32129853" data-endpoint=""></script>
-<script src="assets/min/app.min.js?v=f2c560c7d1"></script>
+<script src="assets/min/app.min.js?v=1fa6a00284"></script>
 <script src="assets/min/notify.min.js?v=846ea68095"></script>
 <!-- daily news email signup: data-endpoint is filled in by .github/workflows/newsletter-deploy.yml (empty = no box) -->
 <script src="assets/min/newsletter.min.js?v=3ce7588ceb" data-endpoint="" defer></script>
