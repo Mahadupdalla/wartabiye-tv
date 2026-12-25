@@ -263,7 +263,10 @@ def discover(net, s):
     except Exception:
         pass
     seen = set(s.get('feeds', []))
-    return [u for u in dict.fromkeys(out) if u not in seen][:8]
+    out = [u for u in dict.fromkeys(out) if u not in seen]
+    # an international publisher lists one sitemap per edition: keep the English ones when there are any
+    en = [u for u in out if re.search(r'(/|_|-|\b)en([-_/.]|gb|us|$)|english|/uk/|-uk\b', u, re.I)]
+    return (en or out)[:8]
 
 
 def probe(out=REPORT):
@@ -297,7 +300,7 @@ def probe(out=REPORT):
             need += '. ' + s['note']
         rep['sources'].append({'id': s['id'], 'name': s['name'], 'group': s.get('group'), 'homepage': s['homepage'], 'status': st,
                                'workingFeeds': good, 'discovered': found, 'newest': newest, 'needs': need, 'tests': tests})
-        print(f"{s['name']:20} {st:26} {len(good)}/{len(tests)} feeds" + (f" | newest {newest['publishedAt']} {newest['title'][:60]}" if newest else
+        print(f"{s['name']:20} {st:26} {len(good)}/{len(tests)} feeds" + (f" | newest {newest['publishedAt']} {str(newest.get('title'))[:60]}" if newest else
               ' | ' + '; '.join(f"{x['url'][-40:]}: {x.get('error')}" for x in tests)[:300]))
     n_ok = sum(1 for x in rep['sources'] if x['status'] == 'operational')
     rep['summary'] = f"{n_ok} of {len(rep['sources'])} sources operational"
@@ -620,6 +623,8 @@ def sync(queue, decisions, arts, t):
             sd = a.get('sportsDesk') or {}
             if a.get('published', True) is not False:
                 x['st'] = 'published'
+            elif a.get('heldBy') == 'sports-rejected':
+                x['st'] = 'rejected'
             elif a.get('heldBy') == 'sports-review':
                 x['st'] = 'review'
             elif sd.get('approvedAt'):
@@ -694,7 +699,7 @@ def checks(n):
     rights = n.get('imageRights') or {}
     ok_img = bool(img) and str(img).startswith('img/news/') and os.path.exists(os.path.join(root, img)) and not n.get('imagePending') \
         and rights.get('status', 'VERIFIED') in ('VERIFIED', 'ATTRIBUTION_REQUIRED') and bool(n.get('imageLicense') or rights.get('license')) \
-        and sd.get('image') != 'rejected'
+        and not (sd.get('imageRejected') and sd.get('imageRejected') == img)
     out['verifiedPhoto'] = [ok_img, (f"{n.get('imageLicense') or rights.get('license')} photo" if ok_img else
                                      'no verified free-licence photo yet' if not img else 'photo not verified or rejected')]
     return out
@@ -783,6 +788,7 @@ def api_write(cfg, state, reqs, t, log, budget_s=420):
     ids = known_sources.collect()[0]
     n, refused = sw.build(c, a, now(), ids)
     sw.attribution_gate(n)
+    mark_draft(n, r, a, None, t)       # a draft from the start: the photo step never publishes it
     sw.save(n)
     ok, note = sw.attach_photo(n, a)
     n = json.load(open(os.path.join(NEWS, n['id'] + '.json'), encoding='utf-8'))

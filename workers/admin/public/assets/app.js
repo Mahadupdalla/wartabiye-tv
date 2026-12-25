@@ -175,6 +175,7 @@
     articles: { title: 'Articles', native: 'articles' },
     world: { title: 'World News', native: 'world' },
     sports: { title: 'Sports News', native: 'sports' },
+    sportsdesk: { title: 'Sports Desk', native: 'sportsdesk' },
     somalia: { title: 'Somalia News', native: 'somalia' },
     editor: { title: 'Full editor', cms: '#/collections/news', links: [['All articles', '#/collections/news'], ['New article', '#/collections/news/new'], ['World news sources', '#/collections/world'], ['Sports writer & sources', '#/collections/world/entries/sportsWriter'], ['Live scores settings', '#/collections/media/entries/sports']], note: 'Every field of every file. Saving here also publishes to the website.' },
     live: { title: 'LIVE News', native: 'live' },
