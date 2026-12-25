@@ -887,7 +887,7 @@
     var pg=el('div','wrap page tpage');
     // the four choices are the bar at the top of the page (#tpBar, index.html); here: the period, with Previous / Next
     var nav=el('div','tpnav');var prev=el('a','tpprev');prev.href=hubHash('xilli',{w:w,o:String(p.o+1)});prev.append(el('span',null,tr('tpPrev')));
-    var ttl=el('div','tpttl');ttl.append(el('h1',null,tpTitle(w,r)),el('p',null,tr(TP_SUB[w])));
+    var ttl=el('div','tpttl');ttl.append(el('h1',null,tpTitle(w,r)));  // (owner, 25 Dec 2026) no description line under the date
     var next=el('a','tpnext');next.append(el('span',null,tr('tpNext')));if(p.o>0)next.href=hubHash('xilli',{w:w,o:p.o>1?String(p.o-1):''});else{next.setAttribute('aria-disabled','true');next.className+=' off'}
     nav.append(prev,ttl,next);pg.append(nav);
     if(!loaded){pg.append(el('p','empty',loadError?tr('loadError').replace('{e}',loadError):tr('mosaicLoading')+'…'));V.append(pg);return}
