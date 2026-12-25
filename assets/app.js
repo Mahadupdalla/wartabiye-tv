@@ -848,6 +848,71 @@
     if(!l.length)w.append(el('p','empty',tr('savedEmpty')));else w.append(cardsGrid(l,false,'c4'));V.append(w);
   }
 
+  // ---------- NEWS BY DATE: Today / Week / Month / Year (owner's request, 25 Dec 2026) ----------
+  // #xilli?w=day|week|month|year[&o=<periods back>][&k=<part>]. Every period is split into smaller parts, in Mogadishu
+  // time (EAT): Today by hour, a week (Monday to Sunday) by day, a month by week (1-7, 8-14, 15-21, 22-28, 29-31) and a
+  // year by month. With no part chosen, each part shows its newest stories and a link to all of them; "Previous" and
+  // "Next" move one period back or forward. Only the stories the reader's language has are listed (as everywhere else).
+  var TP_MODES=['day','week','month','year'],TP_TAB={day:'tpDay',week:'tpWeek',month:'tpMonth',year:'tpYear'},
+    TP_SUB={day:'tpDaySub',week:'tpWeekSub',month:'tpMonthSub',year:'tpYearSub'},TP_PARTS={day:'tpHours',week:'tpDays',month:'tpWeeks',year:'tpMonths'},
+    TP_EACH={day:8,week:6,month:6,year:6};
+  function tpParams(h){var P=hashParams(h);var w=TP_MODES.indexOf(P.w)>=0?P.w:'day';var o=Math.max(0,Math.min(500,parseInt(P.o,10)||0));return {w:w,o:o,k:P.k||''}}
+  // the whole list is needed for a month, a year or any earlier period (the first, small list holds only the last 8 days)
+  function tpNeedsAll(h){var p=tpParams(h);return p.w==='month'||p.w==='year'||p.o>0}
+  function eat(t){return new Date(t+EAT_MS)}  // read with getUTC*: the date and time in Mogadishu
+  function tpRange(w,o){var now=Date.now(),d0=Math.floor((now+EAT_MS)/864e5)*864e5-EAT_MS,n=eat(now),y=n.getUTCFullYear(),m=n.getUTCMonth(),s;
+    if(w==='day'){s=d0-o*864e5;return [s,s+864e5]}
+    if(w==='week'){s=d0-((eat(d0).getUTCDay()+6)%7)*864e5-o*7*864e5;return [s,s+7*864e5]}
+    if(w==='month')return [Date.UTC(y,m-o,1)-EAT_MS,Date.UTC(y,m-o+1,1)-EAT_MS];
+    return [Date.UTC(y-o,0,1)-EAT_MS,Date.UTC(y-o+1,0,1)-EAT_MS]}
+  function p2(n){return String(n).padStart(2,'0')}
+  function tpKey(w,t,s){var e=eat(t);if(w==='day')return 'h'+e.getUTCHours();if(w==='week')return 'd'+Math.floor((t-s)/864e5);if(w==='month')return 'w'+(Math.floor((e.getUTCDate()-1)/7)+1);return 'm'+e.getUTCMonth()}
+  function monthYear(d){if(L!=='so')return fmt(d,{month:'long',year:'numeric'});var p=parts(d);return MONTHS[p.m]+' '+p.y}
+  function monthName(d){if(L!=='so')return fmt(d,{month:'long'});return MONTHS[parts(d).m]}
+  function dayRange(a,b){var x=new Date(a+12*3600e3),y=new Date(b-12*3600e3);var px=parts(x),py=parts(y);
+    if(px.m===py.m&&px.y===py.y&&L==='so')return px.d+'–'+py.d+' '+MONTHS[px.m]+' '+px.y;return dayMonth(x)+' – '+dayMonthYear(y)}
+  // the label of one part: [short label for its button, heading of its block]
+  function tpLabel(w,k,s){var n=+k.slice(1);
+    if(w==='day')return [p2(n)+':00',p2(n)+':00 – '+p2(n)+':59 (EAT)'];
+    if(w==='week'){var d=new Date(s+n*864e5+12*3600e3);var sh=L==='so'?DAYS[parts(d).wd]+' '+parts(d).d:fmt(d,{weekday:'short',day:'numeric'});return [sh,fullDate(d)]}
+    if(w==='month'){var mid=new Date(s+12*3600e3),p=parts(mid),last=new Date(Date.UTC(p.y,p.m+1,0)).getUTCDate();var a=s+(n-1)*7*864e5,b=s+Math.min(n*7,last)*864e5;
+      return [trf('tpWeekN',{n:n}),trf('tpWeekN',{n:n})+' · '+dayRange(a,b)]}
+    var md=new Date(Date.UTC(new Date(s+EAT_MS).getUTCFullYear(),n,15));return [monthName(md),monthYear(md)]}
+  function tpTitle(w,r){var a=new Date(r[0]+12*3600e3);if(w==='day')return fullDate(a);if(w==='week')return dayRange(r[0],r[1]);if(w==='month')return monthYear(a);return String(parts(a).y)}
+  // the bar at the top of every page: the current choice is marked
+  function tpMark(h){var p=h!=null?tpParams(h):null;document.querySelectorAll('#tpBar [data-tp]').forEach(function(a){var on=!!p&&a.dataset.tp===p.w;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+  function renderTime(h){
+    var V=$('pageView');V.innerHTML='';var p=tpParams(h),w=p.w,r=tpRange(w,p.o);
+    setTitle(tr(TP_TAB[w])+' · '+tr('tpLabel'));
+    var pg=el('div','wrap page tpage');
+    // the four choices are the bar at the top of the page (#tpBar, index.html); here: the period, with Previous / Next
+    var nav=el('div','tpnav');var prev=el('a','tpprev');prev.href=hubHash('xilli',{w:w,o:String(p.o+1)});prev.append(el('span',null,tr('tpPrev')));
+    var ttl=el('div','tpttl');ttl.append(el('h1',null,tpTitle(w,r)),el('p',null,tr(TP_SUB[w])));
+    var next=el('a','tpnext');next.append(el('span',null,tr('tpNext')));if(p.o>0)next.href=hubHash('xilli',{w:w,o:p.o>1?String(p.o-1):''});else{next.setAttribute('aria-disabled','true');next.className+=' off'}
+    nav.append(prev,ttl,next);pg.append(nav);
+    if(!loaded){pg.append(el('p','empty',loadError?tr('loadError').replace('{e}',loadError):tr('mosaicLoading')+'…'));V.append(pg);return}
+    if(PART&&tpNeedsAll(h)){pg.append(el('p','empty',tr('mosaicLoading')+'…'));V.append(pg);return}  // route() asked for the whole list; it draws again
+    // no earlier period with stories: no "Previous"
+    var oldest=Infinity;ALL.forEach(function(x){var t=tms(x);if(t&&t<oldest)oldest=t});if(!PART&&oldest>=r[0]){prev.removeAttribute('href');prev.setAttribute('aria-disabled','true');prev.className+=' off'}
+    var gp=trGap();if(gp)pg.append(gp);
+    var inP=newestFirst(items.filter(function(x){var t=tms(x);return t>=r[0]&&t<r[1]}));
+    var G={},order=[];inP.forEach(function(x){var k=tpKey(w,tms(x),r[0]);if(!G[k]){G[k]=[];order.push(k)}G[k].push(x)});
+    var info=el('div','blockhead');info.append(el('h2',null,trf('tpCount',{n:inP.length})));pg.append(info);
+    if(!inP.length){pg.append(el('p','empty',tr('tpEmpty')));V.append(pg);return}
+    // the parts in calendar order (00:00 → 23:00, Monday → Sunday, week 1 → 5, January → December)
+    var asc=order.slice().sort(function(a,b){return (+a.slice(1))-(+b.slice(1))});var k=G[p.k]?p.k:'';
+    var chips=[chip(tr('tpAll'),!k,hubHash('xilli',{w:w,o:p.o?String(p.o):'',k:''}),inP.length)];
+    asc.forEach(function(g){chips.push(chip(tpLabel(w,g,r[0])[0],g===k,hubHash('xilli',{w:w,o:p.o?String(p.o):'',k:g}),G[g].length))});
+    var cr=chipRow(tr(TP_PARTS[w]),chips);cr.className='tpparts';pg.append(cr);
+    if(k){var hb=el('div','blockhead tpgh');hb.append(el('h2',null,tpLabel(w,k,r[0])[1]),el('span',null,trf('tpCount',{n:G[k].length})));pg.append(hb);
+      var LI=el('div','list');pg.append(LI);V.append(pg);pager(LI,G[k],function(part){part.forEach(function(it){LI.append(row(it))})},null);return}
+    // every part, newest first, with its newest stories and a link to the rest
+    order.forEach(function(g){var sb=el('section','secblock tpgroup');var hb=el('div','blockhead tpgh');hb.append(el('h2',null,tpLabel(w,g,r[0])[1]));
+      var n=G[g].length;if(n>TP_EACH[w]){var a=el('a','all',tr('seeAll')+' ('+n+') →');a.href=hubHash('xilli',{w:w,o:p.o?String(p.o):'',k:g});hb.append(a)}else hb.append(el('span',null,trf('tpCount',{n:n})));
+      var LI=el('div','list');G[g].slice(0,TP_EACH[w]).forEach(function(it){LI.append(row(it))});sb.append(hb,LI);pg.append(sb)});
+    V.append(pg);
+  }
+
   // ---------- STATIC PAGES (data/pages.json, editable in /admin/) ----------
   var PAGE_ROUTES={'nagu-saabsan':'about',asturnaanta:'privacy',anshaxa:'editorial','siyaasadda-xayeysiiska':'adpolicy',saxitaannada:'corrections',shuruudaha:'terms'};
   function pageText(p){if(!p)return null;var t=p[L]&&p[L].title?p[L]:p.so;return t?{t:t,so:t===p.so&&L!=='so'}:null}
@@ -1225,9 +1290,10 @@
     var cat=base.indexOf('qayb-')===0?base.slice(5):null;
     // public match results are off (data/site.json sections.liveSports): the old LIVE Sports address opens the Sports news page
     if(base==='ciyaaraha-toos'&&(!SITE||!sec('liveSports'))){base=h='ciyaaraha';if(SITE&&(location.hash||'').indexOf('#ciyaaraha-toos')===0)history.replaceState(null,'',location.pathname+location.search+'#ciyaaraha')}
-    var page=!story&&!cat&&['ciyaaraha','caalamka','bariga-afrika','soomaaliya','wararka-tooska','muuqaal','toos','ciyaaraha-toos','raadi','kaydsan','xiriir','xayeysiimaha','nala-shaqee','ilaha-xaaladda','kaydka','mowduuc'].concat(Object.keys(PAGE_ROUTES)).indexOf(base)>=0?base:null;
+    var page=!story&&!cat&&['ciyaaraha','caalamka','bariga-afrika','soomaaliya','wararka-tooska','muuqaal','toos','ciyaaraha-toos','raadi','kaydsan','xiriir','xayeysiimaha','nala-shaqee','ilaha-xaaladda','kaydka','mowduuc','xilli'].concat(Object.keys(PAGE_ROUTES)).indexOf(base)>=0?base:null;
     var isHome=!story&&!page;
-    if(PART&&loaded&&(cat||query||['raadi','kaydsan','kaydka','mowduuc'].indexOf(base)>=0))needAll();
+    if(PART&&loaded&&(cat||query||['raadi','kaydsan','kaydka','mowduuc'].indexOf(base)>=0||(base==='xilli'&&tpNeedsAll(h))))needAll();
+    tpMark(base==='xilli'?h:null);
     $('homeView').hidden=!isHome;$('storyView').hidden=!story;$('pageView').hidden=!page;$('barnaamijyada').hidden=!isHome||!sec('programmes');
     var navKey=story?'':cat?'qayb-'+cat:page?page:(base===''||base==='hoyga'?'hoyga':'');
     document.querySelectorAll('[data-nav]').forEach(function(a){a.classList.toggle('on',a.dataset.nav===navKey);if(a.dataset.nav===navKey)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -1236,6 +1302,7 @@
     else if(page==='muuqaal')mediaPage('renderVideos',h);else if(page==='toos')mediaPage('renderLive',h);else if(page==='ciyaaraha-toos')mediaPage('renderSports',h);else if(page==='ciyaaraha')renderHub('sports',h);else if(page==='caalamka')renderHub('world',h);else if(page==='bariga-afrika')renderHub('somalia',h);else if(page==='soomaaliya')renderHub('soomaaliya',h);else if(page==='wararka-tooska')renderLiveNews();else if(page==='ilaha-xaaladda'){if(window.WT_MEDIA&&WT_MEDIA.sourceHealth)WT_MEDIA.sourceHealth($('pageView'))}
     else if(page==='kaydka'){setTitle(document.title.split(' | ')[0]);archiveLang()}
     else if(page==='mowduuc'){topicLang();var th=$('pageView').querySelector('h1');setTitle(th?th.textContent:'')}
+    else if(page==='xilli')renderTime(h);
     else if(page==='raadi')renderSearch(h);else if(page==='kaydsan')renderSaved();else if(page==='xiriir')renderContact();else if(page==='xayeysiimaha')renderAdsPage();else if(page==='nala-shaqee')renderPartnerPage();
     else if(page)renderStatic(PAGE_ROUTES[page]);
     else{setTitle(cat?catName(CATS.find(function(k){return slug(k)===cat})||cat):'');renderHome(cat);var target=h&&!cat&&h!=='hoyga'?document.getElementById(h):null;if(target)target.scrollIntoView();else if(cat||h==='hoyga')window.scrollTo(0,0)}
