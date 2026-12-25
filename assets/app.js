@@ -916,11 +916,17 @@
     function gh(g,n,more){var hb=el('div','tpgh');hb.append(el('i'),el('h2',null,tpLabel(w,g,r[0])[1]));
       if(more){var a=el('a','tpall',tr('seeAll')+' · '+n);a.href=hubHash('xilli',{w:w,o:p.o?String(p.o):'',k:g});hb.append(a)}else hb.append(el('span','tpn',trf('tpCount',{n:n})));return hb}
     if(k){var sb=el('section','tpgroup');sb.append(gh(k,G[k].length,false));var LI=el('div','list');sb.append(LI);pg.append(sb);V.append(pg);
-      pager(LI,G[k],function(part){part.forEach(function(it){LI.append(row(it))})},null);return}
-    // every part, newest first, with its newest stories and a link to the rest
-    order.forEach(function(g){var sb=el('section','tpgroup');var n=G[g].length;sb.append(gh(g,n,n>TP_EACH[w]));
-      var LI=el('div','list');G[g].slice(0,TP_EACH[w]).forEach(function(it){LI.append(row(it))});sb.append(LI);pg.append(sb)});
-    V.append(pg);
+      pager(LI,G[k],function(part){part.forEach(function(it){LI.append(row(it))})},null);
+      var top=tw.getBoundingClientRect().top+window.scrollY-90;if(window.scrollY>top)window.scrollTo(0,top);return}
+    // (owner, 25 Dec 2026: "separate them, now they are mixed") every part is its own box, newest part first, with its
+    // newest headlines only; a click on a box or a tile shows that part's stories alone, under its own heading
+    var grid=el('div','tpgrid');
+    order.forEach(function(g){var n=G[g].length,to=hubHash('xilli',{w:w,o:p.o?String(p.o):'',k:g});var bx=el('section','tpbox');
+      var hd=el('a','tpbh');hd.href=to;hd.append(el('h2',null,tpLabel(w,g,r[0])[1]),el('span','tpn',trf('tpCount',{n:n})));bx.append(hd);
+      var ul=el('div','tpitems');G[g].slice(0,4).forEach(function(it){var a=el('a','tpitem');a.href=href(it);var d=new Date(it.publishedAt),pt=parts(d);
+        var tx=el('span','tx');tx.append(tEl('b',null,it,'title'),el('small',null,(w==='day'?'':dayMonth(d)+' · ')+pt.t));a.append(ph(it,null,false,'96px'),tx);ul.append(a)});
+      bx.append(ul);var ft=el('a','tpall',tr('tpAll')+' · '+trf('tpCount',{n:n})+' →');ft.href=to;bx.append(ft);grid.append(bx)});
+    pg.append(grid);V.append(pg);
   }
 
   // ---------- STATIC PAGES (data/pages.json, editable in /admin/) ----------
