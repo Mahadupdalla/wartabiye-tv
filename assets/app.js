@@ -881,15 +881,22 @@
   function tpTitle(w,r){var a=new Date(r[0]+12*3600e3);if(w==='day')return fullDate(a);if(w==='week')return dayRange(r[0],r[1]);if(w==='month')return monthYear(a);return String(parts(a).y)}
   // the bar at the top of every page: the current choice is marked
   function tpMark(h){var p=h!=null?tpParams(h):null;document.querySelectorAll('#tpBar [data-tp],#tpHead [data-tp]').forEach(function(a){var on=!!p&&a.dataset.tp===p.w;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+  // small line icons of the four choices (also in the header, index.html); always with their own size
+  var TP_ICO={day:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',week:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14h1M11.5 14h1M15.5 14h1"/>',
+    month:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7 13.5h10M7 16.5h10"/>',year:'<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4 6.9 19.1l1-5.6-4.1-4 5.7-.8z"/>'};
+  function tpIco(w,n){var s=n||18;return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+TP_ICO[w]+'</svg>'}
   function renderTime(h){
     var V=$('pageView');V.innerHTML='';var p=tpParams(h),w=p.w,r=tpRange(w,p.o);
     setTitle(tr(TP_TAB[w])+' · '+tr('tpLabel'));
     var pg=el('div','wrap page tpage');
-    // the four choices are the bar at the top of the page (#tpBar, index.html); here: the period, with Previous / Next
-    var nav=el('div','tpnav');var prev=el('a','tpprev');prev.href=hubHash('xilli',{w:w,o:String(p.o+1)});prev.append(el('span',null,tr('tpPrev')));
-    var ttl=el('div','tpttl');ttl.append(el('h1',null,tpTitle(w,r)));  // (owner, 25 Dec 2026) no description line under the date
-    var next=el('a','tpnext');next.append(el('span',null,tr('tpNext')));if(p.o>0)next.href=hubHash('xilli',{w:w,o:p.o>1?String(p.o-1):''});else{next.setAttribute('aria-disabled','true');next.className+=' off'}
-    nav.append(prev,ttl,next);pg.append(nav);
+    // the four choices are in the header (#tpHead) or the slim bar (#tpBar, index.html); here: the period as a big card,
+    // with Previous / Next and the number of stories (premium look, owner's request 25 Dec 2026)
+    var hero=el('section','tphero');hero.dataset.w=w;
+    var prev=el('a','tpprev');prev.href=hubHash('xilli',{w:w,o:String(p.o+1)});prev.setAttribute('aria-label',tr('tpPrev'));prev.title=tr('tpPrev');
+    var next=el('a','tpnext');next.setAttribute('aria-label',tr('tpNext'));next.title=tr('tpNext');if(p.o>0)next.href=hubHash('xilli',{w:w,o:p.o>1?String(p.o-1):''});else{next.setAttribute('aria-disabled','true');next.className+=' off'}
+    var ttl=el('div','tpttl');var kk=el('span','tpkick');kk.innerHTML=tpIco(w,16);kk.append(tr(TP_TAB[w]));var stat=el('div','tpstat');
+    ttl.append(kk,el('h1',null,tpTitle(w,r)),stat);  // (owner, 25 Dec 2026) no description line under the date
+    hero.append(prev,ttl,next);pg.append(hero);
     if(!loaded){pg.append(el('p','empty',loadError?tr('loadError').replace('{e}',loadError):tr('mosaicLoading')+'…'));V.append(pg);return}
     if(PART&&tpNeedsAll(h)){pg.append(el('p','empty',tr('mosaicLoading')+'…'));V.append(pg);return}  // route() asked for the whole list; it draws again
     // no earlier period with stories: no "Previous"
@@ -897,19 +904,22 @@
     var gp=trGap();if(gp)pg.append(gp);
     var inP=newestFirst(items.filter(function(x){var t=tms(x);return t>=r[0]&&t<r[1]}));
     var G={},order=[];inP.forEach(function(x){var k=tpKey(w,tms(x),r[0]);if(!G[k]){G[k]=[];order.push(k)}G[k].push(x)});
-    var info=el('div','blockhead');info.append(el('h2',null,trf('tpCount',{n:inP.length})));pg.append(info);
+    stat.append(el('b',null,trf('tpCount',{n:inP.length})));
     if(!inP.length){pg.append(el('p','empty',tr('tpEmpty')));V.append(pg);return}
-    // the parts in calendar order (00:00 → 23:00, Monday → Sunday, week 1 → 5, January → December)
+    // the parts in calendar order (00:00 → 22:00, Monday → Sunday, week 1 → 5, January → December), as tiles with their count
     var asc=order.slice().sort(function(a,b){return (+a.slice(1))-(+b.slice(1))});var k=G[p.k]?p.k:'';
-    var chips=[chip(tr('tpAll'),!k,hubHash('xilli',{w:w,o:p.o?String(p.o):'',k:''}),inP.length)];
-    asc.forEach(function(g){chips.push(chip(tpLabel(w,g,r[0])[0],g===k,hubHash('xilli',{w:w,o:p.o?String(p.o):'',k:g}),G[g].length))});
-    var cr=chipRow(tr(TP_PARTS[w]),chips);cr.className='tpparts';pg.append(cr);
-    if(k){var hb=el('div','blockhead tpgh');hb.append(el('h2',null,tpLabel(w,k,r[0])[1]),el('span',null,trf('tpCount',{n:G[k].length})));pg.append(hb);
-      var LI=el('div','list');pg.append(LI);V.append(pg);pager(LI,G[k],function(part){part.forEach(function(it){LI.append(row(it))})},null);return}
+    function tile(label,on,to,n){var a=el('a','tptile'+(on?' on':''));a.href=to;if(on)a.setAttribute('aria-current','true');a.append(el('b',null,label),el('small',null,trf('tpCount',{n:n})));return a}
+    var tw=el('div','tpparts');tw.append(el('span','k',tr(TP_PARTS[w])));var tl=el('div','tptiles');
+    tl.append(tile(tr('tpAll'),!k,hubHash('xilli',{w:w,o:p.o?String(p.o):'',k:''}),inP.length));
+    asc.forEach(function(g){tl.append(tile(tpLabel(w,g,r[0])[0],g===k,hubHash('xilli',{w:w,o:p.o?String(p.o):'',k:g}),G[g].length))});
+    tw.append(tl);pg.append(tw);
+    function gh(g,n,more){var hb=el('div','tpgh');hb.append(el('i'),el('h2',null,tpLabel(w,g,r[0])[1]));
+      if(more){var a=el('a','tpall',tr('seeAll')+' · '+n);a.href=hubHash('xilli',{w:w,o:p.o?String(p.o):'',k:g});hb.append(a)}else hb.append(el('span','tpn',trf('tpCount',{n:n})));return hb}
+    if(k){var sb=el('section','tpgroup');sb.append(gh(k,G[k].length,false));var LI=el('div','list');sb.append(LI);pg.append(sb);V.append(pg);
+      pager(LI,G[k],function(part){part.forEach(function(it){LI.append(row(it))})},null);return}
     // every part, newest first, with its newest stories and a link to the rest
-    order.forEach(function(g){var sb=el('section','secblock tpgroup');var hb=el('div','blockhead tpgh');hb.append(el('h2',null,tpLabel(w,g,r[0])[1]));
-      var n=G[g].length;if(n>TP_EACH[w]){var a=el('a','all',tr('seeAll')+' ('+n+') →');a.href=hubHash('xilli',{w:w,o:p.o?String(p.o):'',k:g});hb.append(a)}else hb.append(el('span',null,trf('tpCount',{n:n})));
-      var LI=el('div','list');G[g].slice(0,TP_EACH[w]).forEach(function(it){LI.append(row(it))});sb.append(hb,LI);pg.append(sb)});
+    order.forEach(function(g){var sb=el('section','tpgroup');var n=G[g].length;sb.append(gh(g,n,n>TP_EACH[w]));
+      var LI=el('div','list');G[g].slice(0,TP_EACH[w]).forEach(function(it){LI.append(row(it))});sb.append(LI);pg.append(sb)});
     V.append(pg);
   }
 
