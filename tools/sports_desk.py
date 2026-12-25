@@ -48,7 +48,7 @@ SKIP = re.compile(r"\b(quiz|quizzes|live:|as it happened|live updates|live blog|
                   r"betting|odds|tips|predictions?|fantasy|crossword|newsletter|highlights|how to watch|tv channel|"
                   r"where to watch|live stream|best bets|picks?\b|parlay|promo code|bonus code|sportsbook|simulator|projections|mock draft|"
                   r"watch guide|best sports photos|in photos|test your|christmas quiz|bowl scores|schedule, games|tv schedule)\b", re.I)
-BREAKING = re.compile(r"\bbreaking\b|\bdies\b|\bdied\b|\bdeath\b|passed away|\bsacked\b|\bfired\b|\bresign|\bsteps down|"
+BREAKING = re.compile(r"(?<!-)\bbreaking\b(?!-)|\bdies\b|\bdied\b|\bdeath\b|passed away|\bsacked\b|\bfired\b|\bresign|\bsteps down|"
                       r"\bappointed\b|new (manager|head coach|coach)|\bsigns\b|\bcompletes?\b|\bseals\b|world record|\bbanned\b|"
                       r"\bsuspended\b|\barrest|ruled out|season-ending|\bacl\b|\bretire|crowned|wins? (the )?(title|league|cup|final|grand slam|world)|"
                       r"\bchampions?\b(?! league)|\bunveiled\b|\bofficial\b|\bconfirmed?\b", re.I)
