@@ -1,0 +1,1157 @@
+{
+ "about": "Result of tools/sports_desk.py probe on GitHub Actions: every candidate feed of each of the 20 sources, tested one by one (robots.txt respected). \"operational\" = at least one feed answers with dated, recent articles. The 5-minute check uses only the working feeds and re-tests the others every 6 hours.",
+ "checkedAt": "2026-12-25T17:02:39+03:00",
+ "sources": [
+  {
+   "id": "espn",
+   "name": "ESPN",
+   "group": "International Sports News",
+   "homepage": "https://www.espn.com/",
+   "status": "no-public-feed",
+   "workingFeeds": [],
+   "discovered": [],
+   "newest": null,
+   "needs": "No public RSS feed or open API at any known address: not collected",
+   "tests": [
+    {
+     "url": "https://www.espn.com/espn/rss/news",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.1
+    },
+    {
+     "url": "https://www.espn.com/espn/rss/soccer/news",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.espn.com/espn/rss/nba/news",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.espn.com/espn/rss/tennis/news",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.espn.com/espn/rss/f1/news",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.espn.com/espn/rss/rpm/news",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.espn.co.uk/espn/rss/news",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.espn.co.uk/espn/rss/football/news",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.1
+    },
+    {
+     "url": "https://www.espn.com/googlenewssitemap",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.espn.com/sitemap/news.xml",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.0
+    }
+   ]
+  },
+  {
+   "id": "skysports",
+   "name": "Sky Sports",
+   "group": "International Sports News",
+   "homepage": "https://www.skysports.com/",
+   "status": "operational",
+   "workingFeeds": [
+    "https://www.skysports.com/rss/12040",
+    "https://www.skysports.com/rss/11095",
+    "https://www.skysports.com/rss/12691",
+    "https://www.skysports.com/rss/11661",
+    "https://www.skysports.com/rss/12433"
+   ],
+   "discovered": [],
+   "newest": {
+    "title": "Scot Prem latest: Newell eyes hat-trick of festive derby wins against Hearts",
+    "url": "https://www.skysports.com/football/live-blog/12691/13176154/scottish-premiership-news-transfers-rumours-gossip-and-more",
+    "publishedAt": "2026-12-25T15:00:00+03:00"
+   },
+   "needs": "Nothing: public RSS / news sitemap, no API key (headline, link and time only)",
+   "tests": [
+    {
+     "url": "https://www.skysports.com/rss/12040",
+     "ok": true,
+     "items": 20,
+     "dated": 20,
+     "newest": {
+      "title": "Aston Villa latest: Buendia pens new Villa deal",
+      "url": "https://www.skysports.com/football/live-blog/12040/13025491/aston-villa-transfer-news-rumours-and-gossip-live-updates-and-latest-on-deals-signings-loans-and-contracts",
+      "publishedAt": "2026-12-25T13:03:00+03:00"
+     },
+     "seconds": 0.4
+    },
+    {
+     "url": "https://www.skysports.com/rss/11095",
+     "ok": true,
+     "items": 20,
+     "dated": 20,
+     "newest": {
+      "title": "Aston Villa latest: Buendia pens new Villa deal",
+      "url": "https://www.skysports.com/football/live-blog/11095/13025491/aston-villa-transfer-news-rumours-and-gossip-live-updates-and-latest-on-deals-signings-loans-and-contracts",
+      "publishedAt": "2026-12-25T13:03:00+03:00"
+     },
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.skysports.com/rss/12691",
+     "ok": true,
+     "items": 20,
+     "dated": 19,
+     "newest": {
+      "title": "Scot Prem latest: Newell eyes hat-trick of festive derby wins against Hearts",
+      "url": "https://www.skysports.com/football/live-blog/12691/13176154/scottish-premiership-news-transfers-rumours-gossip-and-more",
+      "publishedAt": "2026-12-25T15:00:00+03:00"
+     },
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.skysports.com/rss/11661",
+     "ok": true,
+     "items": 20,
+     "dated": 20,
+     "newest": {
+      "title": "Aston Villa latest: Buendia pens new Villa deal",
+      "url": "https://www.skysports.com/football/live-blog/11661/13025491/aston-villa-transfer-news-rumours-and-gossip-live-updates-and-latest-on-deals-signings-loans-and-contracts",
+      "publishedAt": "2026-12-25T13:03:00+03:00"
+     },
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.skysports.com/rss/12433",
+     "ok": true,
+     "items": 20,
+     "dated": 20,
+     "newest": {
+      "title": "The stories that defined sport in 2026",
+      "url": "https://www.skysports.com/football/news/12433/13619995/englands-familiar-failings-rory-mcilroy-goes-back-to-back-luke-littler-makes-more-history-the-stories-that-defined-sport-in-2026",
+      "publishedAt": "2026-12-25T11:00:00+03:00"
+     },
+     "seconds": 0.1
+    },
+    {
+     "url": "https://www.skysports.com/rss/12472",
+     "ok": false,
+     "items": 20,
+     "dated": 20,
+     "newest": {
+      "title": "Antonelli collects F1 championship trophy",
+      "url": "https://www.skysports.com/f1/news/12472/13622686/kimi-antonelli-collects-drivers-championship-trophy-for-2026-f1-title-win-at-fia-awards-with-mercedes-also-crowned",
+      "publishedAt": "2026-12-12T18:00:00+03:00"
+     },
+     "error": "stale: newest article 2026-12-12T18:00:00+03:00",
+     "seconds": 0.6
+    }
+   ]
+  },
+  {
+   "id": "bbcsport",
+   "name": "BBC Sport",
+   "group": "International Sports News",
+   "homepage": "https://www.bbc.com/sport",
+   "status": "operational",
+   "workingFeeds": [
+    "https://feeds.bbci.co.uk/sport/rss.xml",
+    "https://feeds.bbci.co.uk/sport/football/rss.xml",
+    "https://feeds.bbci.co.uk/sport/cricket/rss.xml",
+    "https://feeds.bbci.co.uk/sport/tennis/rss.xml",
+    "https://feeds.bbci.co.uk/sport/formula1/rss.xml",
+    "https://feeds.bbci.co.uk/sport/boxing/rss.xml",
+    "https://feeds.bbci.co.uk/sport/basketball/rss.xml"
+   ],
+   "discovered": [],
+   "newest": {
+    "title": "When England's players held a Christmas panto",
+    "url": "https://www.bbc.co.uk/sport/cricket/articles/cq622m64gd85o?at_medium=RSS&at_campaign=rss",
+    "publishedAt": "2026-12-25T15:04:29+03:00"
+   },
+   "needs": "Nothing: public RSS / news sitemap, no API key (headline, link and time only)",
+   "tests": [
+    {
+     "url": "https://feeds.bbci.co.uk/sport/rss.xml",
+     "ok": true,
+     "items": 75,
+     "dated": 75,
+     "newest": {
+      "title": "When England's players held a Christmas panto",
+      "url": "https://www.bbc.co.uk/sport/cricket/articles/cq622m64gd85o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-25T15:04:29+03:00"
+     },
+     "seconds": 0.3
+    },
+    {
+     "url": "https://feeds.bbci.co.uk/sport/football/rss.xml",
+     "ok": true,
+     "items": 85,
+     "dated": 85,
+     "newest": {
+      "title": "66 goals in 10 games - the most remarkable day in English football history?",
+      "url": "https://www.bbc.co.uk/sport/football/articles/cm4gny51z92yo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-25T15:02:24+03:00"
+     },
+     "seconds": 0.1
+    },
+    {
+     "url": "https://feeds.bbci.co.uk/sport/cricket/rss.xml",
+     "ok": true,
+     "items": 32,
+     "dated": 32,
+     "newest": {
+      "title": "When England's players held a Christmas panto",
+      "url": "https://www.bbc.co.uk/sport/cricket/articles/cq622m64gd85o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-25T15:04:29+03:00"
+     },
+     "seconds": 0.1
+    },
+    {
+     "url": "https://feeds.bbci.co.uk/sport/tennis/rss.xml",
+     "ok": true,
+     "items": 55,
+     "dated": 55,
+     "newest": {
+      "title": "Draper will not make injury comeback in Australia",
+      "url": "https://www.bbc.co.uk/sport/tennis/articles/cqj66kwld70do?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-24T21:41:07+03:00"
+     },
+     "seconds": 0.2
+    },
+    {
+     "url": "https://feeds.bbci.co.uk/sport/formula1/rss.xml",
+     "ok": true,
+     "items": 49,
+     "dated": 49,
+     "newest": {
+      "title": "Famous fans celebrate 50 years of Aardman's animation magic",
+      "url": "https://www.bbc.co.uk/iplayer/episode/m0033hjn?at_mid=lFkHAWY4c2&at_campaign=Cracking_Job_Gromit_Aardman_at_50&at_medium=display_ad&at_campaign_type=owned&at_nation=NET&at_audience_id=SS&at_product=iplayer&at_brand=m0033hjn&at_ptr_name=bbc&at_ptr_type=media&at_format=image&at_objective=consumption&at_link_title=Cracking_Job_Gromit_Aardman_at_50&at_bbc_team=BBC",
+      "publishedAt": "2026-12-22T01:01:00+03:00"
+     },
+     "seconds": 0.2
+    },
+    {
+     "url": "https://feeds.bbci.co.uk/sport/boxing/rss.xml",
+     "ok": true,
+     "items": 43,
+     "dated": 43,
+     "newest": {
+      "title": "Paul knocked out before farcical KSI confrontation",
+      "url": "https://www.bbc.co.uk/sport/boxing/articles/cq4gg74kz9eyo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-25T02:52:31+03:00"
+     },
+     "seconds": 0.3
+    },
+    {
+     "url": "https://feeds.bbci.co.uk/sport/basketball/rss.xml",
+     "ok": true,
+     "items": 17,
+     "dated": 17,
+     "newest": {
+      "title": "NBA approves new Las Vegas franchise worth reported $13bn",
+      "url": "https://www.bbc.co.uk/sport/basketball/articles/cm9qqvpyd8ydo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-23T02:50:17+03:00"
+     },
+     "seconds": 0.1
+    },
+    {
+     "url": "https://feeds.bbci.co.uk/sport/football/transfers/rss.xml",
+     "ok": false,
+     "items": 1,
+     "dated": 1,
+     "newest": {
+      "title": "All done deals from September-December 2026",
+      "url": "https://www.bbc.co.uk/sport/football/articles/cvgyxyxplkvo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-05T16:44:24+03:00"
+     },
+     "error": "stale: newest article 2026-12-05T16:44:24+03:00",
+     "seconds": 0.1
+    }
+   ]
+  },
+  {
+   "id": "reuters",
+   "name": "Reuters Sports",
+   "group": "International Sports News",
+   "homepage": "https://www.reuters.com/sports/",
+   "status": "blocked-robots",
+   "workingFeeds": [],
+   "discovered": [
+    "https://www.reuters.com/arc/outboundfeeds/news-sitemap-index/?outputType=xml"
+   ],
+   "newest": null,
+   "needs": "The site's robots.txt does not allow automated readers: not collected (never worked around). Reuters closed its public RSS in 2020; its content is licensed to paying clients (Reuters Connect).",
+   "tests": [
+    {
+     "url": "https://www.reuters.com/arc/outboundfeeds/v3/category/sports/?outputType=xml",
+     "ok": false,
+     "error": "robots.txt does not allow automated readers",
+     "seconds": 0.3
+    },
+    {
+     "url": "https://www.reuters.com/arc/outboundfeeds/news-sitemap/?outputType=xml",
+     "ok": false,
+     "error": "robots.txt does not allow automated readers",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.reuters.com/sports/rss",
+     "ok": false,
+     "error": "robots.txt does not allow automated readers",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.reuters.com/arc/outboundfeeds/news-sitemap-index/?outputType=xml",
+     "ok": false,
+     "error": "robots.txt does not allow automated readers",
+     "seconds": 0.0,
+     "discovered": true
+    }
+   ]
+  },
+  {
+   "id": "marca",
+   "name": "MARCA (English)",
+   "group": "International Sports News",
+   "homepage": "https://www.marca.com/en/",
+   "status": "operational",
+   "workingFeeds": [
+    "https://e00-marca.uecdn.es/rss/portada.xml",
+    "https://e00-marca.uecdn.es/rss/futbol/mercado-fichajes.xml"
+   ],
+   "discovered": [],
+   "newest": {
+    "title": "La normativa financiera de la Liga torpedea el encaje para Djaló",
+    "url": "https://www.marca.com/futbol/athletic/2026/12/25/normativa-financiera-liga-torpedea-encaje-djalo.html",
+    "publishedAt": "2026-12-25T12:01:53+03:00"
+   },
+   "needs": "Nothing: public RSS / news sitemap, no API key (headline, link and time only)",
+   "tests": [
+    {
+     "url": "https://e00-marca.uecdn.es/rss/portada.xml",
+     "ok": true,
+     "items": 75,
+     "dated": 75,
+     "newest": {
+      "title": "Rodri: \"Vengo a dar un empujón que sirva para ganar la Champions que se le resiste al Barça\"",
+      "url": "https://www.marca.com/futbol/barcelona/2026/12/23/rodri-vengo-dar-empujon-sirva-ganar-champions-le-resiste-barca.html",
+      "publishedAt": "2026-12-23T14:08:41+03:00"
+     },
+     "seconds": 0.4
+    },
+    {
+     "url": "https://e00-marca.uecdn.es/rss/futbol/primera-division.xml",
+     "ok": false,
+     "items": 49,
+     "dated": 49,
+     "newest": {
+      "title": "A qué hora es el Espanyol - Deportivo: horario y dónde ver hoy en TV y online el partido de LaLiga EA Sports",
+      "url": "https://www.marca.com/futbol/primera-division/2026/11/07/hora-espanyol-deportivo-horario-ver-hoy-tv-online-partido-laliga-ea-sports.html",
+      "publishedAt": "2026-11-07T10:34:55+03:00"
+     },
+     "error": "stale: newest article 2026-11-07T10:34:55+03:00",
+     "seconds": 0.3
+    },
+    {
+     "url": "https://e00-marca.uecdn.es/rss/futbol/mercado-fichajes.xml",
+     "ok": true,
+     "items": 50,
+     "dated": 50,
+     "newest": {
+      "title": "La normativa financiera de la Liga torpedea el encaje para Djaló",
+      "url": "https://www.marca.com/futbol/athletic/2026/12/25/normativa-financiera-liga-torpedea-encaje-djalo.html",
+      "publishedAt": "2026-12-25T12:01:53+03:00"
+     },
+     "seconds": 0.2
+    },
+    {
+     "url": "https://e00-marca.uecdn.es/rss/futbol/champions-league.xml",
+     "ok": false,
+     "items": 40,
+     "dated": 40,
+     "newest": {
+      "title": "\"A Vinicius hay que recuperarle desde el banquillo y metiéndolo poco a poco\"",
+      "url": "https://www.marca.com/radio/2026/11/05/vinicius-hay-recuperarle-banquillo-metiendolo-poco-poco.html",
+      "publishedAt": "2026-11-05T18:56:17+03:00"
+     },
+     "error": "stale: newest article 2026-11-05T18:56:17+03:00",
+     "seconds": 0.1
+    },
+    {
+     "url": "https://e00-marca.uecdn.es/rss/en/index.xml",
+     "ok": false,
+     "items": 31,
+     "dated": 31,
+     "newest": {
+      "title": "Dianna Russini still in shock after Mike Vrabel scandal and now has one thing on her mind... and it's not her husband!",
+      "url": "https://www.marca.com/en/nfl/new-england-patriots/2026/04/28/69f0818822601d522d8b45a9.html",
+      "publishedAt": "2026-04-28T14:26:43+03:00"
+     },
+     "error": "stale: newest article 2026-04-28T14:26:43+03:00",
+     "seconds": 0.3
+    }
+   ]
+  },
+  {
+   "id": "goal",
+   "name": "GOAL",
+   "group": "International Sports News",
+   "homepage": "https://www.goal.com/",
+   "status": "operational",
+   "workingFeeds": [
+    "https://www.goal.com/en/sitemap/google-news.xml",
+    "https://www.goal.com/en/sitemap/editorial-news.xml",
+    "https://www.goal.com/en-gb/sitemap/google-news.xml",
+    "https://www.goal.com/en-us/sitemap/google-news.xml"
+   ],
+   "discovered": [],
+   "newest": {
+    "title": "Man Utd target shock reunion for former Arsenal striker as Mauricio Pochettino seeks reinforcements",
+    "url": "https://www.goal.com/en/news/man-utd-folargin-balogun-ex-arsenal-striker-mauricio-pochettino-usmnt/bltb79d411e4deb9904",
+    "publishedAt": "2026-12-25T16:56:15+03:00"
+   },
+   "needs": "Nothing: public RSS / news sitemap, no API key (headline, link and time only)",
+   "tests": [
+    {
+     "url": "https://www.goal.com/en/sitemap/google-news.xml",
+     "ok": true,
+     "items": 363,
+     "dated": 363,
+     "newest": {
+      "title": "Man Utd target shock reunion for former Arsenal striker as Mauricio Pochettino seeks reinforcements",
+      "url": "https://www.goal.com/en/news/man-utd-folargin-balogun-ex-arsenal-striker-mauricio-pochettino-usmnt/bltb79d411e4deb9904",
+      "publishedAt": "2026-12-25T16:56:15+03:00"
+     },
+     "seconds": 0.3
+    },
+    {
+     "url": "https://www.goal.com/en/sitemap/editorial-news.xml",
+     "ok": true,
+     "items": 5000,
+     "dated": 5000,
+     "newest": {
+      "title": "Florentino Perez Joan Laporta",
+      "url": "https://www.goal.com/en/news/barcelona-plan-happy-decision-in-madrid-ahead-of-the-clasico/blt1efbaa7130398fa9",
+      "publishedAt": "2026-12-25T03:05:59+03:00"
+     },
+     "seconds": 0.3
+    },
+    {
+     "url": "https://www.goal.com/en-gb/sitemap/google-news.xml",
+     "ok": true,
+     "items": 152,
+     "dated": 152,
+     "newest": {
+      "title": "Man Utd target shock reunion for former Arsenal striker as Mauricio Pochettino seeks reinforcements",
+      "url": "https://www.goal.com/en-gb/news/man-utd-folargin-balogun-ex-arsenal-striker-mauricio-pochettino-usmnt/bltb79d411e4deb9904",
+      "publishedAt": "2026-12-25T16:56:15+03:00"
+     },
+     "seconds": 0.3
+    },
+    {
+     "url": "https://www.goal.com/en-us/sitemap/google-news.xml",
+     "ok": true,
+     "items": 195,
+     "dated": 195,
+     "newest": {
+      "title": "Man Utd target shock reunion for former Arsenal striker as Mauricio Pochettino seeks reinforcements",
+      "url": "https://www.goal.com/en-us/news/man-utd-folargin-balogun-ex-arsenal-striker-mauricio-pochettino-usmnt/bltb79d411e4deb9904",
+      "publishedAt": "2026-12-25T16:56:15+03:00"
+     },
+     "seconds": 0.1
+    },
+    {
+     "url": "https://www.goal.com/feeds/en/news",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.goal.com/en/feeds/news?fmt=rss",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.1
+    }
+   ]
+  },
+  {
+   "id": "athletic",
+   "name": "The Athletic",
+   "group": "International Sports News",
+   "homepage": "https://www.nytimes.com/athletic/",
+   "status": "operational",
+   "workingFeeds": [
+    "https://www.nytimes.com/athletic/rss/news/",
+    "https://www.nytimes.com/athletic/rss/football/",
+    "https://www.nytimes.com/athletic/rss/nba/"
+   ],
+   "discovered": [],
+   "newest": {
+    "title": "NBA Christmas schedule, live updates: Spurs vs. Knicks rematch, LeBron James’ return to Los Angeles highlight 5-game slate",
+    "url": "https://www.nytimes.com/athletic/live-blogs/nba-christmas-day-games-schedule-scores-knicks-spurs-heat-celtics-76ers-lakers-thunder-timberwolves-nuggets-warriors/q59CFAVcmiV3/",
+    "publishedAt": "2026-12-25T17:00:05+03:00"
+   },
+   "needs": "Nothing: public RSS / news sitemap, no API key (headline, link and time only); full articles need a subscription (free headlines are used, facts confirmed elsewhere)",
+   "tests": [
+    {
+     "url": "https://www.nytimes.com/athletic/rss/news/",
+     "ok": true,
+     "items": 100,
+     "dated": 100,
+     "newest": {
+      "title": "NBA Christmas schedule, live updates: Spurs vs. Knicks rematch, LeBron James’ return to Los Angeles highlight 5-game slate",
+      "url": "https://www.nytimes.com/athletic/live-blogs/nba-christmas-day-games-schedule-scores-knicks-spurs-heat-celtics-76ers-lakers-thunder-timberwolves-nuggets-warriors/q59CFAVcmiV3/",
+      "publishedAt": "2026-12-25T17:00:05+03:00"
+     },
+     "seconds": 0.3
+    },
+    {
+     "url": "https://www.nytimes.com/athletic/rss/football/",
+     "ok": true,
+     "items": 100,
+     "dated": 100,
+     "newest": {
+      "title": "What links Harry Potter, Barbie dolls, boutique hotels and Disney+?",
+      "url": "https://www.nytimes.com/athletic/7722424/2026/12/25/lionel-messi-business-empire-harry-potter-barbie-dolls-hotels/",
+      "publishedAt": "2026-12-25T08:15:30+03:00"
+     },
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.nytimes.com/athletic/rss/football/premier-league/",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.4
+    },
+    {
+     "url": "https://www.nytimes.com/athletic/rss/nba/",
+     "ok": true,
+     "items": 100,
+     "dated": 100,
+     "newest": {
+      "title": "As LeBron returns to L.A., he's been everything the Sixers thought he would be",
+      "url": "https://www.nytimes.com/athletic/7886903/2026/12/25/lebron-james-sixers-lakers-christmas-day-return/",
+      "publishedAt": "2026-12-25T13:32:02+03:00"
+     },
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.nytimes.com/athletic/rss/football/transfers/",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.3
+    }
+   ]
+  },
+  {
+   "id": "cbssports",
+   "name": "CBS Sports",
+   "group": "International Sports News",
+   "homepage": "https://www.cbssports.com/",
+   "status": "operational",
+   "workingFeeds": [
+    "https://www.cbssports.com/rss/headlines/",
+    "https://www.cbssports.com/rss/headlines/soccer/",
+    "https://www.cbssports.com/rss/headlines/nba/",
+    "https://www.cbssports.com/rss/headlines/boxing/"
+   ],
+   "discovered": [],
+   "newest": {
+    "title": "NBA's Christmas Day slate: Expert picks for Knicks vs. Spurs, Lakers vs. 76ers and more",
+    "url": "https://www.cbssports.com/nba/news/nba-christmas-day-2026-expert-picks-predictions/",
+    "publishedAt": "2026-12-25T16:48:28+03:00"
+   },
+   "needs": "Nothing: public RSS / news sitemap, no API key (headline, link and time only)",
+   "tests": [
+    {
+     "url": "https://www.cbssports.com/rss/headlines/",
+     "ok": true,
+     "items": 36,
+     "dated": 36,
+     "newest": {
+      "title": "NBA's Christmas Day slate: Expert picks for Knicks vs. Spurs, Lakers vs. 76ers and more",
+      "url": "https://www.cbssports.com/nba/news/nba-christmas-day-2026-expert-picks-predictions/",
+      "publishedAt": "2026-12-25T16:48:28+03:00"
+     },
+     "seconds": 0.1
+    },
+    {
+     "url": "https://www.cbssports.com/rss/headlines/soccer/",
+     "ok": true,
+     "items": 36,
+     "dated": 36,
+     "newest": {
+      "title": "EFL Boxing Day preview: Notable storylines, how to watch the Championship",
+      "url": "https://www.cbssports.com/soccer/news/efl-boxing-day-preview-notable-storylines-how-to-watch-to-watch-championship/",
+      "publishedAt": "2026-12-24T20:16:07+03:00"
+     },
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.cbssports.com/rss/headlines/nba/",
+     "ok": true,
+     "items": 36,
+     "dated": 36,
+     "newest": {
+      "title": "Best NBA Christmas Day odds, parlay: Unwrapping a +600 five-legger featuring Spurs-Knicks & 76ers-Lakers",
+      "url": "https://www.cbssports.com/betting/news/best-nba-christmas-day-odds-parlay-unwrapping-a-600-five-legger-featuring-spurs-knicks-76ers-lakers/",
+      "publishedAt": "2026-12-25T13:13:17+03:00"
+     },
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.cbssports.com/rss/headlines/tennis/",
+     "ok": false,
+     "items": 36,
+     "dated": 36,
+     "newest": {
+      "title": "Dodgers take NLDS lead, Padres extend series vs. Brewers; Pete Prisco's Week 5 NFL Power Rankings",
+      "url": "https://www.cbssports.com/mlb/news/dodgers-take-nlds-lead-padres-extend-series-vs-brewers-pete-priscos-week-5-nfl-power-rankings/",
+      "publishedAt": "2026-10-07T15:58:25+03:00"
+     },
+     "error": "stale: newest article 2026-10-07T15:58:25+03:00",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.cbssports.com/rss/headlines/boxing/",
+     "ok": true,
+     "items": 36,
+     "dated": 36,
+     "newest": {
+      "title": "Jake Paul vs. Cedric Doumbe odds, picks: Use FanDuel promo code to get $150 bonus bets for Christmas Eve bout",
+      "url": "https://www.cbssports.com/betting/news/jake-paul-cedric-doumbe-odds-picks-use-fanduel-promo-code-to-get-150-bonus-bets-christmas-eve-bout/",
+      "publishedAt": "2026-12-24T22:36:43+03:00"
+     },
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.cbssports.com/rss/headlines/mma/",
+     "ok": false,
+     "items": 36,
+     "dated": 36,
+     "newest": {
+      "title": "Texas Tech loses QB days before CFP kicks off; Buccaneers' Bucky Irving might be retiring",
+      "url": "https://www.cbssports.com/college-football/news/texas-tech-loses-qb-days-before-cfp-kicks-off-buccaneers-bucky-irving-might-be-retiring/",
+      "publishedAt": "2026-12-16T17:04:17+03:00"
+     },
+     "error": "stale: newest article 2026-12-16T17:04:17+03:00",
+     "seconds": 0.0
+    }
+   ]
+  },
+  {
+   "id": "sofascore",
+   "name": "SofaScore",
+   "group": "Live Scores and Statistics",
+   "homepage": "https://www.sofascore.com/",
+   "status": "blocked-robots",
+   "workingFeeds": [],
+   "discovered": [],
+   "newest": null,
+   "needs": "The site's robots.txt does not allow automated readers: not collected (never worked around). No public news feed or open API; its data API is private (terms forbid automated use). Live data is licensed commercially.",
+   "tests": [
+    {
+     "url": "https://www.sofascore.com/news/feed",
+     "ok": false,
+     "error": "robots.txt does not allow automated readers",
+     "seconds": 0.1
+    },
+    {
+     "url": "https://www.sofascore.com/news/rss",
+     "ok": false,
+     "error": "robots.txt does not allow automated readers",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.sofascore.com/sitemap-news.xml",
+     "ok": false,
+     "error": "robots.txt does not allow automated readers",
+     "seconds": 0.0
+    }
+   ]
+  },
+  {
+   "id": "flashscore",
+   "name": "Flashscore",
+   "group": "Live Scores and Statistics",
+   "homepage": "https://www.flashscore.com/",
+   "status": "operational",
+   "workingFeeds": [
+    "https://www.flashscore.com/sitemap/fsnews-sitemap-news.xml"
+   ],
+   "discovered": [],
+   "newest": {
+    "title": null,
+    "url": "https://www.flashscore.com/news/most-read/",
+    "publishedAt": "2026-12-25T16:54:33+03:00"
+   },
+   "needs": "Nothing: public RSS / news sitemap, no API key (headline, link and time only)",
+   "tests": [
+    {
+     "url": "https://www.flashscore.com/sitemap/fsnews-sitemap-news.xml",
+     "ok": true,
+     "items": 81,
+     "dated": 81,
+     "newest": {
+      "title": null,
+      "url": "https://www.flashscore.com/news/most-read/",
+      "publishedAt": "2026-12-25T16:54:33+03:00"
+     },
+     "seconds": 1.3
+    },
+    {
+     "url": "https://www.flashscore.com/news/rss/",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.flashscore.com/rss/",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 1.0
+    },
+    {
+     "url": "https://www.flashscore.com/sitemap-news.xml",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.1
+    }
+   ]
+  },
+  {
+   "id": "livescore",
+   "name": "LiveScore",
+   "group": "Live Scores and Statistics",
+   "homepage": "https://www.livescore.com/",
+   "status": "no-public-feed",
+   "workingFeeds": [],
+   "discovered": [
+    "https://www.livescore.com/en/news/sitemap_partners.xml"
+   ],
+   "newest": null,
+   "needs": "No public RSS feed or open API at any known address: not collected. No public feed or API; live data is licensed commercially.",
+   "tests": [
+    {
+     "url": "https://www.livescore.com/en/news/rss/",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.9
+    },
+    {
+     "url": "https://www.livescore.com/en/news/feed/",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.7
+    },
+    {
+     "url": "https://www.livescore.com/sitemap-news.xml",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.livescore.com/en/news/sitemap_partners.xml",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.1,
+     "discovered": true
+    }
+   ]
+  },
+  {
+   "id": "worldfootball",
+   "name": "WorldFootball.net",
+   "group": "Live Scores and Statistics",
+   "homepage": "https://www.worldfootball.net/",
+   "status": "refuses-automated-access",
+   "workingFeeds": [],
+   "discovered": [],
+   "newest": null,
+   "needs": "The site refuses automated readers (HTTP 401/403/406/429): not collected (never worked around). A licence from the publisher would be needed. A statistics database; no documented feed or API.",
+   "tests": [
+    {
+     "url": "https://www.worldfootball.net/rss/news/",
+     "ok": false,
+     "error": "HTTP 403 (the site refuses automated readers)",
+     "seconds": 0.1
+    },
+    {
+     "url": "https://www.worldfootball.net/rss/",
+     "ok": false,
+     "error": "HTTP 403 (the site refuses automated readers)",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.worldfootball.net/news/rss/",
+     "ok": false,
+     "error": "HTTP 403 (the site refuses automated readers)",
+     "seconds": 0.0
+    }
+   ]
+  },
+  {
+   "id": "espncricinfo",
+   "name": "ESPNcricinfo",
+   "group": "Cricket",
+   "homepage": "https://www.espncricinfo.com/",
+   "status": "blocked-robots",
+   "workingFeeds": [],
+   "discovered": [],
+   "newest": null,
+   "needs": "The site's robots.txt does not allow automated readers: not collected (never worked around)",
+   "tests": [
+    {
+     "url": "https://www.espncricinfo.com/rss/content/story/feeds/0.xml",
+     "ok": false,
+     "error": "robots.txt does not allow automated readers",
+     "seconds": 0.1
+    },
+    {
+     "url": "https://www.espncricinfo.com/rss/content/story/feeds/6.xml",
+     "ok": false,
+     "error": "robots.txt does not allow automated readers",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://static.espncricinfo.com/rss/livescores.xml",
+     "ok": false,
+     "error": "robots.txt does not allow automated readers",
+     "seconds": 1.1
+    }
+   ]
+  },
+  {
+   "id": "cricbuzz",
+   "name": "Cricbuzz",
+   "group": "Cricket",
+   "homepage": "https://www.cricbuzz.com/",
+   "status": "blocked-robots",
+   "workingFeeds": [],
+   "discovered": [],
+   "newest": null,
+   "needs": "The site's robots.txt does not allow automated readers: not collected (never worked around)",
+   "tests": [
+    {
+     "url": "https://www.cricbuzz.com/rss-feed/cricket-news",
+     "ok": false,
+     "error": "robots.txt does not allow automated readers",
+     "seconds": 0.2
+    },
+    {
+     "url": "https://live-feeds.cricbuzz.com/CricbuzzFeed",
+     "ok": false,
+     "error": "URLError: <urlopen error [Errno -2] Name or service not known>",
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.cricbuzz.com/sitemap-news.xml",
+     "ok": false,
+     "error": "robots.txt does not allow automated readers",
+     "seconds": 0.0
+    }
+   ]
+  },
+  {
+   "id": "atp",
+   "name": "ATP Tour",
+   "group": "Tennis",
+   "homepage": "https://www.atptour.com/",
+   "status": "refuses-automated-access",
+   "workingFeeds": [],
+   "discovered": [],
+   "newest": null,
+   "needs": "The site refuses automated readers (HTTP 401/403/406/429): not collected (never worked around). A licence from the publisher would be needed",
+   "tests": [
+    {
+     "url": "https://www.atptour.com/en/media/rss-feed/xml-feed",
+     "ok": false,
+     "error": "HTTP 403 (the site refuses automated readers)",
+     "seconds": 0.1
+    },
+    {
+     "url": "https://www.atptour.com/en/media/rss-feed/xml-feed?category=news",
+     "ok": false,
+     "error": "HTTP 403 (the site refuses automated readers)",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.atptour.com/sitemap-news.xml",
+     "ok": false,
+     "error": "HTTP 403 (the site refuses automated readers)",
+     "seconds": 0.0
+    }
+   ]
+  },
+  {
+   "id": "wta",
+   "name": "WTA",
+   "group": "Tennis",
+   "homepage": "https://www.wtatennis.com/",
+   "status": "operational",
+   "workingFeeds": [
+    "https://www.wtatennis.com/sitemap/articles.xml"
+   ],
+   "discovered": [
+    "https://www.wtatennis.com/sitemap/articles.xml"
+   ],
+   "newest": {
+    "title": null,
+    "url": "https://www.wtatennis.com/news/4620643/5-wta-players-we-cant-wait-to-see-return-mboko-raducanu-jabeur-baptiste-anisimova",
+    "publishedAt": "2026-12-25T11:17:38+03:00"
+   },
+   "needs": "Nothing: public RSS / news sitemap, no API key (headline, link and time only)",
+   "tests": [
+    {
+     "url": "https://www.wtatennis.com/rss",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.wtatennis.com/news/rss",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.wtatennis.com/sitemap-news.xml",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.wtatennis.com/sitemap.xml",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.wtatennis.com/sitemap/articles.xml",
+     "ok": true,
+     "items": 1000,
+     "dated": 1000,
+     "newest": {
+      "title": null,
+      "url": "https://www.wtatennis.com/news/4620643/5-wta-players-we-cant-wait-to-see-return-mboko-raducanu-jabeur-baptiste-anisimova",
+      "publishedAt": "2026-12-25T11:17:38+03:00"
+     },
+     "seconds": 0.1,
+     "discovered": true
+    }
+   ]
+  },
+  {
+   "id": "nba",
+   "name": "NBA",
+   "group": "Basketball",
+   "homepage": "https://www.nba.com/",
+   "status": "operational",
+   "workingFeeds": [
+    "https://www.nba.com/sitemap_news.xml"
+   ],
+   "discovered": [
+    "https://www.nba.com/sitemap_news.xml"
+   ],
+   "newest": null,
+   "needs": "Nothing: public RSS / news sitemap, no API key (headline, link and time only)",
+   "tests": [
+    {
+     "url": "https://www.nba.com/news/rss.xml",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 1.1
+    },
+    {
+     "url": "https://www.nba.com/rss/nba_rss.xml",
+     "ok": false,
+     "error": "HTTP 404 (no feed at this address)",
+     "seconds": 0.1
+    },
+    {
+     "url": "https://www.nba.com/sitemap/news.xml",
+     "ok": false,
+     "error": "HTTP 403 (the site refuses automated readers)",
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.nba.com/news/sitemap.xml",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.nba.com/sitemap_news.xml",
+     "ok": true,
+     "items": 24,
+     "dated": 0,
+     "newest": {
+      "title": "Starting 5: Young stars shine, 30 teams in action tonight",
+      "url": "https://www.nba.com/news/starting-5-december-23-2026",
+      "publishedAt": null
+     },
+     "undated": true,
+     "note": "no publication times in the feed: the collection time is recorded instead",
+     "seconds": 0.1,
+     "discovered": true
+    }
+   ]
+  },
+  {
+   "id": "formula1",
+   "name": "Formula 1",
+   "group": "Formula 1",
+   "homepage": "https://www.formula1.com/",
+   "status": "operational",
+   "workingFeeds": [
+    "https://www.formula1.com/en/latest/all.xml",
+    "https://www.formula1.com/content/fom-website/en/latest/all.xml"
+   ],
+   "discovered": [],
+   "newest": null,
+   "needs": "Nothing: public RSS / news sitemap, no API key (headline, link and time only)",
+   "tests": [
+    {
+     "url": "https://www.formula1.com/en/latest/all.xml",
+     "ok": true,
+     "items": 10,
+     "dated": 0,
+     "newest": {
+      "title": "Haas’ best and worst moments from 2026",
+      "url": "https://www.formula1.com/en/latest/article/end-of-year-report-haas-best-and-worst-moments-from-2026-and-driver-head-to-heads.4hszpYZAH0ulQJtu9GrCgU",
+      "publishedAt": null
+     },
+     "undated": true,
+     "note": "no publication times in the feed: the collection time is recorded instead",
+     "seconds": 0.2
+    },
+    {
+     "url": "https://www.formula1.com/content/fom-website/en/latest/all.xml",
+     "ok": true,
+     "items": 10,
+     "dated": 0,
+     "newest": {
+      "title": "Haas’ best and worst moments from 2026",
+      "url": "https://www.formula1.com/en/latest/article/end-of-year-report-haas-best-and-worst-moments-from-2026-and-driver-head-to-heads.4hszpYZAH0ulQJtu9GrCgU",
+      "publishedAt": null
+     },
+     "undated": true,
+     "note": "no publication times in the feed: the collection time is recorded instead",
+     "seconds": 0.1
+    }
+   ]
+  },
+  {
+   "id": "espnboxing",
+   "name": "ESPN Boxing",
+   "group": "Boxing and MMA",
+   "homepage": "https://www.espn.com/boxing/",
+   "status": "no-public-feed",
+   "workingFeeds": [],
+   "discovered": [],
+   "newest": null,
+   "needs": "No public RSS feed or open API at any known address: not collected",
+   "tests": [
+    {
+     "url": "https://www.espn.com/espn/rss/boxing/news",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.espn.com/espn/rss/mma/news",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.espn.com/boxing/googlenewssitemap",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 0.0
+    }
+   ]
+  },
+  {
+   "id": "ufc",
+   "name": "UFC",
+   "group": "Boxing and MMA",
+   "homepage": "https://www.ufc.com/",
+   "status": "operational",
+   "workingFeeds": [
+    "https://www.ufc.com/rss/news"
+   ],
+   "discovered": [],
+   "newest": {
+    "title": "The Fights | UFC.com 2026 Awards",
+    "url": "https://www.ufc.com/news/the-fights-ufccom-2026-awards",
+    "publishedAt": "2026-12-24T19:00:00+03:00"
+   },
+   "needs": "Nothing: public RSS / news sitemap, no API key (headline, link and time only)",
+   "tests": [
+    {
+     "url": "https://www.ufc.com/rss/news",
+     "ok": true,
+     "items": 30,
+     "dated": 30,
+     "newest": {
+      "title": "The Fights | UFC.com 2026 Awards",
+      "url": "https://www.ufc.com/news/the-fights-ufccom-2026-awards",
+      "publishedAt": "2026-12-24T19:00:00+03:00"
+     },
+     "seconds": 0.1
+    },
+    {
+     "url": "https://www.ufc.com/rss.xml",
+     "ok": false,
+     "items": 10,
+     "dated": 10,
+     "newest": {
+      "title": "UFC Fight Night",
+      "url": "https://www.ufc.com/event/ufc-fight-night-march-20-2027",
+      "publishedAt": "2026-12-16T19:23:46+03:00"
+     },
+     "error": "stale: newest article 2026-12-16T19:23:46+03:00",
+     "seconds": 0.0
+    },
+    {
+     "url": "https://www.ufc.com/news/rss",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 1.1
+    },
+    {
+     "url": "https://www.ufc.com/sitemap-news.xml",
+     "ok": false,
+     "error": "ValueError: not a feed (the address answers with a web page)",
+     "seconds": 1.0
+    }
+   ]
+  }
+ ],
+ "summary": "11 of 20 sources operational"
+}
