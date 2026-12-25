@@ -394,6 +394,7 @@
       h('p', { text: STORE.articles.length + ' articles in the website files (' + STORE.articles.filter(function (a) { return a.published !== false; }).length + ' published). This is the same content readers see on wartabiyetv.com.' })),
       h('div', { class: 'actions' },
         h('button', { class: 'btn primary', type: 'button', html: W().ic('plus') + '<span>New article</span>', onclick: function () { openEditor(el, null); } }),
+        F.section === 'sports' && window.WTV_DESK ? h('a', { class: 'btn primary', href: '#sportsdesk', html: W().ic('layers') + '<span>Sports Desk (20 sources)</span>', title: 'The 20 international sports sources: Pending Review queue, drafts, sources, categories and settings' }) : null,
         F.section === 'sports' && window.WTV_SPORTS ? h('button', { class: 'btn primary', type: 'button', html: W().ic('refresh') + '<span>Fetch Sports News &amp; Free Images</span>', title: 'Sports drafts waiting for a photo: find a free-licence photo for each, preview, swap, and publish them all in one commit', onclick: function () { window.WTV_SPORTS.open(function () { drawList(el); }); } }) : null,
         h('button', { class: 'btn', type: 'button', html: W().ic('refresh') + '<span>Reload</span>', onclick: function () { el.innerHTML = ''; el.append(loadingBox()); load(true).then(function () { drawList(el); }, function (e) { failBox(el, e, function () { drawList(el); }); }); } })));
     el.append(head);

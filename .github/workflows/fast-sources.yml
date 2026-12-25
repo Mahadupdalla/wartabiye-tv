@@ -47,7 +47,7 @@ jobs:
         with:
           fetch-depth: 300   # enough history to read when each article file first reached main
       - name: Self-test (no network)
-        run: python3 tools/fast_monitor.py test && python3 tools/live_feeds.py test && python3 tools/live_updates.py test && python3 tools/sports_results.py test && python3 tools/sports_writer.py test && python3 tools/sports_sources.py test && python3 tools/sports_publishers.py test && python3 tools/news_writer.py test && python3 tools/automation_watchdog.py test && python3 tools/quarantine.py test && bash -n tools/fast_loop.sh
+        run: python3 tools/fast_monitor.py test && python3 tools/sports_desk.py test && python3 tools/live_feeds.py test && python3 tools/live_updates.py test && python3 tools/sports_results.py test && python3 tools/sports_writer.py test && python3 tools/sports_sources.py test && python3 tools/sports_publishers.py test && python3 tools/news_writer.py test && python3 tools/automation_watchdog.py test && python3 tools/quarantine.py test && bash -n tools/fast_loop.sh
       - name: Feed check (work branches only)
         if: github.ref != 'refs/heads/main'
         run: |

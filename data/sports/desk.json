@@ -1,0 +1,592 @@
+{
+ "about": "Sports Desk (owner's request of 25 Dec 2026): the 20 international sports sources Wartabiye TV monitors, the 18 sports categories and the desk settings. tools/sports_desk.py reads this file every 5 minutes (tools/fast_loop.sh, GitHub Actions). Only the headline, link, time and the feed's short summary are read (official RSS feeds and news sitemaps, robots.txt respected, honest User-Agent); nothing is scraped around a block. Every new story enters Pending Review in /admin/ -> Sports News -> Sports Desk. A Somali article (with the 8 translations) is written in Wartabiye TV's own words only when the owner asks for it or, if switched on below, for breaking news; the original source stays internal (admin only). /admin/ edits this file (sources on/off, categories, settings).",
+ "settings": {
+  "collect": true,
+  "autoDraft": "breaking",
+  "draftsPerDay": 8,
+  "usdPerDay": 3,
+  "autoPublish": false,
+  "autoPublishRules": "Only when ALL pass: confirmed news (not a report or rumour), two sources or an official source, the article standard (tools/article_quality.py), the Wartabiye-only credit rule (tools/attribution.py), all 9 languages, and a verified free-licence photo of the right subject. Anything else stays in Pending Review.",
+  "maxAgeHours": 48,
+  "keepDays": 7
+ },
+ "statuses": {
+  "pending": "Pending Review: collected, waiting for the owner (default for every new story)",
+  "drafting": "A Somali draft was requested; the next 5-minute check writes it",
+  "review": "Pending Review: the Somali draft (9 languages) is ready to check",
+  "approved": "Approved by the owner; goes live when it has a verified photo",
+  "published": "Live on the website",
+  "rejected": "Rejected by the owner (never collected again)",
+  "duplicate": "The same story is already on the website or in the queue"
+ },
+ "sources": [
+  {
+   "id": "espn",
+   "name": "ESPN",
+   "group": "International Sports News",
+   "homepage": "https://www.espn.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.espn.com/espn/rss/news",
+    "https://www.espn.com/espn/rss/soccer/news",
+    "https://www.espn.com/espn/rss/nba/news",
+    "https://www.espn.com/espn/rss/tennis/news",
+    "https://www.espn.com/espn/rss/f1/news",
+    "https://www.espn.com/espn/rss/rpm/news",
+    "https://www.espn.co.uk/espn/rss/news",
+    "https://www.espn.co.uk/espn/rss/football/news",
+    "https://www.espn.com/googlenewssitemap",
+    "https://www.espn.com/sitemap/news.xml"
+   ]
+  },
+  {
+   "id": "skysports",
+   "name": "Sky Sports",
+   "group": "International Sports News",
+   "homepage": "https://www.skysports.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.skysports.com/rss/12040",
+    "https://www.skysports.com/rss/11095",
+    "https://www.skysports.com/rss/12691",
+    "https://www.skysports.com/rss/11661",
+    "https://www.skysports.com/rss/12433",
+    "https://www.skysports.com/rss/12472"
+   ]
+  },
+  {
+   "id": "bbcsport",
+   "name": "BBC Sport",
+   "group": "International Sports News",
+   "homepage": "https://www.bbc.com/sport",
+   "enabled": true,
+   "feeds": [
+    "https://feeds.bbci.co.uk/sport/rss.xml",
+    "https://feeds.bbci.co.uk/sport/football/rss.xml",
+    "https://feeds.bbci.co.uk/sport/cricket/rss.xml",
+    "https://feeds.bbci.co.uk/sport/tennis/rss.xml",
+    "https://feeds.bbci.co.uk/sport/formula1/rss.xml",
+    "https://feeds.bbci.co.uk/sport/boxing/rss.xml",
+    "https://feeds.bbci.co.uk/sport/basketball/rss.xml",
+    "https://feeds.bbci.co.uk/sport/football/transfers/rss.xml"
+   ]
+  },
+  {
+   "id": "reuters",
+   "name": "Reuters Sports",
+   "group": "International Sports News",
+   "homepage": "https://www.reuters.com/sports/",
+   "enabled": true,
+   "feeds": [
+    "https://www.reuters.com/arc/outboundfeeds/v3/category/sports/?outputType=xml",
+    "https://www.reuters.com/arc/outboundfeeds/news-sitemap/?outputType=xml",
+    "https://www.reuters.com/sports/rss"
+   ],
+   "note": "Reuters closed its public RSS in 2020; its content is licensed to paying clients (Reuters Connect)."
+  },
+  {
+   "id": "marca",
+   "name": "MARCA (English)",
+   "group": "International Sports News",
+   "sport": "football",
+   "homepage": "https://www.marca.com/en/",
+   "enabled": true,
+   "feeds": [
+    "https://e00-marca.uecdn.es/rss/portada.xml",
+    "https://e00-marca.uecdn.es/rss/futbol/primera-division.xml",
+    "https://e00-marca.uecdn.es/rss/futbol/mercado-fichajes.xml",
+    "https://e00-marca.uecdn.es/rss/futbol/champions-league.xml",
+    "https://e00-marca.uecdn.es/rss/en/index.xml"
+   ],
+   "note": "MARCA's English edition (marca.com/en) stopped updating its RSS in April 2026; the official Spanish MARCA feeds are used (headlines only, written in our own words)."
+  },
+  {
+   "id": "goal",
+   "name": "GOAL",
+   "group": "International Sports News",
+   "sport": "football",
+   "homepage": "https://www.goal.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.goal.com/en/sitemap/google-news.xml",
+    "https://www.goal.com/en/sitemap/editorial-news.xml",
+    "https://www.goal.com/en-gb/sitemap/google-news.xml",
+    "https://www.goal.com/en-us/sitemap/google-news.xml",
+    "https://www.goal.com/feeds/en/news",
+    "https://www.goal.com/en/feeds/news?fmt=rss"
+   ]
+  },
+  {
+   "id": "athletic",
+   "name": "The Athletic",
+   "group": "International Sports News",
+   "homepage": "https://www.nytimes.com/athletic/",
+   "enabled": true,
+   "paywall": true,
+   "feeds": [
+    "https://www.nytimes.com/athletic/rss/news/",
+    "https://www.nytimes.com/athletic/rss/football/",
+    "https://www.nytimes.com/athletic/rss/football/premier-league/",
+    "https://www.nytimes.com/athletic/rss/nba/",
+    "https://www.nytimes.com/athletic/rss/football/transfers/"
+   ]
+  },
+  {
+   "id": "cbssports",
+   "name": "CBS Sports",
+   "group": "International Sports News",
+   "homepage": "https://www.cbssports.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.cbssports.com/rss/headlines/",
+    "https://www.cbssports.com/rss/headlines/soccer/",
+    "https://www.cbssports.com/rss/headlines/nba/",
+    "https://www.cbssports.com/rss/headlines/tennis/",
+    "https://www.cbssports.com/rss/headlines/boxing/",
+    "https://www.cbssports.com/rss/headlines/mma/"
+   ]
+  },
+  {
+   "id": "sofascore",
+   "name": "SofaScore",
+   "group": "Live Scores and Statistics",
+   "homepage": "https://www.sofascore.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.sofascore.com/news/feed",
+    "https://www.sofascore.com/news/rss",
+    "https://www.sofascore.com/sitemap-news.xml"
+   ],
+   "note": "No public news feed or open API; its data API is private (terms forbid automated use). Live data is licensed commercially."
+  },
+  {
+   "id": "flashscore",
+   "name": "Flashscore",
+   "group": "Live Scores and Statistics",
+   "homepage": "https://www.flashscore.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.flashscore.com/sitemap/fsnews-sitemap-news.xml",
+    "https://www.flashscore.com/news/rss/",
+    "https://www.flashscore.com/rss/",
+    "https://www.flashscore.com/sitemap-news.xml"
+   ],
+   "note": "No public feed or API; its terms forbid automated collection. Live data is licensed commercially."
+  },
+  {
+   "id": "livescore",
+   "name": "LiveScore",
+   "group": "Live Scores and Statistics",
+   "homepage": "https://www.livescore.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.livescore.com/en/news/rss/",
+    "https://www.livescore.com/en/news/feed/",
+    "https://www.livescore.com/sitemap-news.xml"
+   ],
+   "note": "No public feed or API; live data is licensed commercially."
+  },
+  {
+   "id": "worldfootball",
+   "name": "WorldFootball.net",
+   "group": "Live Scores and Statistics",
+   "sport": "football",
+   "homepage": "https://www.worldfootball.net/",
+   "enabled": true,
+   "feeds": [
+    "https://www.worldfootball.net/rss/news/",
+    "https://www.worldfootball.net/rss/",
+    "https://www.worldfootball.net/news/rss/"
+   ],
+   "note": "A statistics database; no documented feed or API."
+  },
+  {
+   "id": "espncricinfo",
+   "name": "ESPNcricinfo",
+   "group": "Cricket",
+   "homepage": "https://www.espncricinfo.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.espncricinfo.com/rss/content/story/feeds/0.xml",
+    "https://www.espncricinfo.com/rss/content/story/feeds/6.xml",
+    "https://static.espncricinfo.com/rss/livescores.xml"
+   ]
+  },
+  {
+   "id": "cricbuzz",
+   "name": "Cricbuzz",
+   "group": "Cricket",
+   "homepage": "https://www.cricbuzz.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.cricbuzz.com/rss-feed/cricket-news",
+    "https://live-feeds.cricbuzz.com/CricbuzzFeed",
+    "https://www.cricbuzz.com/sitemap-news.xml"
+   ]
+  },
+  {
+   "id": "atp",
+   "name": "ATP Tour",
+   "group": "Tennis",
+   "homepage": "https://www.atptour.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.atptour.com/en/media/rss-feed/xml-feed",
+    "https://www.atptour.com/en/media/rss-feed/xml-feed?category=news",
+    "https://www.atptour.com/sitemap-news.xml"
+   ]
+  },
+  {
+   "id": "wta",
+   "name": "WTA",
+   "group": "Tennis",
+   "homepage": "https://www.wtatennis.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.wtatennis.com/rss",
+    "https://www.wtatennis.com/news/rss",
+    "https://www.wtatennis.com/sitemap-news.xml",
+    "https://www.wtatennis.com/sitemap.xml"
+   ]
+  },
+  {
+   "id": "nba",
+   "name": "NBA",
+   "group": "Basketball",
+   "homepage": "https://www.nba.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.nba.com/news/rss.xml",
+    "https://www.nba.com/rss/nba_rss.xml",
+    "https://www.nba.com/sitemap/news.xml",
+    "https://www.nba.com/news/sitemap.xml"
+   ]
+  },
+  {
+   "id": "formula1",
+   "name": "Formula 1",
+   "group": "Formula 1",
+   "homepage": "https://www.formula1.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.formula1.com/en/latest/all.xml",
+    "https://www.formula1.com/content/fom-website/en/latest/all.xml"
+   ]
+  },
+  {
+   "id": "espnboxing",
+   "name": "ESPN Boxing",
+   "group": "Boxing and MMA",
+   "homepage": "https://www.espn.com/boxing/",
+   "enabled": true,
+   "feeds": [
+    "https://www.espn.com/espn/rss/boxing/news",
+    "https://www.espn.com/espn/rss/mma/news",
+    "https://www.espn.com/boxing/googlenewssitemap"
+   ]
+  },
+  {
+   "id": "ufc",
+   "name": "UFC",
+   "group": "Boxing and MMA",
+   "homepage": "https://www.ufc.com/",
+   "enabled": true,
+   "feeds": [
+    "https://www.ufc.com/rss/news",
+    "https://www.ufc.com/rss.xml",
+    "https://www.ufc.com/news/rss",
+    "https://www.ufc.com/sitemap-news.xml"
+   ]
+  }
+ ],
+ "categories": [
+  {
+   "slug": "kubadda-cagta",
+   "en": "Football",
+   "so": "Kubadda Cagta",
+   "ar": "كرة القدم",
+   "fr": "Football",
+   "nl": "Voetbal",
+   "it": "Calcio",
+   "de": "Fußball",
+   "tr": "Futbol",
+   "es": "Fútbol",
+   "enabled": true,
+   "sport": "football",
+   "keywords": "football|soccer|fifa|uefa|striker|midfielder|goalkeeper|penalty|premier league|la liga|laliga|serie a|bundesliga|ligue 1|champions league|europa league|world cup|afcon|transfer|fc\\b|united|city\\b",
+   "desc": "Wararka kubadda cagta maanta: horyaallada Yurub, Afrika iyo caalamka, iibka ciyaartoyda iyo natiijooyinka."
+  },
+  {
+   "slug": "premier-league",
+   "en": "Premier League",
+   "so": "Premier League",
+   "ar": "الدوري الإنجليزي الممتاز",
+   "fr": "Premier League",
+   "nl": "Premier League",
+   "it": "Premier League",
+   "de": "Premier League",
+   "tr": "Premier Lig",
+   "es": "Premier League",
+   "enabled": true,
+   "sport": "football",
+   "keywords": "premier league|arsenal|chelsea|liverpool|manchester united|man utd|man united|manchester city|man city|tottenham|spurs|newcastle|aston villa|west ham|brighton|everton|fulham|brentford|crystal palace|bournemouth|wolves|nottingham forest|leeds|burnley|sunderland",
+   "desc": "Wararka Premier League maanta: Arsenal, Liverpool, Manchester City, Manchester United, Chelsea iyo kooxaha kale."
+  },
+  {
+   "slug": "champions-league",
+   "en": "Champions League",
+   "so": "Champions League",
+   "ar": "دوري أبطال أوروبا",
+   "fr": "Ligue des champions",
+   "nl": "Champions League",
+   "it": "Champions League",
+   "de": "Champions League",
+   "tr": "Şampiyonlar Ligi",
+   "es": "Liga de Campeones",
+   "enabled": true,
+   "sport": "football",
+   "keywords": "champions league|\\bucl\\b",
+   "desc": "Wararka Champions League: kulamada, natiijooyinka, kooxaha iyo ciyaartoyda tartanka ugu weyn ee naadiyada Yurub."
+  },
+  {
+   "slug": "la-liga",
+   "en": "La Liga",
+   "so": "La Liga",
+   "ar": "الدوري الإسباني",
+   "fr": "Liga",
+   "nl": "La Liga",
+   "it": "Liga",
+   "de": "La Liga",
+   "tr": "La Liga",
+   "es": "LaLiga",
+   "enabled": true,
+   "sport": "football",
+   "keywords": "la liga|laliga|real madrid|barcelona|barca|atletico madrid|atlético|sevilla|villarreal|real sociedad|athletic club|real betis|valencia|girona",
+   "desc": "Wararka La Liga: Real Madrid, Barcelona, Atlético Madrid iyo horyaalka Spain."
+  },
+  {
+   "slug": "serie-a",
+   "en": "Serie A",
+   "so": "Serie A",
+   "ar": "الدوري الإيطالي",
+   "fr": "Serie A",
+   "nl": "Serie A",
+   "it": "Serie A",
+   "de": "Serie A",
+   "tr": "Serie A",
+   "es": "Serie A",
+   "enabled": true,
+   "sport": "football",
+   "keywords": "serie a|juventus|inter milan|internazionale|ac milan|napoli|roma\\b|lazio|atalanta|fiorentina|bologna|torino",
+   "desc": "Wararka Serie A: Inter, AC Milan, Juventus, Napoli iyo horyaalka Talyaaniga."
+  },
+  {
+   "slug": "bundesliga",
+   "en": "Bundesliga",
+   "so": "Bundesliga",
+   "ar": "الدوري الألماني",
+   "fr": "Bundesliga",
+   "nl": "Bundesliga",
+   "it": "Bundesliga",
+   "de": "Bundesliga",
+   "tr": "Bundesliga",
+   "es": "Bundesliga",
+   "enabled": true,
+   "sport": "football",
+   "keywords": "bundesliga|bayern|dortmund|leverkusen|rb leipzig|eintracht frankfurt|stuttgart|wolfsburg|gladbach",
+   "desc": "Wararka Bundesliga: Bayern Munich, Borussia Dortmund, Bayer Leverkusen iyo horyaalka Jarmalka."
+  },
+  {
+   "slug": "ligue-1",
+   "en": "Ligue 1",
+   "so": "Ligue 1",
+   "ar": "الدوري الفرنسي",
+   "fr": "Ligue 1",
+   "nl": "Ligue 1",
+   "it": "Ligue 1",
+   "de": "Ligue 1",
+   "tr": "Ligue 1",
+   "es": "Ligue 1",
+   "enabled": true,
+   "sport": "football",
+   "keywords": "ligue 1|paris saint-germain|psg|marseille|lyon|monaco|lille|nice\\b|lens\\b|rennes",
+   "desc": "Wararka Ligue 1: Paris Saint-Germain, Marseille, Monaco iyo horyaalka Faransiiska."
+  },
+  {
+   "slug": "iibka-ciyaartoyda",
+   "en": "Transfer News",
+   "so": "Iibka Ciyaartoyda",
+   "ar": "أخبار الانتقالات",
+   "fr": "Transferts",
+   "nl": "Transfernieuws",
+   "it": "Calciomercato",
+   "de": "Transfers",
+   "tr": "Transfer haberleri",
+   "es": "Fichajes",
+   "enabled": true,
+   "sport": "football",
+   "keywords": "transfer|signs|signing|joins|loan|deal agreed|bid|fee|contract extension|new contract|release clause|move to|target|linked with|interest in|swap|free agent|iibka|saxiix|u wareeg|qandaraas|heshiis",
+   "desc": "Iibka ciyaartoyda: heshiisyada la xaqiijiyay iyo warbixinnada aan weli la xaqiijin, si cad loo kala saaray."
+  },
+  {
+   "slug": "kubadda-cagta-caalamka",
+   "en": "International Football",
+   "so": "Kubadda Cagta Caalamka",
+   "ar": "كرة القدم الدولية",
+   "fr": "Football international",
+   "nl": "Internationaal voetbal",
+   "it": "Calcio internazionale",
+   "de": "Internationaler Fußball",
+   "tr": "Uluslararası futbol",
+   "es": "Fútbol internacional",
+   "enabled": true,
+   "sport": "football",
+   "keywords": "world cup|nations league|euro 20|copa america|international friendly|qualif|national team|fifa|koobka adduunka|xulka",
+   "desc": "Kubadda cagta caalamka: xulalka qaranka, Koobka Adduunka, isreebreebka iyo tartamada caalamiga ah."
+  },
+  {
+   "slug": "kubadda-cagta-afrika",
+   "en": "African Football",
+   "so": "Kubadda Cagta Afrika",
+   "ar": "كرة القدم الأفريقية",
+   "fr": "Football africain",
+   "nl": "Afrikaans voetbal",
+   "it": "Calcio africano",
+   "de": "Afrikanischer Fußball",
+   "tr": "Afrika futbolu",
+   "es": "Fútbol africano",
+   "enabled": true,
+   "sport": "football",
+   "keywords": "afcon|africa cup of nations|\\bcaf\\b|african|nigeria|super eagles|senegal|egypt|morocco|ghana|cameroon|ivory coast|algeria|tunisia|kenya|ethiopia|uganda|tanzania|south africa|al ahly|zamalek|mamelodi|salah|osimhen|mane\\b|hakimi|afrika",
+   "desc": "Kubadda cagta Afrika: AFCON, CAF, xulalka iyo naadiyada Afrika iyo ciyaartoyda Afrikaanka ah ee Yurub."
+  },
+  {
+   "slug": "kubadda-cagta-soomaaliya",
+   "en": "Somali Football",
+   "so": "Kubadda Cagta Soomaaliya",
+   "ar": "كرة القدم الصومالية",
+   "fr": "Football somalien",
+   "nl": "Somalisch voetbal",
+   "it": "Calcio somalo",
+   "de": "Somalischer Fußball",
+   "tr": "Somali futbolu",
+   "es": "Fútbol somalí",
+   "enabled": true,
+   "sport": "football",
+   "keywords": "somali|somalia|ocean stars|mogadishu|sffa|soomaali",
+   "desc": "Kubadda cagta Soomaaliya: xulka Ocean Stars, horyaalka gudaha iyo ciyaartoyda Soomaaliyeed."
+  },
+  {
+   "slug": "cricket",
+   "en": "Cricket",
+   "so": "Cricket",
+   "ar": "الكريكيت",
+   "fr": "Cricket",
+   "nl": "Cricket",
+   "it": "Cricket",
+   "de": "Cricket",
+   "tr": "Kriket",
+   "es": "Críquet",
+   "enabled": true,
+   "sport": "cricket",
+   "keywords": "cricket|test match|odi\\b|t20|ipl\\b|wicket|innings|ashes|bcci|icc\\b",
+   "desc": "Wararka cricket-ka: kulamada Test, ODI iyo T20, IPL iyo xulalka caalamka."
+  },
+  {
+   "slug": "kubadda-koleyga",
+   "en": "Basketball / NBA",
+   "so": "Kubadda Koleyga / NBA",
+   "ar": "كرة السلة / NBA",
+   "fr": "Basket / NBA",
+   "nl": "Basketbal / NBA",
+   "it": "Basket / NBA",
+   "de": "Basketball / NBA",
+   "tr": "Basketbol / NBA",
+   "es": "Baloncesto / NBA",
+   "enabled": true,
+   "sport": "basketball",
+   "keywords": "\\bnba\\b|basketball|lakers|celtics|warriors|knicks|bucks|nuggets|76ers|heat\\b|lebron|curry|wnba|euroleague|kubadda koleyga",
+   "desc": "Wararka kubadda koleyga iyo NBA: kulamada, natiijooyinka iyo ciyaartoyda."
+  },
+  {
+   "slug": "teniska",
+   "en": "Tennis",
+   "so": "Teniska",
+   "ar": "التنس",
+   "fr": "Tennis",
+   "nl": "Tennis",
+   "it": "Tennis",
+   "de": "Tennis",
+   "tr": "Tenis",
+   "es": "Tenis",
+   "enabled": true,
+   "sport": "tennis",
+   "keywords": "tennis|\\batp\\b|\\bwta\\b|wimbledon|roland garros|french open|us open|australian open|grand slam|sinner|alcaraz|djokovic|sabalenka|swiatek|gauff|teniska",
+   "desc": "Wararka teniska: ATP, WTA iyo tartamada Grand Slam."
+  },
+  {
+   "slug": "formula-1",
+   "en": "Formula 1",
+   "so": "Formula 1",
+   "ar": "الفورمولا 1",
+   "fr": "Formule 1",
+   "nl": "Formule 1",
+   "it": "Formula 1",
+   "de": "Formel 1",
+   "tr": "Formula 1",
+   "es": "Fórmula 1",
+   "enabled": true,
+   "sport": "formula1",
+   "keywords": "formula 1|formula one|\\bf1\\b|grand prix|verstappen|hamilton|leclerc|norris|piastri|red bull racing|ferrari|mclaren|mercedes",
+   "desc": "Wararka Formula 1: tartamada Grand Prix, darawallada iyo kooxaha."
+  },
+  {
+   "slug": "feerka-mma",
+   "en": "Boxing & MMA",
+   "so": "Feerka iyo MMA",
+   "ar": "الملاكمة والفنون القتالية المختلطة",
+   "fr": "Boxe et MMA",
+   "nl": "Boksen en MMA",
+   "it": "Boxe e MMA",
+   "de": "Boxen und MMA",
+   "tr": "Boks ve MMA",
+   "es": "Boxeo y MMA",
+   "enabled": true,
+   "sport": "boxing",
+   "keywords": "\\bboxing(?! day)|boxer|heavyweight|\\bmma\\b|\\bufc\\b|\\bbout\\b|knockout|title fight|undisputed|\\bfury\\b|usyk|joshua|canelo|feer",
+   "desc": "Wararka feerka iyo MMA: legdamada horyaallada, UFC iyo feeryahannada caalamka."
+  },
+  {
+   "slug": "natiijooyinka-tooska",
+   "en": "Live Scores",
+   "so": "Natiijooyinka Tooska",
+   "ar": "النتائج المباشرة",
+   "fr": "Scores en direct",
+   "nl": "Live-uitslagen",
+   "it": "Risultati in diretta",
+   "de": "Live-Ergebnisse",
+   "tr": "Canlı skorlar",
+   "es": "Resultados en directo",
+   "enabled": true,
+   "sport": "football",
+   "keywords": "\\b\\d{1,2}\\s?-\\s?\\d{1,2}\\b|player ratings|match report|full-time|\\bresults?\\b|\\bbeat\\b|\\bbeats\\b|draw with|win over|\\bdefeat\\b",
+   "desc": "Natiijooyinka kulamada: warbixinnada kulamada dhammaaday iyo natiijooyinka la xaqiijiyay."
+  },
+  {
+   "slug": "falanqeynta-ciyaaraha",
+   "en": "Sports Analysis",
+   "so": "Falanqeynta Ciyaaraha",
+   "ar": "تحليلات رياضية",
+   "fr": "Analyses sportives",
+   "nl": "Sportanalyse",
+   "it": "Analisi sportive",
+   "de": "Sportanalyse",
+   "tr": "Spor analizi",
+   "es": "Análisis deportivo",
+   "enabled": true,
+   "sport": null,
+   "keywords": "\\banalysis\\b|\\btactical\\b|\\bexplained\\b|what we learned|talking points|\\bverdict\\b|power rankings|\\bcolumn\\b|\\bfalanqeyn",
+   "desc": "Falanqeynta ciyaaraha: sharraxaad iyo falanqeyn ku saabsan dhacdooyinka ugu muhiimsan ee ciyaaraha."
+  }
+ ]
+}
