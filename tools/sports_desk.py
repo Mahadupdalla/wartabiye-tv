@@ -340,7 +340,7 @@ def sport_of(src, feed, text, cfg=None, url=''):
             return sp
     for sp, rx in (('cricket', r'\bcricket|\bwicket|\bt20\b|\bipl\b|\bodi\b|\btest (match|series)\b|\bashes\b'), ('tennis', r'\btennis|\batp\b|\bwta\b|wimbledon|grand slam'),
                    ('basketball', r'\bnba\b|basketball|\bwnba\b'), ('formula1', r'formula (1|one)|\bf1\b|grand prix'),
-                   ('boxing', r'\bboxing|\bboxer|\bufc\b|\bmma\b|heavyweight|title fight|undisputed')):
+                   ('boxing', r'\bboxing(?! day)|\bboxer|\bufc\b|\bmma\b|heavyweight|title fight|undisputed')):
         if re.search(rx, text, re.I):
             return sp
     for rx, sp in URL_SPORT:
@@ -350,7 +350,7 @@ def sport_of(src, feed, text, cfg=None, url=''):
             return sp
     for sp, rx in (('cricket', r'\bcricket|\bwicket|\bt20\b|\bipl\b|\bodi\b|\btest match'), ('tennis', r'\btennis|\batp\b|\bwta\b|wimbledon|grand slam'),
                    ('basketball', r'\bnba\b|basketball|\bwnba\b'), ('formula1', r'formula (1|one)|\bf1\b|grand prix'),
-                   ('boxing', r'\bboxing|\bboxer|\bufc\b|\bmma\b|heavyweight|title fight|undisputed')):
+                   ('boxing', r'\bboxing(?! day)|\bboxer|\bufc\b|\bmma\b|heavyweight|title fight|undisputed')):
         if re.search(rx, text, re.I):
             return sp
     if OTHER_SPORT.search(text):
@@ -564,8 +564,8 @@ def process(cfg, state, queue, found, t, site_urls, site_arts):
         pub = ptime(it.get('publishedAt'))
         if pub and (t - pub).total_seconds() > max_age * 3600:
             cnt['old'] += 1; continue
-        if pub and pub - t > datetime.timedelta(hours=6):
-            pub = None    # a time in the future is not trustworthy
+        if pub and pub - t > datetime.timedelta(minutes=15):
+            pub = None    # a time in the future is not trustworthy (some sitemaps stamp the file's time): the collection time is used
         title = it['title'].strip()[:300]
         if SKIP.search(title):
             cnt['skipped'] += 1; continue
@@ -957,6 +957,10 @@ def test():
     cat = lambda sid, feed, title, desc='': categories(cfg, src[sid], feed, title, desc)
     sp, cs = cat('bbcsport', 'https://feeds.bbci.co.uk/sport/football/rss.xml', 'Arsenal beat Chelsea 2-1 in Premier League thriller')
     assert sp == 'football' and cs[0] == 'premier-league' and 'natiijooyinka-tooska' in cs and 'kubadda-cagta' in cs, cs
+    sp, cs = cat('flashscore', 'https://www.flashscore.com/sitemap/fsnews-sitemap-news.xml', "Caulker's Column: Football on Boxing Day an important tradition despite player sacrifices")
+    assert sp == 'football' and 'feerka-mma' not in cs, (sp, cs)
+    sp, cs = cat('goal', 'https://www.goal.com/en/sitemap/google-news.xml', "De la Fuente: beating France tops Spain's wish list for 2027")
+    assert 'natiijooyinka-tooska' not in cs, cs
     sp, cs = cat('skysports', 'https://www.skysports.com/rss/12691', 'Real Madrid set to bid for Wirtz')
     assert cs[0] == 'iibka-ciyaartoyda' and 'la-liga' in cs, cs
     sp, cs = cat('espncricinfo', 'https://www.espncricinfo.com/rss/content/story/feeds/0.xml', 'India win by five wickets')
