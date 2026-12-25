@@ -8,10 +8,10 @@ The minute is counted from the slot time (Africa/Nairobi, +03:00).
 import argparse
 import datetime as dt
 
-LIMIT = 80          # 2-hour schedule limit (minute 80 from the slot)
+LIMIT = 40          # hourly schedule limit (minute 40 from the slot, 25 Dec 2026)
 NEED_TRIED = 20
 NEED_WIDE = 6
-KEEP_GOING = 60     # before this minute, "candidates" needs --pool-done
+KEEP_GOING = 25     # before this minute, "candidates" needs --pool-done
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--slot", required=True, help="slot time HH:MM, Nairobi")
