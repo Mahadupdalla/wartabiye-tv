@@ -213,6 +213,42 @@ sports_pool_cycle() {
     cd "$GITHUB_WORKSPACE" && git worktree remove -f /tmp/sp 2>/dev/null; rm -f /tmp/fast/sports-pool.lock ) &
 }
 
+sports_desk_cycle() {
+  # Sports Desk (tools/sports_desk.py, owner's request of 25 Dec 2026): the 20 international sports sources of
+  # data/sports/desk.json, every 5 minutes. New stories enter Pending Review (/admin/ -> Sports Desk); nothing is published
+  # unless the owner approves it, or has switched automatic publishing on and every quality check passes. The queue, the
+  # source status and the write requests for the hourly news task live on branch sports-desk (one commit, no history).
+  mkdir -p /tmp/desk
+  if [ ! -s /tmp/desk/state.json ] && git fetch -q origin sports-desk 2>/dev/null; then
+    for f in state.json queue.json; do git show FETCH_HEAD:$f > /tmp/desk/$f 2>/dev/null || rm -f /tmp/desk/$f; done
+  fi
+  if [ -n "${ANTHROPIC_API_KEY:-}" ]; then python3 -c "import anthropic" 2>/dev/null || python3 -m pip install -q 'anthropic>=2.6,<3' || true; fi
+  python3 -c "import PIL" 2>/dev/null || python3 -m pip install -q pillow || true
+  if ! timeout 540 python3 tools/sports_desk.py cycle --state /tmp/desk > /tmp/desk.txt 2>&1; then
+    tail -20 /tmp/desk.txt; echo "sports desk failed this time (the next check retries)"
+    git checkout -q -- data/ img/ 2>/dev/null; git clean -qf data/news img/news 2>/dev/null; return 0
+  fi
+  head -1 /tmp/desk.txt
+  rm -f img/news/*.part img/news/.*.part
+  pub=$(grep -c '^published ' /tmp/desk.txt 2>/dev/null || true); pub=${pub:-0}
+  drafted=$(grep -c '^drafted ' /tmp/desk.txt 2>/dev/null || true); drafted=${drafted:-0}
+  if ! git diff --quiet -- data/news img/news || [ -n "$(git ls-files --others --exclude-standard data/news img/news)" ]; then
+    if python3 tools/build_news.py >/dev/null && python3 tools/check_site.py >/dev/null && python3 tools/translations.py verify >/dev/null; then
+      git add data/news/ img/news/
+      msg="Ciyaaraha (Sports Desk): hubinta qabyada"
+      [ "$drafted" -gt 0 ] && msg="Ciyaaraha (Sports Desk): $drafted qabyo cusub (sugaya ansixinta)"
+      [ "$pub" -gt 0 ] && msg="Ciyaaraha (Sports Desk): $pub war la daabacay (otomaatig, dhammaan hubinta way gudbeen)"
+      git "${BOT[@]}" commit -q -m "$msg" || true
+      git reset -q --hard HEAD; git clean -qf data/news-parts data/lite data/story 2>/dev/null || true
+      if push_main && [ "$pub" -gt 0 ]; then gh workflow run publish.yml --repo "$REPO" --ref main || echo "could not start the publish workflow"; fi
+    else
+      echo "sports desk drafts did not pass the site check: not saved"; git checkout -q -- data/ img/ 2>/dev/null; git clean -qf data/news data/news-parts img/news
+    fi
+  fi
+  ( cd /tmp/desk && rm -rf .git && git init -q -b sports-desk && git add state.json queue.json status.json requests.json \
+    && git "${BOT[@]}" commit -q -m "Sports Desk $(date -u +%FT%TZ)" && git push -q -f "$REMOTE" sports-desk ) >/dev/null 2>&1 || echo "could not save sports-desk"
+}
+
 cycle() {
   cd "$GITHUB_WORKSPACE"
   # the newest main: new articles (for "published / held" tracking), source list changes, monitor fixes
@@ -266,6 +302,9 @@ PY
   news_writer_cycle || echo "news writer failed this time (the next check retries)"
   git fetch -q origin main && git reset -q --hard origin/main || true
   photo_rescue_cycle || echo "photo rescue failed this time (the next check retries)"
+  # the 20 international sports sources -> Pending Review (/admin/ -> Sports Desk)
+  git fetch -q origin main && git reset -q --hard origin/main || true
+  sports_desk_cycle || echo "sports desk failed this time (the next check retries)"
   # publishing watchdog: re-start a failed publish, re-build a stuck GitHub Pages, alert the owner when retries do not help
   git fetch -q origin main && git reset -q --hard origin/main || true
   python3 tools/automation_watchdog.py run --state /tmp/fast || echo "watchdog failed this time (the next check retries)"

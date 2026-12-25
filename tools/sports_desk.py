@@ -46,12 +46,13 @@ MAX_ITEMS = 2500
 WRITE_LANGS = ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es')
 SKIP = re.compile(r"\b(quiz|quizzes|live:|as it happened|live updates|live blog|in pictures|gallery|photos:|watch:|podcast|"
                   r"betting|odds|tips|predictions?|fantasy|crossword|newsletter|highlights|how to watch|tv channel|"
-                  r"where to watch|live stream|best bets|picks?\b|parlay|promo code|bonus code|sportsbook)\b", re.I)
+                  r"where to watch|live stream|best bets|picks?\b|parlay|promo code|bonus code|sportsbook|simulator|projections|mock draft|"
+                  r"watch guide|best sports photos|in photos|test your|christmas quiz|bowl scores|schedule, games|tv schedule)\b", re.I)
 BREAKING = re.compile(r"\bbreaking\b|\bdies\b|\bdied\b|\bdeath\b|passed away|\bsacked\b|\bfired\b|\bresign|\bsteps down|"
                       r"\bappointed\b|new (manager|head coach|coach)|\bsigns\b|\bcompletes?\b|\bseals\b|world record|\bbanned\b|"
                       r"\bsuspended\b|\barrest|ruled out|season-ending|\bacl\b|\bretire|crowned|wins? (the )?(title|league|cup|final|grand slam|world)|"
                       r"\bchampions?\b(?! league)|\bunveiled\b|\bofficial\b|\bconfirmed?\b", re.I)
-RUMOUR = re.compile(r"\blinked\b|\beye[sing]*\b|\btarget|\binterest(ed)? in\b|\bcould\b|\bset to\b|\bclose to\b|\bnearing\b|"
+RUMOUR = re.compile(r"\blinked\b|\beyes\b|\beyeing\b|\btarget|\binterest(ed)? in\b|\bcould\b|\bset to\b|\bclose to\b|\bnearing\b|"
                     r"\btalks\b|\bconsider|\bmonitor|\bkeen\b|\bweigh|\brumou?r|\bgossip\b|\bin the frame\b|\bbid for\b|"
                     r"\boffer for\b|\bwant[s]?\b|\bpursu|\bchase\b|\bplot\b|\bstudying\b", re.I)
 REPORTED = re.compile(r"\breported(ly)?\b|\breports?\b|\bsources\b|\bunderstood\b|\bexpected to\b|\blikely to\b|\bfears?\b|\bdoubt", re.I)
@@ -185,7 +186,7 @@ def test_feed(net, url, t=None):
         r.update(ok=True, items=len(items), dated=len(dated), newest={'title': top.get('title'), 'url': top.get('url'), 'publishedAt': top.get('publishedAt')})
         np = ptime(top.get('publishedAt'))
         if not dated:
-            r.update(ok=False, error='no publication times in the feed')
+            r.update(undated=True, note='no publication times in the feed: the collection time is recorded instead')
         elif np and (t - np).days > FRESH_DAYS:
             r.update(ok=False, error=f"stale: newest article {top.get('publishedAt')}")
     except Exception as e:
@@ -221,6 +222,50 @@ NEEDS = {
 }
 
 
+class _Alt(__import__('html.parser').parser.HTMLParser):
+    def __init__(self):
+        super().__init__(); self.links = []
+
+    def handle_starttag(self, tag, a):
+        a = dict(a)
+        if tag == 'link' and 'alternate' in (a.get('rel') or '') and re.search(r'(rss|atom)\+xml', a.get('type') or '') and a.get('href'):
+            self.links.append(a['href'])
+
+
+def discover(net, s):
+    """feeds the publisher ADVERTISES itself: the "Sitemap:" lines of its robots.txt (news sitemaps) and the
+    <link rel="alternate" type="application/rss+xml"> of its home page. Nothing is guessed or scraped."""
+    out = []
+    home = s['homepage']
+    p = urllib.parse.urlsplit(home)
+    base = f'{p.scheme}://{p.netloc}'
+    try:
+        net.allowed(home)
+        body = (net.robots.get(base) or {}).get('body') or ''
+        maps = re.findall(r'(?im)^\s*sitemap:\s*(\S+)', body)
+        news = [m for m in maps if re.search(r'news|article|latest', m, re.I)]
+        for m in maps[:6]:
+            if m in news or len(news) >= 4:
+                continue
+            try:
+                _, data = net.get(m, timeout=15)
+                if data and b'<sitemapindex' in data[:1000]:
+                    news += [x for x in re.findall(r'<loc>\s*([^<\s]+)\s*</loc>', data.decode('utf-8', 'replace')) if re.search(r'news|article|latest', x, re.I)][:4]
+            except Exception:
+                pass
+        out += news[:6]
+    except Exception:
+        pass
+    try:
+        _, data = net.get(home, timeout=15)
+        pr = _Alt(); pr.feed((data or b'').decode('utf-8', 'replace')[:800_000])
+        out += [urllib.parse.urljoin(home, x) for x in pr.links[:6]]
+    except Exception:
+        pass
+    seen = set(s.get('feeds', []))
+    return [u for u in dict.fromkeys(out) if u not in seen][:8]
+
+
 def probe(out=REPORT):
     cfg = load(CFG, {})
     net = Net()
@@ -232,6 +277,18 @@ def probe(out=REPORT):
     for s in cfg.get('sources', []):
         tests = [test_feed(net, u, t) for u in s.get('feeds', [])]
         st, good = classify(s, tests)
+        found = []
+        if st != 'operational':
+            # the publisher's own advertised feeds (robots.txt sitemaps, home page RSS links)
+            found = discover(net, s)
+            extra = [test_feed(net, u, t) for u in found]
+            for x in extra:
+                x['discovered'] = True
+            if any(x.get('ok') for x in extra):
+                tests += extra
+                st, good = classify(s, tests)
+            else:
+                tests += extra
         newest = max([x['newest'] for x in tests if x.get('ok') and (x.get('newest') or {}).get('publishedAt')], key=lambda n: n['publishedAt'], default=None)
         need = NEEDS[st]
         if s.get('paywall') and st == 'operational':
@@ -239,7 +296,7 @@ def probe(out=REPORT):
         if s.get('note') and st != 'operational':
             need += '. ' + s['note']
         rep['sources'].append({'id': s['id'], 'name': s['name'], 'group': s.get('group'), 'homepage': s['homepage'], 'status': st,
-                               'workingFeeds': good, 'newest': newest, 'needs': need, 'tests': tests})
+                               'workingFeeds': good, 'discovered': found, 'newest': newest, 'needs': need, 'tests': tests})
         print(f"{s['name']:20} {st:26} {len(good)}/{len(tests)} feeds" + (f" | newest {newest['publishedAt']} {newest['title'][:60]}" if newest else
               ' | ' + '; '.join(f"{x['url'][-40:]}: {x.get('error')}" for x in tests)[:300]))
     n_ok = sum(1 for x in rep['sources'] if x['status'] == 'operational')
@@ -261,13 +318,21 @@ def cat_rx(c):
     return _CAT_RX[k]
 
 
-def sport_of(src, feed, text, cfg=None):
+def sport_of(src, feed, text, cfg=None, url=''):
     if src.get('sport'):
         return src['sport']
     if src.get('group') in GROUP_SPORT:
-        g = GROUP_SPORT[src['group']]
-        if g != 'boxing' or not re.search(r'/(mma)/', feed or ''):
-            return g
+        return GROUP_SPORT[src['group']]
+    # the article's own address first (/sport/cricket/...), then its words, then the feed it came from
+    path = urllib.parse.urlsplit(url or '').path
+    for rx, sp in URL_SPORT:
+        if path and rx.search(path) and not rx.pattern.endswith('marca'):
+            return sp
+    for sp, rx in (('cricket', r'\bcricket|\bwicket|\bt20\b|\bipl\b|\bodi\b|\btest (match|series)\b|\bashes\b'), ('tennis', r'\btennis|\batp\b|\bwta\b|wimbledon|grand slam'),
+                   ('basketball', r'\bnba\b|basketball|\bwnba\b'), ('formula1', r'formula (1|one)|\bf1\b|grand prix'),
+                   ('boxing', r'\bboxing|\bboxer|\bufc\b|\bmma\b|heavyweight|title fight|undisputed')):
+        if re.search(rx, text, re.I):
+            return sp
     for rx, sp in URL_SPORT:
         if rx.search(feed or ''):
             if sp == 'football' and (OTHER_SPORT.search(text) or any(re.search(cat_rx_kw, text, re.I) for cat_rx_kw in (r'\bnba\b', r'\bf1\b|grand prix', r'\btennis\b', r'\bcricket\b'))):
@@ -286,9 +351,9 @@ def sport_of(src, feed, text, cfg=None):
     return 'football' if re.search(r'football|soccer|premier league|la ?liga|serie a|bundesliga|ligue 1|champions league|uefa|fifa|\bfc\b|united|city\b|transfer|striker|goal', text, re.I) else 'other'
 
 
-def categories(cfg, src, feed, title, desc):
+def categories(cfg, src, feed, title, desc, url=''):
     text = f'{title} \n {desc}'
-    sp = sport_of(src, feed, text, cfg)
+    sp = sport_of(src, feed, text, cfg, url)
     cats = []
     on = {c['slug']: c for c in cfg.get('categories', []) if c.get('enabled', True)}
     for slug, c in on.items():
@@ -302,7 +367,8 @@ def categories(cfg, src, feed, title, desc):
             cats.append(slug)
     if 'iibka-ciyaartoyda' in cats and re.search(r'transfer', feed or '', re.I) is None and not re.search(r'transfer|sign|loan|deal|bid|fee|contract|move|target|linked|swap|join', title, re.I):
         cats.remove('iibka-ciyaartoyda')
-    if re.search(r'transfer|gossip|mercado-fichajes|12691', feed or '', re.I) and sp == 'football' and 'iibka-ciyaartoyda' in on and 'iibka-ciyaartoyda' not in cats:
+    if re.search(r'transfer|gossip|mercado-fichajes|12691', feed or '', re.I) and sp == 'football' and 'iibka-ciyaartoyda' in on and 'iibka-ciyaartoyda' not in cats \
+            and re.search(r'transfer|sign|loan|deal|bid|fee|contract|move|target|linked|swap|join|fichaj|traspaso', title, re.I):
         cats.append('iibka-ciyaartoyda')
     cats.sort(key=lambda s: SPECIFIC.index(s) if s in SPECIFIC else 99)
     return sp, cats
@@ -394,7 +460,8 @@ def collect(cfg, state, t, net, log):
     def run(job):
         kind, s, u = job
         if kind == 'discover':
-            return kind, s, None, [test_feed(net, x, t) for x in s.get('feeds', [])], None
+            cand = list(dict.fromkeys(list(s.get('feeds', [])) + list((rep.get(s['id']) or {}).get('workingFeeds') or [])))
+            return kind, s, None, [test_feed(net, x, t) for x in cand], None
         try:
             code, data = net.get(u, cache)
             return kind, s, u, code, (parse(data) if data else [])
@@ -435,6 +502,15 @@ def collect(cfg, state, t, net, log):
             fs['lastOkAt'] = iso(t)
             if a == 304:
                 continue
+            if not fs.get('baseline'):
+                # the first read of a feed: stories older than the max age are dropped by their time anyway; an undated
+                # feed's current list is the starting point (only links that appear later are new)
+                fs['baseline'] = iso(t)
+                if b and not any(i.get('publishedAt') for i in b):
+                    for i in b:
+                        if i.get('url'):
+                            state.setdefault('seen', {})[key_of(i['url'])] = iso(t)[:10]
+                    continue
             found += [(s, u, i) for i in b]
     for s in cfg.get('sources', []):
         ss = st.get(s['id'], {})
@@ -470,7 +546,9 @@ def process(cfg, state, queue, found, t, site_urls, site_arts):
         if SKIP.search(title):
             cnt['skipped'] += 1; continue
         desc = (it.get('description') or '').strip()[:400]
-        sp, cats = categories(cfg, s, feed, title, desc)
+        sp, cats = categories(cfg, s, feed, title, desc, u)
+        if not cats:
+            cnt['outOfScope'] = cnt.get('outOfScope', 0) + 1; continue   # a sport outside the 18 categories (NFL, MLB, rugby ...)
         item = {'k': k, 'url': u, 't': title, 'd': desc, 'src': s['id'], 'srcName': s['name'], 'feed': feed,
                 'pub': iso(pub) if pub else None, 'pubSource': 'publisher' if pub else 'none (the feed gives no time)',
                 'col': iso(t), 'sport': sp, 'cats': cats, 'cat': cats[0] if cats else None, 'claim': claim_of(title, desc), 'st': 'pending'}
@@ -488,11 +566,12 @@ def process(cfg, state, queue, found, t, site_urls, site_arts):
         if sid:
             item.update(st='duplicate', dup={'kind': 'site', 'id': sid})
         else:
-            first = next((x for x in recent if x['src'] != s['id'] and same(title, x['t'])), None)
+            first = next((x for x in recent if (x['src'] != s['id'] and same(title, x['t'])) or fold(x['t']) == fold(title)), None)
             if first:
                 item.update(st='duplicate', dup={'kind': 'queue', 'k': first['k'], 't': first['t'][:120]})
-                first.setdefault('also', []).append({'src': s['id'], 'srcName': s['name'], 'url': u, 't': title[:160], 'pub': item['pub']})
-                if len(first['also']) >= 2 and first.get('pub') and (t - ptime(first['pub'])).total_seconds() < 3 * 3600:
+                if first['src'] != s['id']:
+                    first.setdefault('also', []).append({'src': s['id'], 'srcName': s['name'], 'url': u, 't': title[:160], 'pub': item['pub']})
+                if len(first.get('also') or []) >= 2 and first.get('pub') and (t - ptime(first['pub'])).total_seconds() < 3 * 3600:
                     first['brk'] = first.get('claim') != 'rumour'
                 first['imp'] = importance(first)
         item['imp'] = importance(item)
@@ -890,6 +969,10 @@ def test():
     assert first['st'] == 'pending' and len(first['also']) == 2 and first['brk'] and first['pub'] and first['col'] == iso(t), first
     assert all(x['st'] == 'duplicate' for x in queue[1:]), [x['st'] for x in queue]
     assert queue[-1]['dup'] == {'kind': 'site', 'id': '2026-12-25-liverpool-spurs'}
+    c2 = process(cfg, state, queue, [(src['skysports'], 'https://www.skysports.com/rss/12040', mk('https://www.skysports.com/x/9', 'Aston Villa latest: Buendia pens new deal')),
+                                     (src['skysports'], 'https://www.skysports.com/rss/11095', mk('https://www.skysports.com/x/10', 'Aston Villa latest: Buendia pens new deal')),
+                                     (src['athletic'], 'https://www.nytimes.com/athletic/rss/news/', mk('https://www.nytimes.com/athletic/x/11', 'Chiefs beat Broncos in NFL thriller'))], t, {}, [])
+    assert c2 == {'new': 1, 'duplicate': 1, 'old': 0, 'skipped': 0, 'outOfScope': 1}, c2
     # decisions and requests
     cfg2 = json.loads(json.dumps(cfg)); cfg2['settings']['autoDraft'] = 'off'
     sync(queue, {'items': {first['k']: {'action': 'write', 'at': iso(t)}}}, {}, t)

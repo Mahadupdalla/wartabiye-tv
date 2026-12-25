@@ -117,6 +117,41 @@ TOPICS = [
     T('barcelona', 'Barcelona', ('Barcelona', 'برشلونة', 'Barcelone', 'Barcelona', 'Barcellona', 'Barcelona', 'Barcelona', 'Barcelona'),
       'Wararka Barcelona maanta: kulamada, ciyaartoyda iyo iibka.', r'\bbarcelona', kind='sport', title_only=True),
 ]
+
+
+_NOT_FOOTBALL = re.compile(r'\b(rugby|all blacks|xeegada|hockey|nhl|nfl|mlb|baseball|basketball|kubadda koleyga|nba|wnba|euroleague|'
+                           r'teniska|tennis|atp|wta|formula 1|f1|grand prix|feer|ufc|mma|cricket|golf|ncaa|nwsl|baaskiil|orod|'
+                           r'chargers|chiefs|brewers|yankees|dodgers|lakers|celtics|warriors)', re.I)
+
+
+def _desk_topics():
+    """the sports categories of the Sports Desk (data/sports/desk.json, managed in /admin/ -> Sports Desk -> Categories):
+    one page each, wararka/<slug>/, made only once it has MIN_STORIES stories. A story belongs to a category when the
+    Sports Desk filed it there ("sportsCategories") or its Somali headline / introduction names it."""
+    import json, os
+    try:
+        cfg = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'sports', 'desk.json'), encoding='utf-8'))
+    except Exception:
+        return []
+    have = {t['slug'] for t in TOPICS}
+    out = []
+    for c in cfg.get('categories', []):
+        # "Live Scores" is the LIVE Sports page itself (assets/media.js), not a page of articles
+        if c.get('enabled') is False or c['slug'] in have or c['slug'] == 'natiijooyinka-tooska' or not all(c.get(l) for l in LANGS) or not c.get('desc'):
+            continue
+        if c['slug'] == 'falanqeynta-ciyaaraha':
+            c = dict(c, keywords=r'(?!x)x')   # analysis: only the stories the desk filed there (no headline guess)
+        try:
+            pat = re.compile(c.get('keywords') or r'(?!x)x', re.I)
+        except re.error:
+            continue
+        out.append(dict(T(c['slug'], c['so'], tuple(c[l] for l in LANGS), c['desc'], pat.pattern, kind='sport',
+                          title_only=c['slug'] in ('natiijooyinka-tooska', 'falanqeynta-ciyaaraha', 'iibka-ciyaartoyda')),
+                        desk=True, desk_sport=c.get('sport')))
+    return out
+
+
+TOPICS += _desk_topics()
 BY_SLUG = {t['slug']: t for t in TOPICS}
 for _t in TOPICS:   # every topic has its name in the 8 other languages
     assert all(_t.get(l) for l in LANGS), _t['slug']
@@ -169,7 +204,17 @@ def matches(n, t):
     is_sport = _sec(n) == 'sports'
     if (t['kind'] == 'sport') != is_sport:
         return False
-    if t.get('sport') and n.get('sport') != t['sport']:
+    if t.get('desk'):
+        # a Sports Desk category: filed there by the desk, or named in the Somali headline / introduction
+        if t['slug'] in (n.get('sportsCategories') or []):
+            return True
+        sp = str(n.get('sport') or '').lower().replace(' ', '')
+        if t.get('desk_sport') == 'football' and (sp not in ('', 'football', 'soccer') or
+                                                  _NOT_FOOTBALL.search(str(n.get('title') or '') + ' ' + str(n.get('summary') or ''))):
+            return False
+        if t.get('desk_sport') and t['desk_sport'] != 'football' and sp and sp != t['desk_sport'] and not (t['desk_sport'] == 'boxing' and sp in ('mma', 'ufc')):
+            return False
+    elif t.get('sport') and n.get('sport') != t['sport']:
         return False
     if t.get('country') and n.get('country') != t['country']:
         return False
@@ -196,7 +241,13 @@ def test():
     assert 'arsenal' not in got(s('Arsenal hub', section='somalia')), 'club pages are sports only'
     assert 'muqdisho' not in got(dict(sp, title='Muqdisho FC')), 'places are not sports'
     assert 'dhaqaalaha-soomaaliya' not in got(s('Miisaaniyadda Kenya', country='ke')), 'Somalia economy is Somalia only'
-    assert got(s('Liverpool Lakers', section='sports', sport='basketball')) == ['liverpool'], 'club page by headline'
+    assert [x for x in got(s('Liverpool Lakers', section='sports', sport='basketball')) if not BY_SLUG[x].get('desk')] == ['liverpool'], 'club page by headline'
+    if any(t.get('desk') for t in TOPICS):
+        cr = s('Kulanka cricket-ka: India oo guul ka gaartay Australia', section='sports', sport='cricket', country=None)
+        assert 'cricket' in got(cr) and 'kubadda-cagta' not in got(cr), got(cr)
+        assert 'la-liga' in got(s('Real Madrid oo garaacday Sevilla', section='sports', sport='football', country=None))
+        assert 'cricket' not in got(s('Real Madrid oo garaacday Sevilla', section='sports', sport='football', country=None))
+        assert 'teniska' in got(s('Wax kale', section='sports', sport=None, country=None, sportsCategories=['teniska']))
     print('topics test OK:', len(TOPICS), 'topics')
 
 
