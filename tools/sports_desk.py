@@ -243,6 +243,10 @@ def discover(net, s):
         net.allowed(home)
         body = (net.robots.get(base) or {}).get('body') or ''
         maps = re.findall(r'(?im)^\s*sitemap:\s*(\S+)', body)
+        s['_robotsSitemaps'] = maps[:30]
+        maps = [m for m in maps if not re.search(r'tag|author|categor|video|image|static|team|player|match|fixture|odds', m, re.I)]
+        en = [m for m in maps if re.search(r'(/|_|-)en([-_/.]|gb|us|$)|english', m, re.I)]
+        maps = en + [m for m in maps if m not in en]
         news = [m for m in maps if re.search(r'news|article|latest', m, re.I)]
         for m in maps[:6]:
             if m in news or len(news) >= 4:
@@ -250,7 +254,7 @@ def discover(net, s):
             try:
                 _, data = net.get(m, timeout=15)
                 if data and b'<sitemapindex' in data[:1000]:
-                    news += [x for x in re.findall(r'<loc>\s*([^<\s]+)\s*</loc>', data.decode('utf-8', 'replace')) if re.search(r'news|article|latest', x, re.I)][:4]
+                    news += [x for x in re.findall(r'<loc>\s*([^<\s]+)\s*</loc>', data.decode('utf-8', 'replace')) if re.search(r'news|article|latest', x, re.I) and not re.search(r'tag|author|categor', x, re.I)][:4]
             except Exception:
                 pass
         out += news[:6]
@@ -298,6 +302,9 @@ def probe(out=REPORT):
             need += '; full articles need a subscription (free headlines are used, facts confirmed elsewhere)'
         if s.get('note') and st != 'operational':
             need += '. ' + s['note']
+        if s.get('_robotsSitemaps') is not None and st != 'operational':
+            print(f"   robots.txt sitemaps of {s['name']}: {s.pop('_robotsSitemaps')[:12]}")
+        s.pop('_robotsSitemaps', None)
         rep['sources'].append({'id': s['id'], 'name': s['name'], 'group': s.get('group'), 'homepage': s['homepage'], 'status': st,
                                'workingFeeds': good, 'discovered': found, 'newest': newest, 'needs': need, 'tests': tests})
         print(f"{s['name']:20} {st:26} {len(good)}/{len(tests)} feeds" + (f" | newest {newest['publishedAt']} {str(newest.get('title'))[:60]}" if newest else
@@ -375,6 +382,18 @@ def categories(cfg, src, feed, title, desc, url=''):
         cats.append('iibka-ciyaartoyda')
     cats.sort(key=lambda s: SPECIFIC.index(s) if s in SPECIFIC else 99)
     return sp, cats
+
+
+def title_from_link(u):
+    """a news sitemap without headlines: the headline words of the article's own address ("/news/arsenal-sack-arteta/x1")"""
+    parts = [p for p in urllib.parse.urlsplit(u).path.split('/') if p]
+    best = max(parts, key=lambda p: p.count('-'), default='')
+    if best.count('-') < 2:
+        return ''
+    words = re.sub(r'\.(html?|php)$', '', best).split('-')
+    words = [w for w in words if not re.fullmatch(r'[0-9a-f]{6,}|\d{5,}', w)]
+    t = ' '.join(words).strip()
+    return (t[:1].upper() + t[1:]) if len(t) > 10 else ''
 
 
 def claim_of(title, desc=''):
@@ -532,6 +551,8 @@ def process(cfg, state, queue, found, t, site_urls, site_arts):
     recent = [x for x in queue if x.get('st') != 'duplicate']
     for s, feed, it in found:
         u = it.get('url')
+        if u and not it.get('title'):
+            it = dict(it, title=title_from_link(u), titleFromLink=True)
         if not u or not it.get('title'):
             continue
         k = key_of(u)
@@ -555,6 +576,8 @@ def process(cfg, state, queue, found, t, site_urls, site_arts):
         item = {'k': k, 'url': u, 't': title, 'd': desc, 'src': s['id'], 'srcName': s['name'], 'feed': feed,
                 'pub': iso(pub) if pub else None, 'pubSource': 'publisher' if pub else 'none (the feed gives no time)',
                 'col': iso(t), 'sport': sp, 'cats': cats, 'cat': cats[0] if cats else None, 'claim': claim_of(title, desc), 'st': 'pending'}
+        if it.get('titleFromLink'):
+            item['titleFrom'] = 'link (the feed gives no headline)'
         if it.get('dateSource'):
             item['pubSource'] = it['dateSource']
         if it.get('image'):
@@ -950,6 +973,7 @@ def test():
     assert cs[0] == 'kubadda-cagta-soomaaliya', cs
     sp, cs = cat('goal', 'https://www.goal.com/feeds/en/news', 'Tactical analysis: why Barcelona press so high', '')
     assert 'falanqeynta-ciyaaraha' in cs and 'la-liga' in cs, cs
+    assert title_from_link('https://www.flashscore.com/news/arsenal-sack-mikel-arteta-after-fulham-defeat/AbCd1234/') == 'Arsenal sack mikel arteta after fulham defeat'
     assert claim_of('Real Madrid set to bid for Wirtz') == 'rumour'
     assert claim_of('Liverpool complete signing of Guehi') == 'confirmed'
     assert claim_of('Salah ruled out reportedly for a month') == 'reported'
