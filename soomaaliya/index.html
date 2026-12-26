@@ -40,7 +40,7 @@ try{var h=document.documentElement,l=new URLSearchParams(location.search).get('l
 // scripts below still load; assets/app.js (listFile, needLang) uses these answers instead of asking again
 // (24 Dec 2026) the homepage and the section pages carry the publication "ver" they were built with (WT_V0, tools/build_pages.py):
 // their lists are asked for at once, together with data/lite/ver.json, and used when that still is the newest publication
-window.WT_V0="23da5be120";
+window.WT_V0="7f3c83402e";
 try{if(window.fetch&&window.Promise){var wv=fetch('data/lite/ver.json?v='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(v){if(!v||!v.ver)throw 0;return v.ver});
   var wg=function(u,v){return fetch(u+'?v='+encodeURIComponent(v)).then(function(r){if(!r.ok)throw 0;return r.json()})},w0=window.WT_V0;
   var wj=function(u){var e=w0?wg(u,w0):null;if(e)e.catch(function(){});return wv.then(function(v){var ok=function(j){if(!j||j.ver!==v)throw 0;return j};
