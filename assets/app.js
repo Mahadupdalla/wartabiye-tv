@@ -354,7 +354,20 @@
     var link=safeUrl(a.link);var w=link?el('a'):el('div');if(link){w.href=link;w.target='_blank';w.rel='noopener sponsored'}
     var img=imgUrl(a.image);if(img&&!vid&&!vf){var im=el('img');im.src=img;im.alt=adText(a,'imageAlt')||adText(a,'title')||a.advertiser||'';im.loading='lazy';w.append(im)}
     var t=adText(a,'title'),x=adText(a,'text');if(t||x||a.advertiser){var tx=el('div','adtx');if(t)tx.append(el('b',null,t));if(x)tx.append(el('span',null,x));if(a.advertiser)tx.append(el('span',null,tr('sponsoredBy')+': '+a.advertiser));w.append(tx)}
-    box.append(w);return box;
+    box.append(w);
+    // (26 Dec 2026, owner's request) a shareable advert (share: true) gets share buttons; the link is its own share page
+    // (xayeysiimaha/<id>/), which gives WhatsApp, Facebook and X the advert's picture and title and then opens this page
+    if(a.share===true&&/^[a-z0-9-]+$/.test(a.id||'')){var su;try{su=new URL('xayeysiimaha/'+a.id+'/',document.baseURI).href}catch(e){su=null}
+      if(su){var st=adText(a,'title')||a.advertiser||'',se=encodeURIComponent(su),sx=encodeURIComponent(st+' — Wartabiye TV');
+        var sr=el('div','share adshare');sr.setAttribute('aria-label',tr('share'));
+        var wa=el('a','wa');wa.href='https://wa.me/?text='+encodeURIComponent('*'+st+'*\n'+su);wa.target='_blank';wa.rel='noopener';wa.innerHTML=svg(WA_PATH);wa.append(tr('waShare'));wa.setAttribute('data-share','whatsapp');sr.append(wa);
+        [['fb','Facebook','https://www.facebook.com/sharer/sharer.php?u='+se,FB_MONO],['x','X','https://x.com/intent/post?text='+sx+'&url='+se,'M18.2 2H21l-6.5 7.4L22 22h-6l-4.7-6.2L5.9 22H3.1l7-8L2 2h6.1l4.3 5.7zm-1 18h1.6L7 3.7H5.3z'],
+         ['tg','Telegram','https://t.me/share/url?url='+se+'&text='+sx,'M21.5 3.5 2.8 10.7c-1.3.5-1.2 1.3-.2 1.6l4.8 1.5 1.8 5.6c.2.7.4.9.9.9.4 0 .6-.2.9-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.6zM8.9 13.4l9.3-5.9c.4-.3.8-.1.5.2l-7.9 7.2-.3 3.2z']].forEach(function(x){var b=el('a',x[0]);b.href=x[2];b.target='_blank';b.rel='noopener';b.innerHTML=svg(x[3]);b.append(x[1]);sr.append(b)});
+        var sc=el('button','cp');sc.type='button';sc.innerHTML=svg('M8 3h11a2 2 0 0 1 2 2v11h-2V5H8zM4 7h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z');sc.append(tr('copy'));
+        sc.addEventListener('click',function(){var done=function(){sc.lastChild.textContent=tr('copied')};try{navigator.clipboard.writeText(su).then(done,function(){})}catch(e){}});sr.append(sc);
+        if(navigator.share){var sn=el('button','ns');sn.type='button';sn.innerHTML=svg('M18 8a3 3 0 1 0-2.8-4M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4');sn.append(tr('shareMore'));sn.addEventListener('click',function(){navigator.share({title:st,text:st+' — Wartabiye TV',url:su}).catch(function(){})});sr.append(sn)}
+        box.append(sr)}}
+    return box;
   }
 
   // ---------- ticker ----------
