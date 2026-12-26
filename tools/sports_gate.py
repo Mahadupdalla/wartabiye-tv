@@ -12,7 +12,7 @@ LIMIT = 40          # hourly schedule limit (minute 40 from the slot, 25 Dec 202
 NEED_TRIED = 20
 NEED_WIDE = 6
 KEEP_GOING = 25     # before this minute, "candidates" needs --pool-done
-MIN_WORK = 15       # before this minute, "candidates" never passes, even with --pool-done (16:18 run of 26 Dec 2026)
+MIN_WORK = 25       # before this minute, "candidates" never passes, even with --pool-done (16:18 and 20:18 runs of 26 Dec 2026)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--slot", required=True, help="slot time HH:MM, Nairobi")
