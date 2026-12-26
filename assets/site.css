@@ -331,6 +331,10 @@ svg.bi{display:block;flex:none}
 .ad-pinwrap{padding-top:18px;padding-bottom:4px}
 .ad-pin{max-width:960px;margin:0 auto}
 .ad-pin .adtag{left:auto;right:8px}
+.adslot .adsound{position:absolute;top:8px;left:8px;z-index:3;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:rgba(220,20,30,.92);color:#fff;font:800 14px var(--display);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.adslot .adsound svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.adslot .adsound.on{background:rgba(11,28,51,.78)}
+.adslot:not(.ad-pin) .adsound{top:40px}
 .adslot video.adfile{display:block;width:100%;aspect-ratio:16/9;background:#000;object-fit:cover}
 .ad-home img{max-height:180px;object-fit:cover}
 /* Google AdSense Auto ads (assets/ads.js): Google places them; the site only labels them and keeps them inside the column */
