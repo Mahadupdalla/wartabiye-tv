@@ -1,7 +1,7 @@
 """Health check for the public site: valid news.json, required fields, real dates, no duplicate URLs, every article has its
 own photo (present, described, credited, not shared with another article),
 known section / sport / region values, sponsored articles named, and every advert in data/ads.json labelled and well formed."""
-import json, os, sys, datetime
+import json, os, re, sys, datetime
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import news_store  # noqa: E402  data/news.json index + data/news-parts/ (22 Dec 2026)
@@ -45,7 +45,7 @@ for n in items:
     if n.get('sourceUrl') and not str(n['sourceUrl']).startswith(('https://', 'http://')): errors.append(f'{nid}: bad sourceUrl')
 p_ads = os.path.join(root, 'data', 'ads.json')
 ads = json.load(open(p_ads, encoding='utf-8'))['ads'] if os.path.exists(p_ads) else []
-POS = {'home', 'sidebar', 'card', 'article', 'mobile', 'spotlight', 'video'}
+POS = {'home', 'sidebar', 'card', 'article', 'mobile', 'spotlight', 'video', 'adspage'}
 for ad in ads:
     aid = ad.get('id', '?')
     if not ad.get('title') or not ad.get('advertiser'): errors.append(f'ad {aid}: needs a title and the advertiser name')
@@ -54,6 +54,9 @@ for ad in ads:
     if ad.get('image') and not ad.get('imageAlt'): errors.append(f'ad {aid}: image needs a description (imageAlt)')
     if ad.get('link') and not str(ad['link']).startswith('https://'): errors.append(f'ad {aid}: link must start with https://')
     if ad.get('video') and 'youtu' not in str(ad['video']): errors.append(f'ad {aid}: only YouTube video links are supported')
+    # (26 Dec 2026) an advert's own video file, published on this site under img/ads/, with an optional poster picture
+    if ad.get('videoFile') and (not re.match(r'^img/ads/[A-Za-z0-9._-]+\.mp4$', str(ad['videoFile'])) or not os.path.isfile(os.path.join(root, ad['videoFile']))): errors.append(f'ad {aid}: video file must be an .mp4 in img/ads/ that exists ({ad["videoFile"]})')
+    if ad.get('poster') and not os.path.isfile(os.path.join(root, str(ad['poster']))): errors.append(f'ad {aid}: poster picture missing {ad["poster"]}')
 print(f'adverts={len(ads)}')
 # photo rule (from 2026-11-02): every automatic article has its own image, never shared with another article
 RULE_FROM = '2026-11-02'
