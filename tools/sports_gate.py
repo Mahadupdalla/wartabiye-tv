@@ -12,6 +12,7 @@ LIMIT = 40          # hourly schedule limit (minute 40 from the slot, 25 Dec 202
 NEED_TRIED = 20
 NEED_WIDE = 6
 KEEP_GOING = 25     # before this minute, "candidates" needs --pool-done
+MIN_WORK = 15       # before this minute, "candidates" never passes, even with --pool-done (16:18 run of 26 Dec 2026)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--slot", required=True, help="slot time HH:MM, Nairobi")
@@ -41,9 +42,12 @@ else:
         todo.append(f"do {NEED_WIDE - a.wide} more wide searches (done {a.wide})")
     if a.second < 1:
         todo.append("do the second round")
+    if not todo and minute < MIN_WORK:
+        todo.append(f"it is only minute {minute}: no run can honestly finish the pool and the wide searches this fast, so keep going down the pool's football list (and the 'unknown' items) past the {a.tried} tried, one confirmation search each, until at least minute {MIN_WORK}")
     if not todo and minute < KEEP_GOING and not a.pool_done:
         todo.append(f"it is only minute {minute}: keep going down the pool's football list (and the 'unknown' items) past the {a.tried} tried, one confirmation search each, until minute {KEEP_GOING} or until every real-news item is tried (then use --pool-done)")
     if todo:
         print(f"GATE FAIL at minute {minute} of {LIMIT}: do NOT start STEP 8. " + "; ".join(todo) + ". Then run this check again.")
     else:
-        print(f"GATE PASS (candidates, minute {minute}, tried {a.tried}, wide {a.wide}, second {a.second})")
+        pd = ", pool-done" if a.pool_done else ""
+        print(f"GATE PASS (candidates, minute {minute}, tried {a.tried}, wide {a.wide}, second {a.second}{pd})")
