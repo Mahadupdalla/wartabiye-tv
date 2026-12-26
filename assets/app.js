@@ -335,9 +335,11 @@
     var list=liveAds(pos);if(!list.length)return null;var a=list[Math.floor(Math.random()*list.length)];
     var box=el('aside','adslot '+(cls||''));box.setAttribute('aria-label',tr('adLabel'));box.append(el('span','adtag',tr('adLabel')));
     // (26 Dec 2026) an advert's own video file (img/ads/<name>.mp4, published on this site) plays in the page with the
-    // browser's controls; nothing is downloaded until the visitor presses play (preload none, poster picture shown)
+    // browser's controls, filling its box edge to edge
     var vf=typeof a.videoFile==='string'&&/^img\/ads\/[A-Za-z0-9._-]+\.mp4$/.test(a.videoFile.replace(/^\//,''))?a.videoFile.replace(/^\//,''):null;
-    if(vf){var v=el('video','adfile');v.src=vf;v.controls=true;v.preload='none';v.playsInline=true;v.setAttribute('playsinline','');var ps=imgUrl(a.poster);if(ps)v.poster=ps;
+    if(vf){var v=el('video','adfile');v.src=vf;v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');
+      // (26 Dec 2026, owner's request) it starts by itself, without sound (browsers only allow that muted), and repeats; the speaker button turns the sound on
+      v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.autoplay=true;v.setAttribute('autoplay','');v.loop=true;v.preload='auto';setTimeout(function(){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})},0);var ps=imgUrl(a.poster);if(ps)v.poster=ps;
       v.setAttribute('aria-label',adText(a,'title')||a.advertiser||tr('adLabel'));box.append(v)}
     var vid=!vf&&pos==='video'&&ytId(a.video);
     if(vid){var b=el('button','advideo');b.type='button';b.setAttribute('aria-label',adText(a,'title')||tr('adLabel'));b.innerHTML=svg('M8 5v14l11-7z');
