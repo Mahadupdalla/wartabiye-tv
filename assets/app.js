@@ -904,6 +904,8 @@
     hero.append(prev,ttl,next);pg.append(hero);
     if(!loaded){pg.append(el('p','empty',loadError?tr('loadError').replace('{e}',loadError):tr('mosaicLoading')+'…'));V.append(pg);return}
     if(PART&&tpNeedsAll(h)){pg.append(el('p','empty',tr('mosaicLoading')+'…'));V.append(pg);return}  // route() asked for the whole list; it draws again
+    // the news list could not be read: say so (and offer a refresh) instead of "no news in this period"
+    if(loadError&&!ALL.length){var er=el('p','empty',tr('loadError').replace('{e}',loadError));pg.append(er);V.append(pg);return}
     // no earlier period with stories: no "Previous"
     var oldest=Infinity;ALL.forEach(function(x){var t=tms(x);if(t&&t<oldest)oldest=t});if(!PART&&oldest>=r[0]){prev.removeAttribute('href');prev.setAttribute('aria-disabled','true');prev.className+=' off'}
     var gp=trGap();if(gp)pg.append(gp);
