@@ -334,11 +334,16 @@
   function adSlot(pos,cls){
     var list=liveAds(pos);if(!list.length)return null;var a=list[Math.floor(Math.random()*list.length)];
     var box=el('aside','adslot '+(cls||''));box.setAttribute('aria-label',tr('adLabel'));box.append(el('span','adtag',tr('adLabel')));
-    var vid=pos==='video'&&ytId(a.video);
+    // (26 Dec 2026) an advert's own video file (img/ads/<name>.mp4, published on this site) plays in the page with the
+    // browser's controls; nothing is downloaded until the visitor presses play (preload none, poster picture shown)
+    var vf=typeof a.videoFile==='string'&&/^img\/ads\/[A-Za-z0-9._-]+\.mp4$/.test(a.videoFile.replace(/^\//,''))?a.videoFile.replace(/^\//,''):null;
+    if(vf){var v=el('video','adfile');v.src=vf;v.controls=true;v.preload='none';v.playsInline=true;v.setAttribute('playsinline','');var ps=imgUrl(a.poster);if(ps)v.poster=ps;
+      v.setAttribute('aria-label',adText(a,'title')||a.advertiser||tr('adLabel'));box.append(v)}
+    var vid=!vf&&pos==='video'&&ytId(a.video);
     if(vid){var b=el('button','advideo');b.type='button';b.setAttribute('aria-label',adText(a,'title')||tr('adLabel'));b.innerHTML=svg('M8 5v14l11-7z');
       b.addEventListener('click',function(){var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+vid+'?autoplay=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.title=adText(a,'title')||'video';b.innerHTML='';b.append(f)},{once:true});box.append(b)}
     var link=safeUrl(a.link);var w=link?el('a'):el('div');if(link){w.href=link;w.target='_blank';w.rel='noopener sponsored'}
-    var img=imgUrl(a.image);if(img&&!vid){var im=el('img');im.src=img;im.alt=adText(a,'imageAlt')||adText(a,'title')||a.advertiser||'';im.loading='lazy';w.append(im)}
+    var img=imgUrl(a.image);if(img&&!vid&&!vf){var im=el('img');im.src=img;im.alt=adText(a,'imageAlt')||adText(a,'title')||a.advertiser||'';im.loading='lazy';w.append(im)}
     var t=adText(a,'title'),x=adText(a,'text');if(t||x||a.advertiser){var tx=el('div','adtx');if(t)tx.append(el('b',null,t));if(x)tx.append(el('span',null,x));if(a.advertiser)tx.append(el('span',null,tr('sponsoredBy')+': '+a.advertiser));w.append(tx)}
     box.append(w);return box;
   }
@@ -1194,7 +1199,10 @@
       var b2=el('a','btn ghost',tr('adContact'));b2.href='#xiriir';c.append(b1,b2);return c}
     // 1. hero with the animated presentation
     var hero=el('section','adhero adpromo');var hw=el('div','wrap');var l=el('div','htext');l.append(el('span','kick',tr('advertise')),el('h1',null,tr('adHero')),el('p',null,tr('adHeroSub')),ctaPair());
-    hw.append(l,buildPromo(toForm));hero.append(hw);V.append(hero);
+    hw.append(l,buildPromo(toForm));hero.append(hw);
+    // (26 Dec 2026, owner's request) an advert pinned to the very top of this page (Admin -> Advertising, placement "adspage")
+    var pin=adSlot('adspage','ad-pin');if(pin){var pw=el('div','wrap ad-pinwrap');pw.append(pin);V.append(pw)}
+    V.append(hero);
     var w=el('div','wrap page');
     // 2. why Wartabiye TV
     var why=el('section');why.append(head(tr('adWhy')));var wg=el('div','adwhy');

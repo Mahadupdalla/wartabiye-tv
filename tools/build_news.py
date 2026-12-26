@@ -184,7 +184,7 @@ for f in sorted(glob.glob(os.path.join(root, 'data', 'ads', '*.json'))):
         continue
     if a.get('image') and str(a['image']).startswith('/'):
         a['image'] = a['image'].lstrip('/')
-    ads.append({k: v for k, v in a.items() if k in ('id', 'title', 'advertiser', 'text', 'positions', 'image', 'imageAlt', 'link', 'video', 'start', 'end', 'active', 'en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru')})
+    ads.append({k: v for k, v in a.items() if k in ('id', 'title', 'advertiser', 'text', 'positions', 'image', 'imageAlt', 'link', 'video', 'videoFile', 'poster', 'start', 'end', 'active', 'en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru')})
 ads_path = os.path.join(root, 'data', 'ads.json')
 ads_out = {'ads': ads}
 old_ads = json.load(open(ads_path, encoding='utf-8')) if os.path.exists(ads_path) else None
