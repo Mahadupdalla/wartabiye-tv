@@ -340,7 +340,14 @@
     if(vf){var v=el('video','adfile');v.src=vf;v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');
       // (26 Dec 2026, owner's request) it starts by itself, without sound (browsers only allow that muted), and repeats; the speaker button turns the sound on
       v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.autoplay=true;v.setAttribute('autoplay','');v.loop=true;v.preload='auto';setTimeout(function(){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})},0);var ps=imgUrl(a.poster);if(ps)v.poster=ps;
-      v.setAttribute('aria-label',adText(a,'title')||a.advertiser||tr('adLabel'));box.append(v)}
+      v.setAttribute('aria-label',adText(a,'title')||a.advertiser||tr('adLabel'));box.append(v);
+      // (26 Dec 2026, owner's request) a large sound button over the video: phones hide the small speaker in the player's controls
+      var SND={so:['Shid codka','Dami codka'],en:['Sound on','Mute'],ar:['تشغيل الصوت','كتم الصوت'],fr:['Activer le son','Couper le son'],nl:['Geluid aan','Geluid uit'],it:['Attiva audio','Disattiva audio'],
+        de:['Ton an','Ton aus'],tr:['Sesi aç','Sesi kapat'],es:['Activar sonido','Silenciar'],zh:['打开声音','静音'],ru:['Включить звук','Выключить звук']}[L]||['Sound on','Mute'];
+      var sb=el('button','adsound');sb.type='button';
+      var sync=function(){var off=v.muted||v.volume===0;sb.innerHTML=svg(off?'M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6':'M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12');sb.append(el('span',null,off?SND[0]:SND[1]));sb.setAttribute('aria-pressed',String(!off));sb.classList.toggle('on',!off)};
+      sb.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(v.muted||v.volume===0){v.muted=false;v.defaultMuted=false;v.removeAttribute('muted');v.volume=1}else v.muted=true;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});sync()});
+      v.addEventListener('volumechange',sync);sync();box.append(sb)}
     var vid=!vf&&pos==='video'&&ytId(a.video);
     if(vid){var b=el('button','advideo');b.type='button';b.setAttribute('aria-label',adText(a,'title')||tr('adLabel'));b.innerHTML=svg('M8 5v14l11-7z');
       b.addEventListener('click',function(){var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+vid+'?autoplay=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.title=adText(a,'title')||'video';b.innerHTML='';b.append(f)},{once:true});box.append(b)}
