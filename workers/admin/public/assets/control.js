@@ -493,7 +493,7 @@
   };
 
   // ---------------------------------------------------------------- Advertising
-  var POS = [['home', 'Homepage banner'], ['sidebar', 'Sidebar'], ['card', 'Card in the news list'], ['article', 'Below articles'], ['mobile', 'Phones only'], ['spotlight', 'Business spotlight (homepage)'], ['video', 'YouTube video (sidebar)']];
+  var POS = [['home', 'Homepage banner'], ['sidebar', 'Sidebar'], ['card', 'Card in the news list'], ['article', 'Below articles'], ['mobile', 'Phones only'], ['spotlight', 'Business spotlight (homepage)'], ['video', 'YouTube video (sidebar)'], ['adspage', 'Pinned at the top of the Advertise page']];
   V.ads = function (el) {
     el.innerHTML = ''; el.append(C().loadingBox());
     Promise.all([files(['data/ads', 'data/site.json', 'data/adsense.json']), fetch(site() + 'ads.txt?cb=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; }),
