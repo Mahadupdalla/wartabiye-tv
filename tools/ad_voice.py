@@ -57,7 +57,7 @@ def timed(lines, lang, voice, length, d, out):
     for i, (raw, at, tempo) in enumerate(parts):
         args += ['-i', raw]
         ms = int(at * 1000)
-        fc.append(f'[{i}:a]aresample=24000,aformat=channel_layouts=mono' + (f',atempo={min(tempo, 1.35):.3f}' if tempo > 1.0 else '') + f',loudnorm=I=-15:TP=-1.5:LRA=11,aresample=24000,adelay={ms}[a{i}]')
+        fc.append(f'[{i}:a]aresample=24000,aformat=channel_layouts=mono' + (f',atempo={min(tempo, 1.15):.3f}' if tempo > 1.0 else '') + f',loudnorm=I=-15:TP=-1.5:LRA=11,aresample=24000,adelay={ms}[a{i}]')
     # a silent track of the full length first, so the mix keeps the start and the end (amix alone drops leading silence)
     args += ['-f', 'lavfi', '-t', str(length), '-i', 'anullsrc=r=24000:cl=mono']
     fc.append(f'[{len(parts)}:a]' + ''.join(f'[a{i}]' for i in range(len(parts))) + f'amix=inputs={len(parts) + 1}:normalize=0:duration=first:dropout_transition=0[o]')
@@ -94,7 +94,7 @@ def make(aid):
                 print(f'{aid} {lang}: speech failed: {e}'); failed.append(lang); continue
             if not cfg.get('lines'):
                 tempo = max(1.0, dur / (limit - 0.4))
-                af = f'adelay=300,loudnorm=I=-15:TP=-1.5:LRA=11' + (f',atempo={min(tempo, 1.35):.3f}' if tempo > 1.0 else '')
+                af = f'adelay=300,loudnorm=I=-15:TP=-1.5:LRA=11' + (f',atempo={min(tempo, 1.15):.3f}' if tempo > 1.0 else '')
                 subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', af, '-ar', '24000', '-ac', '1', '-b:a', '64k', out])
         man[lang] = {'hash': h, 'voice': voice, 'seconds': round(seconds(out), 2), 'engine': 'azure' if KEY and REGION else 'edge-tts'}
         made.append(lang); print(f'{aid} {lang}: {man[lang]["seconds"]} s ({voice})')
