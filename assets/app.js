@@ -1245,19 +1245,18 @@
     // every advert placed there is shown, the newest first (27 Dec 2026); narrations of the page before this one stop
     AD_AUDIO.splice(0).forEach(function(x){try{x.pause()}catch(e){}});
     var pins=liveAds('adspage').slice().sort(function(x,y){return String(y.start||'').localeCompare(String(x.start||''))});
-    if(pins.length){var pw=el('div','wrap ad-pinwrap');pins.forEach(function(x){var pin=adSlot('adspage','ad-pin',x);if(pin)pw.append(pin)});V.append(pw)}
-    V.append(hero);
-    var w=el('div','wrap page');
+    // (27 Dec 2026, owner's request) a premium, simpler page: one dark hero, then the adverts running now under their own
+    // heading, then the facts and the form; the demo adverts of made-up businesses are gone (visitors took them for real ones)
+    var P=el('div','adprem');P.append(hero);
+    if(pins.length){var FT={so:['Hadda socda','Xayeysiisyada hadda socda'],en:['Now showing','Adverts running now'],ar:['يُعرض الآن','الإعلانات المعروضة الآن'],fr:['À l\'affiche','Publicités en cours'],nl:['Nu te zien','Advertenties van dit moment'],it:['In onda ora','Pubblicità in corso'],de:['Jetzt zu sehen','Aktuelle Werbung'],tr:['Şimdi yayında','Yayındaki reklamlar'],es:['En emisión','Anuncios en emisión'],zh:['正在展示','当前广告'],ru:['Сейчас в эфире','Текущая реклама']}[L]||['Now showing','Adverts running now'];
+      var sh=el('section','adlive');var sw0=el('div','wrap');var hd=el('div','adlivehead');hd.append(el('span','kick',FT[0]),el('h2',null,FT[1]));sw0.append(hd);
+      var pw=el('div','ad-pinwrap');pins.forEach(function(x){var pin=adSlot('adspage','ad-pin',x);if(pin)pw.append(pin)});sw0.append(pw);sh.append(sw0);P.append(sh)}
+    V.append(P);
+    var w=el('div','wrap page');P.append(w);
     // 2. why Wartabiye TV
     var why=el('section');why.append(head(tr('adWhy')));var wg=el('div','adwhy');
     [['adWhy1','M4 5h16v11H4zM8 20h8M12 16v4M7 9h4M7 12h7'],['adWhy2','M7 3h10v18H7zM11 18h2'],['adWhy3','M4 7h16v10H4zM8 12h8M4 7l4-4h8l4 4'],['adWhy4','M4 6h16v14H4zM4 10h16M9 3v5M15 3v5']].forEach(function(x){var d=el('div');d.innerHTML=svg(x[1]);d.append(el('b',null,tr(x[0])),el('span',null,tr(x[0]+'t')));wg.append(d)});
     why.append(wg);w.append(why);
-    // 3. six demo adverts, with a quick language switch so the visitor can see the text change
-    var gs=el('section','secblock');gs.id='adDemos';gs.append(head(D.gallery||'','red'));
-    var gi=el('div','adgal-intro');var gp=el('p','trend-note',D.gallerySub||'');var sw=el('div','langsw');sw.append(el('span',null,D.tryLang||''));
-    Object.keys(LANGS).forEach(function(k){var b=el('button',k===L?'on':null,LANGS[k].name);b.type='button';b.lang=k;b.setAttribute('aria-pressed',String(k===L));
-      b.addEventListener('click',function(){if(k===L)return;var y=$('adDemos').getBoundingClientRect().top;setLang(k);function keep(){var n=$('adDemos');if(n)window.scrollTo(0,window.scrollY+n.getBoundingClientRect().top-y)}keep();requestAnimationFrame(keep);setTimeout(keep,250)});sw.append(b)});
-    gi.append(gp,sw);gs.append(gi);var gw=el('div');gw.innerHTML=demoGallery();gs.append(gw.firstChild);w.append(gs);
     // 4. who can advertise
     var cs=el('section','secblock');cs.append(head(D.catTitle||''),el('p','trend-note',D.catSub||''));var cg=el('div','adcats');
     (D.cats||[]).forEach(function(c,i){var d=el('div','acat');d.style.setProperty('--i',i);var ic=el('span','aci');ic.innerHTML=bi(CAT_ICONS[i]||'other');d.append(ic,el('b',null,c[0]),el('span',null,c[1]));cg.append(d)});
@@ -1288,7 +1287,7 @@
     g4.append(field('select','period',tr('aPeriod'),true,{options:periods}));
     var f=buildForm('advertising',[g1,g2,g3,g4,field('textarea','message',D.fMsg||tr('aMsg'),true,{rows:'5',maxlength:'3000'})],function(d){return 'Wartabiye TV · Codsi xayeysiis · '+(d.business||'')},tr('adOrder'));
     var alt=el('a','btn ghost-dark',tr('adContact'));alt.href='#xiriir';var send=f.querySelector('.send');if(send){var row=el('div','sendrow');send.replaceWith(row);row.append(send,alt)}
-    fs.append(f,el('p','trend-note',tr('adNote')));var pl=el('a',null,tr('adPolicy')+' →');pl.href='#siyaasadda-xayeysiiska';pl.style.color='var(--link)';pl.style.fontWeight='700';fs.append(pl);w.append(fs);V.append(w);
+    fs.append(f,el('p','trend-note',tr('adNote')));var pl=el('a',null,tr('adPolicy')+' →');pl.href='#siyaasadda-xayeysiiska';pl.style.color='var(--link)';pl.style.fontWeight='700';fs.append(pl);w.append(fs);
   }
 
   // ---------- NALA SHAQEE (Partner with us, 21 Dec 2026): services for embassies, organisations, institutions and businesses ----------
