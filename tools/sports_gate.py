@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sports gate check, run before STEP 8 of tools/news_task_prompt.md.
 
-Usage: python3 tools/sports_gate.py --slot 03:18 --sports 2 --tried 13 --wide 2 --second 2
+Usage: python3 tools/sports_gate.py --slot 03:18 --sports 2 --other 0 --tried 13 --wide 2 --second 2
 Prints "GATE PASS ..." or "GATE FAIL ..." with what to do next.
 The minute is counted from the slot time (Africa/Nairobi, +03:00).
 """
@@ -20,6 +20,7 @@ ap.add_argument("--sports", type=int, required=True, help="sports stories writte
 ap.add_argument("--tried", type=int, required=True, help="sportsFootballTried")
 ap.add_argument("--wide", type=int, required=True, help="wide searches done")
 ap.add_argument("--second", type=int, required=True, help="second-round candidates looked at")
+ap.add_argument("--other", type=int, required=True, help="other-sports (not football) stories among --sports")
 ap.add_argument("--pool-done", action="store_true", help="every real-news football item in the pool was tried")
 a = ap.parse_args()
 
@@ -30,7 +31,13 @@ if slot > now:
     slot -= dt.timedelta(days=1)
 minute = int((now - slot).total_seconds() // 60)
 
-if a.sports >= 15:
+football = a.sports - a.other
+limit = min(3, football // 4)
+if a.other > limit:
+    print(f"GATE FAIL (80/20 mix): {a.other} other-sports stories but {football} football allow only {limit}. "
+          f"Remove {a.other - limit} other-sports stor{'y' if a.other - limit == 1 else 'ies'} from this run (do not publish them), "
+          "or write more football first. Then run this check again.")
+elif a.sports >= 15:
     print(f"GATE PASS (15 sports stories, minute {minute})")
 elif minute >= LIMIT:
     print(f"GATE PASS (time, minute {minute})")
