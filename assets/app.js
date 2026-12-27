@@ -331,8 +331,9 @@
   function adText(a,f){var t=L!=='so'&&a[L]&&typeof a[L][f]==='string'&&a[L][f].trim()?a[L][f]:a[f];return typeof t==='string'?t:''}
   function liveAds(pos){var today=ymd(new Date());return ADS.filter(function(a){return a&&a.active!==false&&Array.isArray(a.positions)&&a.positions.indexOf(pos)>=0&&(!a.start||String(a.start).slice(0,10)<=today)&&(!a.end||String(a.end).slice(0,10)>=today)})}
   function ytId(u){var m=String(u||'').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null}
-  function adSlot(pos,cls){
-    var list=liveAds(pos);if(!list.length)return null;var a=list[Math.floor(Math.random()*list.length)];
+  var AD_SOUND={},AD_AUDIO=[]; // advert narrations: which advert has its sound on, and the narration players of the page
+  function adSlot(pos,cls,pick){
+    var list=pick?[pick]:liveAds(pos);if(!list.length)return null;var a=list[Math.floor(Math.random()*list.length)];
     var box=el('aside','adslot '+(cls||''));box.setAttribute('aria-label',tr('adLabel'));box.append(el('span','adtag',tr('adLabel')));
     // (26 Dec 2026) an advert's own video file (img/ads/<name>.mp4, published on this site) plays in the page with the
     // browser's controls, filling its box edge to edge
@@ -340,14 +341,30 @@
     if(vf){var v=el('video','adfile');v.src=vf;v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');
       // (26 Dec 2026, owner's request) it starts by itself, without sound (browsers only allow that muted), and repeats; the speaker button turns the sound on
       v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.autoplay=true;v.setAttribute('autoplay','');v.loop=true;v.preload='auto';setTimeout(function(){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})},0);var ps=imgUrl(a.poster);if(ps)v.poster=ps;
-      v.setAttribute('aria-label',adText(a,'title')||a.advertiser||tr('adLabel'));box.append(v);
+      v.setAttribute('aria-label',adText(a,'title')||a.advertiser||tr('adLabel'));var vw=el('div','advwrap');vw.append(box.querySelector('.adtag'),v);box.append(vw);
       // (26 Dec 2026, owner's request) a large sound button over the video: phones hide the small speaker in the player's controls
       var SND={so:['Shid codka','Dami codka'],en:['Sound on','Mute'],ar:['تشغيل الصوت','كتم الصوت'],fr:['Activer le son','Couper le son'],nl:['Geluid aan','Geluid uit'],it:['Attiva audio','Disattiva audio'],
         de:['Ton an','Ton aus'],tr:['Sesi aç','Sesi kapat'],es:['Activar sonido','Silenciar'],zh:['打开声音','静音'],ru:['Включить звук','Выключить звук']}[L]||['Sound on','Mute'];
       var sb=el('button','adsound');sb.type='button';
-      var sync=function(){var off=v.muted||v.volume===0;sb.innerHTML=svg(off?'M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6':'M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12');sb.append(el('span',null,off?SND[0]:SND[1]));sb.setAttribute('aria-pressed',String(!off));sb.classList.toggle('on',!off)};
-      sb.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(v.muted||v.volume===0){v.muted=false;v.defaultMuted=false;v.removeAttribute('muted');v.volume=1}else v.muted=true;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});sync()});
-      v.addEventListener('volumechange',sync);sync();box.append(sb)}
+      // (27 Dec 2026, owner's request) an advert with a voiceover (voice: true) has one narration per language,
+      // img/ads/<id>-<lang>.mp3 (tools/ad_voice.py); the sound button plays the one of the language on screen together with
+      // the video from its start, and after a language change the new language's narration carries on
+      var vo=a.voice===true&&/^[a-z0-9-]+$/.test(a.id||'')?new Audio():null;
+      if(vo){vo.preload='none';vo.src='img/ads/'+a.id+'-'+(/^(so|en|ar|fr|nl|it|de|tr|es|zh|ru)$/.test(L)?L:'en')+'.mp3';AD_AUDIO.push(vo);
+        vo.addEventListener('error',function(){AD_SOUND[a.id]=false;sb.remove()});
+        var last=0;v.addEventListener('timeupdate',function(){if(v.currentTime<last-1&&AD_SOUND[a.id]){vo.currentTime=0;var q=vo.play();if(q&&q.catch)q.catch(function(){})}last=v.currentTime});
+        v.addEventListener('pause',function(){vo.pause()});
+        v.addEventListener('play',function(){if(AD_SOUND[a.id]&&vo.paused&&vo.currentTime>0){var q=vo.play();if(q&&q.catch)q.catch(function(){})}});
+        var gone=setInterval(function(){if(!v.isConnected){vo.pause();clearInterval(gone)}},1000)}
+      var isOn=function(){return vo?AD_SOUND[a.id]===true&&!vo.paused:!(v.muted||v.volume===0)};
+      var sync=function(){var off=!isOn();sb.innerHTML=svg(off?'M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6':'M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12');sb.append(el('span',null,off?SND[0]:SND[1]));sb.setAttribute('aria-pressed',String(!off));sb.classList.toggle('on',!off)};
+      var startVoice=function(){AD_SOUND[a.id]=true;try{v.currentTime=0;vo.currentTime=0}catch(x){}var p1=v.play();if(p1&&p1.catch)p1.catch(function(){});var p2=vo.play();if(p2&&p2.catch)p2.catch(function(){AD_SOUND[a.id]=false;sync()})};
+      sb.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();
+        if(vo){if(isOn()){AD_SOUND[a.id]=false;vo.pause()}else startVoice()}
+        else{if(v.muted||v.volume===0){v.muted=false;v.defaultMuted=false;v.removeAttribute('muted');v.volume=1}else v.muted=true;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}
+        sync()});
+      v.addEventListener('volumechange',sync);if(vo){vo.addEventListener('play',sync);vo.addEventListener('pause',sync);if(AD_SOUND[a.id])setTimeout(startVoice,0)}
+      sync();vw.append(sb)}
     var vid=!vf&&pos==='video'&&ytId(a.video);
     if(vid){var b=el('button','advideo');b.type='button';b.setAttribute('aria-label',adText(a,'title')||tr('adLabel'));b.innerHTML=svg('M8 5v14l11-7z');
       b.addEventListener('click',function(){var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+vid+'?autoplay=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.title=adText(a,'title')||'video';b.innerHTML='';b.append(f)},{once:true});box.append(b)}
@@ -1225,7 +1242,10 @@
     var hero=el('section','adhero adpromo');var hw=el('div','wrap');var l=el('div','htext');l.append(el('span','kick',tr('advertise')),el('h1',null,tr('adHero')),el('p',null,tr('adHeroSub')),ctaPair());
     hw.append(l,buildPromo(toForm));hero.append(hw);
     // (26 Dec 2026, owner's request) an advert pinned to the very top of this page (Admin -> Advertising, placement "adspage")
-    var pin=adSlot('adspage','ad-pin');if(pin){var pw=el('div','wrap ad-pinwrap');pw.append(pin);V.append(pw)}
+    // every advert placed there is shown, the newest first (27 Dec 2026); narrations of the page before this one stop
+    AD_AUDIO.splice(0).forEach(function(x){try{x.pause()}catch(e){}});
+    var pins=liveAds('adspage').slice().sort(function(x,y){return String(y.start||'').localeCompare(String(x.start||''))});
+    if(pins.length){var pw=el('div','wrap ad-pinwrap');pins.forEach(function(x){var pin=adSlot('adspage','ad-pin',x);if(pin)pw.append(pin)});V.append(pw)}
     V.append(hero);
     var w=el('div','wrap page');
     // 2. why Wartabiye TV
