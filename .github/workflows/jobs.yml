@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['data/jobs/posted/**', 'data/jobs/profiles/**']
+    paths: ['data/jobs/posted/**', 'data/jobs/profiles/**', 'tools/jobs_feed.py', '.github/workflows/jobs.yml']
   pull_request:
     paths: ['tools/jobs_feed.py', '.github/workflows/jobs.yml', 'shaqooyin/**']
 permissions:
