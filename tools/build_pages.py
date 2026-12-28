@@ -1140,6 +1140,8 @@ urls.append(f'<url><loc>{arch_url}</loc>{lm(newest)}</url>')
 urls += topic_urls
 if os.path.exists(os.path.join(root, 'games', 'index.html')):   # the Games Center (games/), a static page of its own
     urls.append(f'<url><loc>{SITE_URL}games/</loc></url>')
+if os.path.exists(os.path.join(root, 'shaqooyin', 'index.html')):   # the Jobs page (shaqooyin/, tools/jobs_feed.py), a static page of its own
+    urls.append(f'<url><loc>{SITE_URL}shaqooyin/</loc></url>')
 for n in public:
     langs = tr_pages.get(n['id'], [])
     alt = ''

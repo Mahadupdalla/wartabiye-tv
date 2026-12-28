@@ -1138,3 +1138,6 @@ es: {nav:'Colabora con nosotros', label:'COLABORACIÓN', kick:'Colaboraciones', 
   tpPrev:{so:'Kii hore',en:'Previous',ar:'السابق',fr:'Précédent',nl:'Vorige',it:'Precedente',de:'Zurück',tr:'Önceki',es:'Anterior',zh:'上一个',ru:'Назад'},
   tpNext:{so:'Kan xiga',en:'Next',ar:'التالي',fr:'Suivant',nl:'Volgende',it:'Successivo',de:'Weiter',tr:'Sonraki',es:'Siguiente',zh:'下一个',ru:'Далее'}};
   Object.keys(K).forEach(function(k){Object.keys(K[k]).forEach(function(l){if(I[l])I[l][k]=K[k][l]})})})();
+/* the Jobs page link in the menu (shaqooyin/, 28 Dec 2026) */
+(function(){var I=window.WT_I18N;if(!I)return;var K={so:'💼 Shaqooyin',en:'💼 Jobs',ar:'💼 وظائف',fr:'💼 Emplois',nl:'💼 Vacatures',it:'💼 Lavoro',de:'💼 Jobs',tr:'💼 İş İlanları',es:'💼 Empleo',zh:'💼 招聘',ru:'💼 Вакансии'};
+  Object.keys(K).forEach(function(l){if(I[l])I[l].jobsNav=K[l]})})();

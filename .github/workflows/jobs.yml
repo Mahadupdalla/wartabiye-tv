@@ -1,0 +1,80 @@
+name: 'Shaqooyinka (Jobs page: new jobs every hour)'
+# Owner's request (28 Dec 2026): the Jobs page (shaqooyin/) gets new jobs every hour, from Somalia and all over the world,
+# in all 9 languages. tools/jobs_feed.py reads the official job sources (ReliefWeb, Jobicy, Remotive), translates the new
+# adverts, adds the owner's own jobs and the worker profiles from /admin/ (data/jobs/posted/, data/jobs/profiles/) and
+# writes data/jobs.json, the file the page reads. Then GitHub Pages publishes it.
+# Back-up starter: the 5-minute source monitor (tools/fast_loop.sh jobs_starter_cycle) starts this workflow when the last
+# read is over 70 minutes old, because GitHub's schedule does not always fire on this repository.
+# Optional settings (Settings -> Secrets and variables -> Actions):
+#   secret ANTHROPIC_API_KEY          better translations with Claude (otherwise the free Workers AI translator)
+#   variable RELIEFWEB_APPNAME        ReliefWeb API v2 (otherwise its public RSS feeds)
+#   variable JOBS_DAILY_USD           Claude daily limit in dollars (default 1)
+#   variable JOBS_TRANSLATOR          auto (default) | claude | worker
+on:
+  schedule:
+    - cron: '23 * * * *'      # every hour at :23 (Jobicy asks to keep passes away from minute 00)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['data/jobs/posted/**', 'data/jobs/profiles/**']
+  pull_request:
+    paths: ['tools/jobs_feed.py', '.github/workflows/jobs.yml', 'shaqooyin/**']
+permissions:
+  contents: write
+  pages: write
+  id-token: write   # GitHub OIDC token for the admin Worker's free translator (same as tools/owner_translate.py)
+concurrency:
+  group: jobs-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  jobs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests (no network)
+        run: python3 tools/jobs_feed.py test
+      - name: Read the job sources
+        env:
+          RELIEFWEB_APPNAME: ${{ vars.RELIEFWEB_APPNAME }}
+        run: python3 tools/jobs_feed.py fetch
+      - name: Translate the new jobs into the 9 languages
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 20
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          JOBS_TRANSLATOR: ${{ vars.JOBS_TRANSLATOR || 'auto' }}
+          JOBS_MODEL: ${{ vars.JOBS_MODEL || 'claude-opus-5-6' }}
+          JOBS_DAILY_USD: ${{ vars.JOBS_DAILY_USD || '1' }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then python3 -m pip install -q 'anthropic>=2.6,<3' || true; fi
+          python3 tools/jobs_feed.py translate || echo "::warning::translation did not finish; the next hour goes on"
+      - name: Build data/jobs.json (only jobs and profiles that have all 9 languages)
+        run: python3 tools/jobs_feed.py build && python3 -c "import json;json.load(open('data/jobs.json'))"
+      - name: Test report (pull requests only; nothing is saved)
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 - <<'EOF'
+          import json
+          f = json.load(open('data/jobs/feed.json'))
+          print(json.dumps(f.get('sources'), indent=1))
+          for j in f['jobs'][:12]:
+              print('-', j['source'], '|', j.get('country') or j.get('geo') or '', '|', j['en']['title'], '|', j.get('org'))
+          EOF
+      - name: Save and publish
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data/jobs.json data/jobs/
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git -c user.name=wartabiye-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "Shaqooyin: cusbooneysiin saacadle ah"
+          ok=
+          for d in 2 4 8 16 0; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && { ok=1; break; }
+            git rebase --abort 2>/dev/null || true
+            [ "$d" = 0 ] || sleep "$d"
+          done
+          [ -n "$ok" ] || { echo "::error::could not save the jobs"; exit 1; }
+          # a push with the workflow's own token does not start a Pages build by itself
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" -q .status || true

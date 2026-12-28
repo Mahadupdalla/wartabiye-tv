@@ -4,7 +4,7 @@
 // very repository (env.REPO). Then it translates with the same Workers AI binding as the dashboard (src/translate.js).
 // Why: the Cloudflare API token in the repository may not call Workers AI directly, but this Worker can.
 import { json } from './util.js';
-import { translateOne, LANGS } from './translate.js';
+import { translateOne, okLang } from './translate.js';
 
 const ISSUER = 'https://token.actions.githubusercontent.com';
 export const AUDIENCE = 'wartabiye-admin';
@@ -41,7 +41,8 @@ export async function verifyGithubOidc(token, env, fetcher = fetch, nowSec = Mat
   return claims;
 }
 
-// POST /ci/translate  (Authorization: Bearer <GitHub OIDC token>)  {lang, title, summary, body, imageAlt}
+// POST /ci/translate  (Authorization: Bearer <GitHub OIDC token>)  {lang, title, summary, body, imageAlt, from?}
+// from: 'so' (default, the owner's articles) or 'en' (job adverts of shaqooyin/; then lang may also be 'so')
 export async function ciTranslate(req, env, fetcher = fetch) {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   const auth = req.headers.get('authorization') || '';
@@ -49,7 +50,7 @@ export async function ciTranslate(req, env, fetcher = fetch) {
   catch (e) { return json({ error: 'forbidden' }, 403); }
   if (!env.AI || !env.AI.run) return json({ error: 'not_enabled' }, 503);
   let b; try { b = await req.json(); } catch (e) { return json({ error: 'bad_json' }, 400); }
-  if (!LANGS[b.lang]) return json({ error: 'bad_lang' }, 400);
+  if (!okLang(b.lang, b.from)) return json({ error: 'bad_lang' }, 400);
   if (!String(b.title || '').trim()) return json({ error: 'empty' }, 400);
   if (['title', 'summary', 'body', 'imageAlt'].reduce((n, k) => n + String(b[k] || '').length, 0) > 40000) return json({ error: 'too_long' }, 413);
   try { return json(await translateOne(env, b.lang, b)); }
