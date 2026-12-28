@@ -414,6 +414,19 @@ class Claude:
         return json.loads(text), usd
 
 
+def free_translator():
+    if os.environ.get('ACTIONS_ID_TOKEN_REQUEST_URL') and os.environ.get('ACTIONS_ID_TOKEN_REQUEST_TOKEN'):
+        url = (load(os.path.join(root, 'data', 'admin.json'), {}) or {}).get('url') or ''
+        if url.startswith('https://'):
+            return Worker(url)
+    return None
+
+
+def bad_key(e):
+    """The Claude key is refused (401 / 403): the free translator takes over for this run."""
+    return bool(re.search(r'\b(401|403)\b|invalid x-api-key|authentication_error|permission_error', str(e)))
+
+
 def translator():
     mode = (os.environ.get('JOBS_TRANSLATOR') or 'auto').strip().lower()
     if mode in ('auto', 'claude') and os.environ.get('ANTHROPIC_API_KEY'):
@@ -423,11 +436,8 @@ def translator():
             print('::warning::anthropic package missing; using the free translator')
     if mode == 'claude':
         print('::warning::JOBS_TRANSLATOR=claude but no ANTHROPIC_API_KEY; using the free translator')
-    if os.environ.get('ACTIONS_ID_TOKEN_REQUEST_URL') and os.environ.get('ACTIONS_ID_TOKEN_REQUEST_TOKEN'):
-        url = (load(os.path.join(root, 'data', 'admin.json'), {}) or {}).get('url') or ''
-        if url.startswith('https://'):
-            return Worker(url), 'worker'
-    return None, ''
+    w = free_translator()
+    return (w, 'worker') if w else (None, '')
 
 
 def missing(item, frm):
@@ -481,9 +491,23 @@ def translate():
             n, usd = add(j, 'en', tr.all)
         except Exception as e:
             print(f'  {j["id"]}: {str(e)[:200]}')
-            if 'quota' in str(e):
+            if kind == 'claude' and bad_key(e):
+                w = free_translator()
+                if not w:
+                    break
+                print('::warning::the ANTHROPIC_API_KEY secret is refused; using the free translator')
+                tr, kind = w, 'worker'
+                try:
+                    n, usd = add(j, 'en', tr.all)
+                except Exception as e2:
+                    print(f'  {j["id"]}: {str(e2)[:200]}')
+                    if 'quota' in str(e2):
+                        break
+                    continue
+            elif 'quota' in str(e):
                 break
-            continue
+            else:
+                continue
         use['usd'] = round(use['usd'] + usd, 4)
         use['jobs'] += 1
         done += 1
@@ -504,6 +528,8 @@ def translate():
             n, _ = add(item, frm, tr.all)
         except Exception as e:
             print(f'  {os.path.basename(path)}: {str(e)[:200]}')
+            if kind == 'claude' and bad_key(e) and free_translator():
+                tr, kind = free_translator(), 'worker'
             continue
         if n:
             save(path, item)
@@ -647,6 +673,7 @@ def test():
     check('contact' not in pub and pub['t']['so']['title'] == 'Kalkaaliso caafimaad' and pub['t']['en']['title'] == 'Nurse',
           'build: a profile shows its 9 languages, no contact without the person\'s consent')
     check(text_of('<p>A&amp;B</p><ul><li>one</li><li>two</li></ul>') == 'A&B\n• one\n• two', 'text: HTML to plain text with bullets')
+    check(bad_key(RuntimeError('401 invalid x-api-key')) and not bad_key(RuntimeError('overloaded 529')), 'a refused Claude key is recognised')
     check(job_id('jy', 'abc 1/2').startswith('jy-') and job_id('rw', '123') == 'rw-123', 'ids')
     print('\n' + ('all jobs tests passed' if not fails else f'{len(fails)} FAILED'))
     return 0 if not fails else 1
