@@ -20,7 +20,7 @@ the Jobs page still never shows anything from a news outlet.
 Translation: the advert's title and a short summary (English) are translated into Somali and the 7 other languages.
   JOBS_TRANSLATOR=auto (default): Claude API when the secret ANTHROPIC_API_KEY is set (one call per job, model
   JOBS_MODEL, daily limit JOBS_DAILY_USD, default $1), otherwise the admin Worker's free Workers AI translator
-  (workers/admin /ci/translate with from=en, GitHub OIDC login, at most JOBS_WORKER_PER_DAY jobs a day, default 30,
+  (workers/admin /ci/translate with from=en, GitHub OIDC login, at most JOBS_WORKER_PER_DAY jobs a day, default 10,
   so the owner's own articles keep their share of the free daily allowance). A job is shown only when all 9 languages
   are there; until then it waits for the next hour.
 The owner's own jobs (data/jobs/posted/<id>.json) and worker profiles (data/jobs/profiles/<id>.json), written in
@@ -49,7 +49,7 @@ PER_SOURCE = 40           # newest adverts read per source and run
 SUMMARY_MAX = 420
 MODEL = os.environ.get('JOBS_MODEL') or 'claude-opus-5-6'
 MAX_USD_PER_DAY = float(os.environ.get('JOBS_DAILY_USD') or '1')
-WORKER_PER_DAY = int(os.environ.get('JOBS_WORKER_PER_DAY') or '30')
+WORKER_PER_DAY = int(os.environ.get('JOBS_WORKER_PER_DAY') or '10')
 PER_RUN = int(os.environ.get('JOBS_PER_RUN') or '8')
 PRICE = {'claude-opus-5-6': (4e-6, 20e-6), 'claude-opus-5-5': (4e-6, 20e-6), 'claude-sonnet-5-6': (2e-6, 10e-6),
          'claude-haiku-5-5': (0.1e-6, 0.5e-6)}
@@ -512,6 +512,8 @@ def translate():
         use['jobs'] += 1
         done += 1
         print(f'  {j["id"]}: +{n} languages')
+        feed['usage'] = use
+        save(FEED, feed)          # a run stopped later keeps what was translated
     feed['usage'] = use
     feed['translator'] = kind
     save(FEED, feed)
