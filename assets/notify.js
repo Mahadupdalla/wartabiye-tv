@@ -204,9 +204,12 @@
   function enable(after){if(busy)return;busy=true;msg='';draw();subBtn();
     Notification.requestPermission().then(function(perm){if(perm!=='granted')throw new Error(perm==='denied'?'denied':'dismissed');return swReg()})
       .then(function(reg){return reg.pushManager.getSubscription().then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key(pushCfg().publicKey)})})})
-      .then(function(sub){return api('/v1/subscribe',{subscription:sub.toJSON(),categories:cats(),lang:L()}).then(function(j){S.push=true;S.cats=j.categories.filter(function(k){return k!=='breaking'});save()})})
+      .then(function(sub){return api('/v1/subscribe',{subscription:sub.toJSON(),categories:cats(),lang:L()}).then(function(j){S.push=true;S.cats=j.categories.filter(function(k){return k!=='breaking'});save();welcome()})})
       .catch(function(e){msg=e&&e.message==='denied'?tr('denied'):e&&e.message==='dismissed'?'':tr('err',{e:e&&e.message||e})})
       .then(function(){busy=false;if(!panel.hidden)draw();subBtn();if(typeof after==='function')after(!!S.push)})}
+  // a first notification at once, from this browser, so the visitor SEES that notifications reach this device (if the
+  // computer or phone itself has notifications for the browser switched off, nothing appears and they know where to look)
+  function welcome(){try{navigator.serviceWorker.ready.then(function(reg){return reg.showNotification('Wartabiye TV',{body:ta('askDone'),icon:'img/icon-192.png',badge:'img/icon-192.png',tag:'wt-welcome',lang:L(),dir:L()==='ar'?'rtl':'auto',data:{url:href('./')}})}).catch(function(){})}catch(e){}}
   function disable(){if(busy)return;busy=true;draw();
     navigator.serviceWorker.getRegistration('./').then(function(reg){return reg&&reg.pushManager.getSubscription()}).then(function(sub){if(!sub)return;var ep=sub.endpoint;return sub.unsubscribe().then(function(){return api('/v1/unsubscribe',{endpoint:ep}).catch(function(){})})})
       .catch(function(e){msg=tr('err',{e:e&&e.message||e})}).then(function(){S.push=false;save();busy=false;if(!panel.hidden)draw();subBtn()})}
@@ -245,8 +248,8 @@
     var y=el('button','ntbtn',tr('sub'));y.type='button';var n=el('button','ntlink ntno',tr('askNo'));n.type='button';
     var bt=el('span','ntaskbt');bt.append(y,n);askEl.append(el('i','ntbell'),tx,bt);document.body.append(askEl);
     n.addEventListener('click',function(){drop(askEl)});
-    y.addEventListener('click',function(e){e.stopPropagation();drop(askEl);if(iosTab()){open(true);return}enable(function(on){done(on);if(!on&&canAsk())setTimeout(ask,ASK_DELAY)})})}
-  function done(on){if(!on)return;var d=card('ntdone',ta('askDone'));d.setAttribute('role','status');d.append(el('i','ntbell'),el('span',null,ta('askDone')));document.body.append(d);setTimeout(function(){drop(d)},6000)}
+    y.addEventListener('click',function(e){e.stopPropagation();drop(askEl);if(iosTab()){open(true);return}enable(function(on){done(on);if(!on&&canAsk())setTimeout(ask,msg?16e3:ASK_DELAY)})})}
+  function done(on){if(!on){if(msg){var f=card('ntdone nterrcard',msg);f.setAttribute('role','alert');f.append(el('i','ntbell'),el('span',null,msg));var fx=el('button','ntx');fx.type='button';fx.setAttribute('aria-label',tr('close'));fx.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';fx.addEventListener('click',function(){drop(f)});f.append(fx);document.body.append(f);setTimeout(function(){drop(f)},15000)}return}var d=card('ntdone',ta('askDone'));d.setAttribute('role','status');d.append(el('i','ntbell'),el('span',null,ta('askDone')));document.body.append(d);setTimeout(function(){drop(d)},6000)}
 
   // ---------- Subscribe button (28 Dec 2026, owner's request) ----------
   // A clear "Subscribe" button in the header (beside the light/dark switch) on every page, once browser push is ready.
