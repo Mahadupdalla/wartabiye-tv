@@ -3,6 +3,7 @@
    Chinese (Simplified), Russian. Every key exists in every language (tools/jobs_page_test.js checks it). */
 window.WT_JOBS_I18N = {
 so: {
+  mTagline: "Wararka · Wareysiyada · Barnaamijyada", mSearch: "Raadi", mSaved: "Wararka la kaydiyay",
   mMenu: "MENU", mPolitics: "Siyaasadda", mSecurity: "Amniga", mEconomy: "Dhaqaalaha", mSociety: "Bulshada", mProgrammes: "Barnaamijyada", mAdvertise: "Xayeysiimaha", mPartner: "Nala Shaqee",
   mHome: "Hoyga", mLiveNews: "Wararka Tooska", mLiveTv: "LIVE TV", mJobs: "💼 Shaqooyin", mVideo: "Muuqaal Wararka", mSomalia: "Soomaaliya", mEastAfrica: "Bariga Afrika", mWorld: "Caalamka", mSport: "Ciyaaraha", mGames: "🎮 Games",
   waTitle: "Ma ku fududdahay WhatsApp?", waSub: "Foomka ha buuxin, profile-kaaga WhatsApp noogu soo dir. Fariin diyaar ah ayaa kuu furmaysa, buuxi oo dir.", waBtn: "U dir profile-kaaga WhatsApp", waTpl: "Salaan Wartabiye TV, waxaan rabaa profile shaqo-doon:\nMagaca:\nMagaalada iyo dalka:\nShaqada aan raadinayo:\nXirfadaha:\nKhibradda (sannado):\nWaxbarashada:\nLuqadaha:\nWaan oggolahay in Wartabiye TV daabaco profile-kayga.",
@@ -32,6 +33,7 @@ so: {
   privacy: 'Macluumaadkaaga si qarsoodi ah ayaa loo diraa; lama muujiyo adigoon oggolaan.'
 },
 en: {
+  mTagline: "News · Interviews · Programmes", mSearch: "Search", mSaved: "Saved articles",
   mMenu: "MENU", mPolitics: "Politics", mSecurity: "Security", mEconomy: "Economy", mSociety: "Society", mProgrammes: "Programmes", mAdvertise: "Advertise", mPartner: "Partner with us",
   mHome: "Home", mLiveNews: "LIVE News", mLiveTv: "LIVE TV", mJobs: "💼 Jobs", mVideo: "Video News", mSomalia: "Somalia", mEastAfrica: "East Africa", mWorld: "World", mSport: "Sport", mGames: "🎮 Games",
   waTitle: "Prefer WhatsApp?", waSub: "Skip the form and send us your profile on WhatsApp. A ready message opens; fill it in and send.", waBtn: "Send your profile on WhatsApp", waTpl: "Hello Wartabiye TV, I would like a job seeker profile:\nName:\nCity and country:\nJob I am looking for:\nSkills:\nExperience (years):\nEducation:\nLanguages:\nI agree that Wartabiye TV publishes my profile.",
@@ -61,6 +63,7 @@ en: {
   privacy: 'Your details are sent privately and never shown without your consent.'
 },
 ar: {
+  mTagline: "أخبار · مقابلات · برامج", mSearch: "بحث", mSaved: "الأخبار المحفوظة",
   mMenu: "القائمة", mPolitics: "السياسة", mSecurity: "الأمن", mEconomy: "الاقتصاد", mSociety: "المجتمع", mProgrammes: "البرامج", mAdvertise: "الإعلانات", mPartner: "كن شريكًا لنا",
   mHome: "الرئيسية", mLiveNews: "أخبار مباشرة", mLiveTv: "بث مباشر", mJobs: "💼 وظائف", mVideo: "أخبار مصورة", mSomalia: "الصومال", mEastAfrica: "شرق أفريقيا", mWorld: "العالم", mSport: "الرياضة", mGames: "🎮 ألعاب",
   waTitle: "تفضّل واتساب؟", waSub: "بدلاً من النموذج، أرسل لنا ملفك عبر واتساب. ستُفتح رسالة جاهزة؛ املأها وأرسلها.", waBtn: "أرسل ملفك عبر واتساب", waTpl: "مرحباً Wartabiye TV، أرغب في ملف باحث عن عمل:\nالاسم:\nالمدينة والبلد:\nالوظيفة التي أبحث عنها:\nالمهارات:\nالخبرة (سنوات):\nالتعليم:\nاللغات:\nأوافق على أن تنشر Wartabiye TV ملفي.",
@@ -90,6 +93,7 @@ ar: {
   privacy: 'تُرسل بياناتك بسرية ولا تُعرض أبدًا دون موافقتك.'
 },
 fr: {
+  mTagline: "Actualités · Entretiens · Programmes", mSearch: "Rechercher", mSaved: "Articles enregistrés",
   mMenu: "MENU", mPolitics: "Politique", mSecurity: "Sécurité", mEconomy: "Économie", mSociety: "Société", mProgrammes: "Programmes", mAdvertise: "Publicité", mPartner: "Devenez partenaire",
   mHome: "Accueil", mLiveNews: "Infos en direct", mLiveTv: "LIVE TV", mJobs: "💼 Emplois", mVideo: "Infos vidéo", mSomalia: "Somalie", mEastAfrica: "Afrique de l’Est", mWorld: "Monde", mSport: "Sport", mGames: "🎮 Jeux",
   waTitle: "Vous préférez WhatsApp ?", waSub: "Sans formulaire : envoyez-nous votre profil sur WhatsApp. Un message prêt s'ouvre ; complétez-le et envoyez.", waBtn: "Envoyer mon profil sur WhatsApp", waTpl: "Bonjour Wartabiye TV, je souhaite un profil de candidat :\nNom :\nVille et pays :\nEmploi recherché :\nCompétences :\nExpérience (années) :\nFormation :\nLangues :\nJ'accepte que Wartabiye TV publie mon profil.",
@@ -119,6 +123,7 @@ fr: {
   privacy: 'Vos données sont envoyées en privé et ne sont jamais affichées sans votre accord.'
 },
 nl: {
+  mTagline: "Nieuws · Interviews · Programma’s", mSearch: "Zoeken", mSaved: "Opgeslagen artikelen",
   mMenu: "MENU", mPolitics: "Politiek", mSecurity: "Veiligheid", mEconomy: "Economie", mSociety: "Samenleving", mProgrammes: "Programma’s", mAdvertise: "Adverteren", mPartner: "Word partner",
   mHome: "Home", mLiveNews: "Live nieuws", mLiveTv: "LIVE TV", mJobs: "💼 Vacatures", mVideo: "Videonieuws", mSomalia: "Somalië", mEastAfrica: "Oost-Afrika", mWorld: "Wereld", mSport: "Sport", mGames: "🎮 Spellen",
   waTitle: "Liever WhatsApp?", waSub: "Sla het formulier over en stuur uw profiel via WhatsApp. Er opent een kant-en-klaar bericht; vul het in en verstuur.", waBtn: "Stuur uw profiel via WhatsApp", waTpl: "Hallo Wartabiye TV, ik wil graag een profiel als werkzoekende:\nNaam:\nStad en land:\nGezochte functie:\nVaardigheden:\nErvaring (jaren):\nOpleiding:\nTalen:\nIk ga ermee akkoord dat Wartabiye TV mijn profiel publiceert.",
@@ -148,6 +153,7 @@ nl: {
   privacy: 'Je gegevens worden vertrouwelijk verstuurd en nooit getoond zonder je toestemming.'
 },
 it: {
+  mTagline: "Notizie · Interviste · Programmi", mSearch: "Cerca", mSaved: "Articoli salvati",
   mMenu: "MENU", mPolitics: "Politica", mSecurity: "Sicurezza", mEconomy: "Economia", mSociety: "Società", mProgrammes: "Programmi", mAdvertise: "Pubblicità", mPartner: "Diventa partner",
   mHome: "Home", mLiveNews: "Notizie live", mLiveTv: "LIVE TV", mJobs: "💼 Lavoro", mVideo: "Video notizie", mSomalia: "Somalia", mEastAfrica: "Africa orientale", mWorld: "Mondo", mSport: "Sport", mGames: "🎮 Giochi",
   waTitle: "Preferisci WhatsApp?", waSub: "Salta il modulo e inviaci il tuo profilo su WhatsApp. Si apre un messaggio pronto: compilalo e invialo.", waBtn: "Invia il tuo profilo su WhatsApp", waTpl: "Ciao Wartabiye TV, vorrei un profilo di chi cerca lavoro:\nNome:\nCittà e Paese:\nLavoro che cerco:\nCompetenze:\nEsperienza (anni):\nIstruzione:\nLingue:\nAcconsento che Wartabiye TV pubblichi il mio profilo.",
@@ -177,6 +183,7 @@ it: {
   privacy: 'I tuoi dati vengono inviati in modo riservato e non sono mai mostrati senza il tuo consenso.'
 },
 de: {
+  mTagline: "Nachrichten · Interviews · Sendungen", mSearch: "Suchen", mSaved: "Gespeicherte Artikel",
   mMenu: "MENÜ", mPolitics: "Politik", mSecurity: "Sicherheit", mEconomy: "Wirtschaft", mSociety: "Gesellschaft", mProgrammes: "Sendungen", mAdvertise: "Werbung", mPartner: "Partner werden",
   mHome: "Startseite", mLiveNews: "Live-Nachrichten", mLiveTv: "LIVE TV", mJobs: "💼 Jobs", mVideo: "Video-Nachrichten", mSomalia: "Somalia", mEastAfrica: "Ostafrika", mWorld: "Welt", mSport: "Sport", mGames: "🎮 Spiele",
   waTitle: "Lieber WhatsApp?", waSub: "Ohne Formular: Schicken Sie uns Ihr Profil per WhatsApp. Eine fertige Nachricht öffnet sich; ausfüllen und senden.", waBtn: "Profil per WhatsApp senden", waTpl: "Hallo Wartabiye TV, ich möchte ein Profil als Jobsuchende/r:\nName:\nStadt und Land:\nGesuchte Stelle:\nFähigkeiten:\nErfahrung (Jahre):\nAusbildung:\nSprachen:\nIch bin einverstanden, dass Wartabiye TV mein Profil veröffentlicht.",
@@ -206,6 +213,7 @@ de: {
   privacy: 'Deine Angaben werden vertraulich gesendet und nie ohne deine Zustimmung gezeigt.'
 },
 tr: {
+  mTagline: "Haberler · Röportajlar · Programlar", mSearch: "Ara", mSaved: "Kaydedilen haberler",
   mMenu: "MENÜ", mPolitics: "Siyaset", mSecurity: "Güvenlik", mEconomy: "Ekonomi", mSociety: "Toplum", mProgrammes: "Programlar", mAdvertise: "Reklam", mPartner: "Ortağımız olun",
   mHome: "Ana Sayfa", mLiveNews: "Canlı Haberler", mLiveTv: "CANLI TV", mJobs: "💼 İş İlanları", mVideo: "Video Haberler", mSomalia: "Somali", mEastAfrica: "Doğu Afrika", mWorld: "Dünya", mSport: "Spor", mGames: "🎮 Oyunlar",
   waTitle: "WhatsApp mı tercih edersiniz?", waSub: "Formu doldurmadan profilinizi WhatsApp ile gönderin. Hazır bir mesaj açılır; doldurup gönderin.", waBtn: "Profilinizi WhatsApp ile gönderin", waTpl: "Merhaba Wartabiye TV, iş arayan profili istiyorum:\nAd:\nŞehir ve ülke:\nAradığım iş:\nBeceriler:\nDeneyim (yıl):\nEğitim:\nDiller:\nWartabiye TV'nin profilimi yayınlamasını kabul ediyorum.",
@@ -235,6 +243,7 @@ tr: {
   privacy: 'Bilgileriniz gizli olarak gönderilir ve izniniz olmadan asla gösterilmez.'
 },
 es: {
+  mTagline: "Noticias · Entrevistas · Programas", mSearch: "Buscar", mSaved: "Artículos guardados",
   mMenu: "MENÚ", mPolitics: "Política", mSecurity: "Seguridad", mEconomy: "Economía", mSociety: "Sociedad", mProgrammes: "Programas", mAdvertise: "Publicidad", mPartner: "Colabora con nosotros",
   mHome: "Inicio", mLiveNews: "Noticias en directo", mLiveTv: "TV EN DIRECTO", mJobs: "💼 Empleo", mVideo: "Noticias en vídeo", mSomalia: "Somalia", mEastAfrica: "África Oriental", mWorld: "Mundo", mSport: "Deportes", mGames: "🎮 Juegos",
   waTitle: "¿Prefiere WhatsApp?", waSub: "Sin formulario: envíenos su perfil por WhatsApp. Se abre un mensaje listo; complételo y envíelo.", waBtn: "Enviar mi perfil por WhatsApp", waTpl: "Hola Wartabiye TV, quiero un perfil de persona que busca empleo:\nNombre:\nCiudad y país:\nEmpleo que busco:\nHabilidades:\nExperiencia (años):\nEstudios:\nIdiomas:\nAcepto que Wartabiye TV publique mi perfil.",
@@ -264,6 +273,7 @@ es: {
   privacy: 'Tus datos se envían de forma privada y nunca se muestran sin tu consentimiento.'
 },
 zh: {
+  mTagline: "新闻 · 访谈 · 节目", mSearch: "搜索", mSaved: "已收藏文章",
   mMenu: "菜单", mPolitics: "政治", mSecurity: "安全", mEconomy: "经济", mSociety: "社会", mProgrammes: "节目", mAdvertise: "广告合作", mPartner: "与我们合作",
   mHome: "首页", mLiveNews: "实时新闻", mLiveTv: "电视直播", mJobs: "💼 招聘", mVideo: "视频新闻", mSomalia: "索马里", mEastAfrica: "东非", mWorld: "国际", mSport: "体育", mGames: "🎮 游戏",
   waTitle: "更喜欢用 WhatsApp？", waSub: "不用填表，直接通过 WhatsApp 发送您的资料。会打开一条现成的消息，填写后发送即可。", waBtn: "通过 WhatsApp 发送资料", waTpl: "您好 Wartabiye TV，我想创建求职者资料：\n姓名：\n城市和国家：\n想找的工作：\n技能：\n经验（年）：\n学历：\n语言：\n我同意 Wartabiye TV 发布我的资料。",
@@ -293,6 +303,7 @@ zh: {
   privacy: '您的信息将以私密方式发送，未经您同意绝不会显示。'
 },
 ru: {
+  mTagline: "Новости · Интервью · Программы", mSearch: "Поиск", mSaved: "Сохранённые статьи",
   mMenu: "МЕНЮ", mPolitics: "Политика", mSecurity: "Безопасность", mEconomy: "Экономика", mSociety: "Общество", mProgrammes: "Программы", mAdvertise: "Реклама", mPartner: "Сотрудничество",
   mHome: "Главная", mLiveNews: "Новости онлайн", mLiveTv: "ТВ ОНЛАЙН", mJobs: "💼 Вакансии", mVideo: "Видеоновости", mSomalia: "Сомали", mEastAfrica: "Восточная Африка", mWorld: "Мир", mSport: "Спорт", mGames: "🎮 Игры",
   waTitle: "Удобнее WhatsApp?", waSub: "Без анкеты: отправьте нам профиль в WhatsApp. Откроется готовое сообщение — заполните и отправьте.", waBtn: "Отправить профиль в WhatsApp", waTpl: "Здравствуйте, Wartabiye TV! Хочу профиль соискателя:\nИмя:\nГород и страна:\nИскомая работа:\nНавыки:\nОпыт (лет):\nОбразование:\nЯзыки:\nЯ согласен(на), чтобы Wartabiye TV опубликовал мой профиль.",

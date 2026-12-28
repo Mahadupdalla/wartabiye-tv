@@ -20,21 +20,21 @@
 try{var h=document.documentElement,l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('wartabiye-lang');if(/^(so|en|ar|fr|nl|it|de|tr|es|zh|ru)$/.test(l||'')){h.lang=l;h.dir=l==='ar'?'rtl':'ltr'}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..900&family=Public+Sans:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400..700&display=swap">
-<link rel="stylesheet" href="jobs.css?v=5">
+<link rel="stylesheet" href="jobs.css?v=6">
 </head>
 <body>
 <a class="skip" href="#main" id="skip">Skip</a>
-<header class="gh">
+<div class="jtop"><div class="wrap"><span id="jToday"></span><span class="jclock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b id="jTime"></b></span></div></div>
+<header class="jlogo">
   <div class="wrap">
-    <a class="brand" href="../" aria-label="Wartabiye TV"><img src="../img/logo.png" alt="" width="40" height="40"><b>WARTABIYE<i>TV</i></b><em id="brandTag">💼 SHAQOOYIN</em></a>
-    <nav aria-label="Wartabiye TV">
-      <a class="newslink" href="../" id="newsLink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span id="newsTxt">Wararka</span></a>
-      <button type="button" id="themeBtn" aria-label="Light / dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <a class="jbrand" href="../" aria-label="Wartabiye TV"><img src="../img/logo-160.webp" alt="Wartabiye TV logo" width="64" height="64"><span><b>WARTABIYE<i>TV</i></b><small id="tagline">Wararka · Wareysiyada · Barnaamijyada</small></span></a>
+    <div class="jctl">
+      <button type="button" id="themeBtn" class="jtheme" aria-label="Light / dark"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
       <label class="sr" for="langSel">Language</label>
-      <select id="langSel">
+      <span class="jlang"><select id="langSel">
         <option value="so">Soomaali</option><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="nl">Nederlands</option><option value="it">Italiano</option><option value="de">Deutsch</option><option value="tr">Türkçe</option><option value="es">Español</option><option value="zh">中文</option><option value="ru">Русский</option>
-      </select>
-    </nav>
+      </select><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></span>
+    </div>
   </div>
 </header>
 <nav class="sitemenu" id="siteMenu" aria-label="Menu">
@@ -59,6 +59,11 @@ try{var h=document.documentElement,l=new URLSearchParams(location.search).get('l
     <a href="../xayeysiimaha/" data-m="mAdvertise" class="dot">Xayeysiimaha</a>
     <a href="../nala-shaqee/" data-m="mPartner" class="dot">Nala Shaqee</a>
     </div>
+    <div class="mtools">
+      <a href="../#raadi" class="mico" id="mSearch" aria-label="Raadi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></a>
+      <a href="../#kaydsan" class="mico" id="mSaved" aria-label="Wararka la kaydiyay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></a>
+      <a href="../toos/" class="mlive"><i></i><span>LIVE TV</span></a>
+    </div>
   </div>
 </nav>
 <section class="hero">
@@ -80,8 +85,8 @@ try{var h=document.documentElement,l=new URLSearchParams(location.search).get('l
 </main>
 <footer class="gf"><div class="wrap"><p class="safety" id="safety"></p><span>© <span id="yr">2026</span> Wartabiye TV</span><a href="../" id="footNews">wartabiyetv.com</a></div></footer>
 <noscript><p style="padding:20px;text-align:center">Bogga shaqooyinka wuxuu u baahan yahay JavaScript. The Jobs page needs JavaScript.</p></noscript>
-<script src="jobs-i18n.js?v=5"></script>
-<script src="jobs.js?v=5"></script>
+<script src="jobs-i18n.js?v=6"></script>
+<script src="jobs.js?v=6"></script>
 <script src="../assets/stats.js" data-endpoint="https://wartabiye-admin.wartabiye.workers.dev" defer></script>
 </body>
 </html>
