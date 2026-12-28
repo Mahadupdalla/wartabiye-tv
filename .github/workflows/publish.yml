@@ -29,6 +29,8 @@ jobs:
       - name: Small card images (img/news/w480)
         run: |
           for d in 5 15 30; do pip install -q pillow && break; echo "pip failed, retrying in $d s"; sleep $d; done
+          # (28 Dec 2026, owner) the small Wartabiye TV logo INTO every new news photo, top right, before the card copies
+          python3 tools/image_system.py stamp-new || echo "::warning::the logo was not added to new photos; the site shows it over them"
           python3 tools/make_thumbs.py
       - name: No image, no publication (an article without a valid photo goes to Sugaya sawir for the owner)
         run: python3 tools/image_system.py enforce --no-search
@@ -62,7 +64,7 @@ jobs:
         run: python3 tools/build_app_api.py test && python3 tools/build_app_api.py || echo "::warning::api/v1 for the mobile app was not rebuilt"
       - name: Commit the built files
         run: |
-          git add -A $(ls -d api 2>/dev/null) $(ls -d assets/min 2>/dev/null) index.html $(ls ads.txt 2>/dev/null || git ls-files ads.txt) data/news data/news.json data/news-parts data/news-lite.json data/lite data/story data/ads.json data/videos.json data/notifications.json data/newsletter.json data/seo-report.json data/attribution-report.json data/image-registry.json data/image-report.json img/news/w480 img/news/w720 img/news/w960 war muuqaal toos ciyaaraha-toos sitemap.xml news-sitemap.xml rss.xml $(for d in en ar fr nl it de tr es zh ru qayb kaydka wararka wararka-maanta; do { [ -e "$d" ] || git ls-files --error-unmatch "$d" >/dev/null 2>&1; } && echo "$d"; done) ciyaaraha caalamka soomaaliya bariga-afrika wararka-tooska xayeysiimaha nala-shaqee xiriir nagu-saabsan anshaxa saxitaannada asturnaanta siyaasadda-xayeysiiska shuruudaha
+          git add -A $(ls -d api 2>/dev/null) $(ls -d assets/min 2>/dev/null) index.html $(ls ads.txt 2>/dev/null || git ls-files ads.txt) data/news data/news.json data/news-parts data/news-lite.json data/lite data/story data/ads.json data/videos.json data/notifications.json data/newsletter.json data/seo-report.json data/attribution-report.json data/image-registry.json data/image-report.json data/logo-in-photo.json img/news war muuqaal toos ciyaaraha-toos sitemap.xml news-sitemap.xml rss.xml $(for d in en ar fr nl it de tr es zh ru qayb kaydka wararka wararka-maanta; do { [ -e "$d" ] || git ls-files --error-unmatch "$d" >/dev/null 2>&1; } && echo "$d"; done) ciyaaraha caalamka soomaaliya bariga-afrika wararka-tooska xayeysiimaha nala-shaqee xiriir nagu-saabsan anshaxa saxitaannada asturnaanta siyaasadda-xayeysiiska shuruudaha
           if git diff --cached --quiet; then echo "built files already up to date"; exit 0; fi
           git config user.name "wartabiye-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

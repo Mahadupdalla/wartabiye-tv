@@ -1369,6 +1369,139 @@ def brand(path, fmt=None):
     return fmt
 
 
+# ------------------------------------------------------------------------------------------- small logo IN the photo
+# Owner's choice of 28 Dec 2026 ("logadaan saar warkasta ayadoo yar geeska midig", then "Logada sawirka gudihiisa"):
+# the small Wartabiye TV logo (img/logo-stamp.webp, from the owner's own logo file) goes INTO the photo file, top right,
+# so it also shows when a story is shared (Facebook, WhatsApp, X: og:image). `stamp-new` (run by publish.yml before the
+# card copies are made) stamps every photo of a recent published story that does not have it yet: the newsroom's
+# photos (licence allows changes), the owner's own uploads and every later replacement. Photos already stamped are
+# listed in data/logo-in-photo.json; the site and the app put the same logo OVER every other photo (site.css .ph.wm),
+# so every news photo shows it and none shows it twice. The caption says "Wartabiye TV logo added".
+STAMP = os.path.join(root, 'img', 'logo-stamp.webp')
+STAMPED_LIST = os.path.join(root, 'data', 'logo-in-photo.json')
+STAMP_DAYS = 30
+OWN_KINDS = ('category', 'story-card', 'ai-illustration')
+
+
+def stamped_list():
+    try:
+        return json.load(open(STAMPED_LIST, encoding='utf-8'))
+    except (OSError, ValueError):
+        return {'images': []}
+
+
+def _stamp_box(W, H, focus=None):
+    """Where the logo goes: the top right corner of the part of the photo that cards AND share previews show (cards cut
+    the photo to 16:10 or 16:9, Facebook and X to about 1.91:1, around the centre or the article's imageFocus), so
+    the logo is seen everywhere; about 12 % of that width."""
+    cw, ch = min(W, H * 16 / 10), min(H, W / 1.91)
+    fy = {'top': .15, 'bottom': .85}.get(focus, .5)
+    fx = {'left': .2, 'right': .8}.get(focus, .5)
+    x1, y0 = (W - cw) * fx + cw, (H - ch) * fy
+    lw = int(max(44, min(cw * 0.12, 220)))
+    lh = round(lw * 197 / 240)
+    m = max(6, int(cw * 0.022))
+    return int(x1 - m - lw), int(y0 + m), lw, lh
+
+
+def has_stamp(path, focus=None):
+    """True when the photo already carries the small logo at its place (a second run never stamps twice)."""
+    from PIL import Image, ImageChops, ImageStat
+    im = Image.open(path).convert('RGB')
+    x, y, lw, lh = _stamp_box(*im.size, focus)
+    ref = Image.open(STAMP).convert('RGBA').resize((lw, lh), Image.LANCZOS)
+    a = ref.getchannel('A').point(lambda v: 255 if v > 200 else 0)
+    d = ImageChops.difference(im.crop((x, y, x + lw, y + lh)), ref.convert('RGB'))
+    return sum(ImageStat.Stat(d, mask=a).mean) / 3 < 18
+
+
+def stamp(path, focus=None):
+    """Put the small logo into the photo file, in place (same name, same format, same size)."""
+    from PIL import Image, ImageDraw, ImageFilter
+    im = Image.open(path)
+    fmt = im.format
+    icc = im.info.get('icc_profile')
+    im = im.convert('RGBA')
+    W, H = im.size
+    x, y, lw, lh = _stamp_box(W, H, focus)
+    logo = Image.open(STAMP).convert('RGBA').resize((lw, lh), Image.LANCZOS)
+    sh = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    r = max(3, lw // 16)
+    ImageDraw.Draw(sh).rounded_rectangle((x, y + 2, x + lw, y + lh + 2), radius=r, fill=(0, 0, 0, 70))
+    im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(max(2, lw // 40))))
+    im.alpha_composite(logo, (x, y))
+    kw = {'icc_profile': icc} if icc else {}
+    if fmt == 'PNG':
+        im.save(path, 'PNG', **kw)
+    elif fmt == 'WEBP':
+        im.save(path, 'WEBP', quality=90, **kw)
+    else:
+        im.convert('RGB').save(path, 'JPEG', quality=90, optimize=True, progressive=True, **kw)
+
+
+def stamp_ok(n):
+    """May this story's photo get the logo in its file? Our own graphics no; a photo whose licence forbids changes
+    (ND, NC, unknown) no: those get the logo over the photo only. The owner's own uploads yes."""
+    img = str(n.get('image') or '').lstrip('/')
+    if not img.startswith('img/news/') or n.get('imageKind') in OWN_KINDS or n.get('imageAnimated'):
+        return False
+    R = n.get('imageRights') or {}
+    if R.get('modified') and R.get('logo') != 'overlay':   # still has the older stamped badge: never a second logo
+        return False
+    if os.path.splitext(img)[1].lower() not in ('.jpg', '.jpeg', '.png', '.webp'):
+        return False
+    r = record(n) or {}
+    if n.get('by') == 'admin' and not (n.get('imageRights') or {}).get('license'):
+        return True
+    return may_brand(licence_info(r.get('license') or n.get('imageLicense'), r.get('licenseUrl')))
+
+
+def stamp_new(days=STAMP_DAYS, limit=None):
+    """Stamp the small logo into every photo of a published story of the last `days` days that does not have it yet."""
+    lst = stamped_list()
+    done = set(lst.get('images') or [])
+    cut = datetime.now(timezone.utc) - timedelta(days=days)
+
+    def recent(a):
+        try:
+            t = datetime.fromisoformat(str(a.get('publishedAt')).replace('Z', '+00:00'))
+            return (t if t.tzinfo else t.replace(tzinfo=timezone.utc)) >= cut
+        except ValueError:
+            return False
+    made = 0
+    for n in sorted(articles(include_trash=False), key=lambda a: str(a.get('publishedAt') or ''), reverse=True):
+        if limit and made >= limit:
+            break
+        img = str(n.get('image') or '').lstrip('/')
+        if not img or img in done or n.get('published') is False or not recent(n) or not stamp_ok(n):
+            continue
+        p = os.path.join(root, img)
+        if not os.path.isfile(p):
+            continue
+        try:
+            if not has_stamp(p, n.get('imageFocus')):
+                stamp(p, n.get('imageFocus'))
+        except Exception as e:  # noqa: BLE001  a broken file is reported by the checks, never blocks the publication
+            print(f"{n.get('id')}: logo not added: {e}")
+            continue
+        b = os.path.splitext(os.path.basename(img))[0]
+        for d in ('w480', 'w720', 'w960'):   # the card copies are made again from the stamped photo
+            t = os.path.join(root, 'img', 'news', d, b + '.webp')
+            if os.path.exists(t):
+                os.remove(t)
+        done.add(img)
+        made += 1
+    keep = {str(a.get('image') or '').lstrip('/') for a in articles(include_trash=False)}
+    lst['images'] = sorted(i for i in done if i in keep)
+    lst['_note'] = ('Photos whose file carries a Wartabiye TV logo (the small one, tools/image_system.py stamp-new, or a '
+                    'few with the older badge). The site and the app put no second logo over these. tools/build_news.py reads it.')
+    with open(STAMPED_LIST, 'w', encoding='utf-8') as f:
+        json.dump(lst, f, ensure_ascii=False, indent=1)
+        f.write('\n')
+    print(f'small logo added to {made} photo(s); {len(lst["images"])} photos carry the logo')
+    return made
+
+
 def attach(nid, cand, alt, alts=None, kind='illustrative', continuing=(), by='image_system'):
     """Download the chosen candidate, check it once more (licence, size, earlier use of the same picture) and save it
     as the article's photo under a NEW file name, with the full image record."""
@@ -2613,6 +2746,8 @@ def main(a):
             print(f"image report: {r['counts']} flagged={r['flagged']}")
         elif cmd in ('candidates', 'upgrade'):
             upgrade(int(o.get('--days', 2)), int(o.get('--limit', 12)), int(o.get('--budget', 600)), True)
+        elif cmd == 'stamp-new':
+            stamp_new(int(o.get('--days', STAMP_DAYS)), int(o['--limit']) if o.get('--limit') else None)
         elif cmd == 'providers':
             print(json.dumps(providers_status(), indent=2))
         else:

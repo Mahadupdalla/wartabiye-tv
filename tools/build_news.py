@@ -157,6 +157,8 @@ for f in sorted(glob.glob(os.path.join(root, 'data', 'news', '*.json'))):
     # strip was cut off the stamped photos on 28 Dec 2026 (imageRights.logo = "overlay"); a few could not be cut.
     if n.get('image') and (((rec or {}).get('modified') and (rec or {}).get('logo') != 'overlay') or n['image'] in LOGO_IN_PHOTO):
         n['logoIn'] = True
+        if n['image'] in LOGO_IN_PHOTO and isinstance(n.get('imageInfo'), dict):   # the caption says so (CC BY: changes made)
+            n['imageInfo']['modified'] = 'Wartabiye TV logo added'
     for lang in LANGS:
         if not has(n, lang):
             n.pop(lang, None); continue
