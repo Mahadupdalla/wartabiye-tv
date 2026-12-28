@@ -29,7 +29,7 @@ concurrency:
 jobs:
   jobs:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Tests (no network)
@@ -66,13 +66,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add data/jobs.json data/jobs/
-          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
-          git -c user.name=wartabiye-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "Shaqooyin: cusbooneysiin saacadle ah"
+          # the checkout is shallow: "git pull --rebase" would fetch the whole history (that ran past the time limit on
+          # 28 Dec 2026), so the new files are put on top of the newest main instead (only the jobs files change)
+          mkdir -p /tmp/jobs-out && cp -r data/jobs.json data/jobs /tmp/jobs-out/
           ok=
           for d in 2 4 8 16 0; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && { ok=1; break; }
-            git rebase --abort 2>/dev/null || true
+            git fetch -q --depth=1 origin main && git checkout -q -f -B save FETCH_HEAD \
+              && mkdir -p data/jobs && cp -r /tmp/jobs-out/jobs/. data/jobs/ && cp /tmp/jobs-out/jobs.json data/ \
+              && git add -A data/jobs.json data/jobs \
+              && { git diff --cached --quiet && { echo "nothing new"; exit 0; } || true; } \
+              && git -c user.name=wartabiye-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "Shaqooyin: cusbooneysiin saacadle ah" \
+              && git push -q origin HEAD:main && { ok=1; break; }
             [ "$d" = 0 ] || sleep "$d"
           done
           [ -n "$ok" ] || { echo "::error::could not save the jobs"; exit 1; }
