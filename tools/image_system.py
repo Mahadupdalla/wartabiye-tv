@@ -688,10 +688,6 @@ def score(S, c, nid=None, reg=None, continuing=(), kind='illustrative', min_widt
         # tags a whole Flickr album with the same names, e.g. attack-scene photos tagged with the president's name)
         own = fold(' '.join(str(c.get(k) or '') for k in (('title', 'alt') if c.get('sourceType') == 'openverse' else ('title', 'description', 'alt'))))
         hit = [p for p in S['people'] if _has(own, p)]
-        # a file listed in the person's own Commons category is a photo of that person (see _sure, 28 Dec 2026)
-        cq = str(c.get('query') or '')
-        if not hit and cq.startswith('cat:'):
-            hit = [p for p in S['people'] if p in (fold(cq[4:]), fold(cq[4:].replace('ı', 'i').replace('İ', 'I')))]
         # a photo of ONE of the story's named people is the right photo (a story often names 2-3 people; no photo
         # shows all of them), so any confirmed person counts in full
         parts['identity'] = 1.0 if hit else 0.0
@@ -2090,11 +2086,8 @@ def _sure(S, c, category):
     whole = fold(' '.join(str(c.get(k) or '') for k in ('title', 'description', 'alt', 'categories', 'tags')))
     if S['people']:
         who = [p for p in S['people'] if _has(title, p)]
-        # a file listed in the person's OWN Commons category shows that person, even when its title is only a match or an
-        # event ("FC Salzburg vs. Atletico Madrid 2025 60.jpg" in Category:Diego Simeone); the other checks still apply
-        q = str(c.get('query') or '')
-        if not who and q.startswith('cat:'):
-            who = [p for p in S['people'] if p in (fold(q[4:]), fold(q[4:].replace('ı', 'i').replace('İ', 'I')))]
+        # a file in the person's Commons category whose title does NOT name them is NOT proof (28 Dec 2026: that rule
+        # gave Sarkozy a Lebanon photo, Pochettino a Southampton crowd, Malen a Dutch team line-up): the title must name them
         if not who:
             return None
         if category == 'Ciyaaraha' and not any(w in ' ' + whole + ' ' for w in SPORT_WORDS) and not any(_has(whole, o) for o in S['orgs']):
