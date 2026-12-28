@@ -1778,47 +1778,47 @@ html.wt-wait #main::before{content:"";position:absolute;left:50%;top:40px;width:
 @media (max-width:900px){.tpgrid{grid-template-columns:1fr}}
 @media (max-width:640px){.tpitem{padding:10px 14px}.tpitem .ph{width:76px}.tpbh{padding:12px 14px}}
 
-/* ---------- Xayeysiimaha, premium look (27 Dec 2026, owner's request): deep navy and gold, one clear order ---------- */
-.adprem{--gold:#d4af37;--gold-l:#f1d98b;--ink:#0a0f1c}
-.adprem .adhero{background:radial-gradient(1200px 500px at 85% -10%,rgba(212,175,55,.22),transparent 60%),linear-gradient(160deg,#0a0f1c 0%,#101a30 55%,#0c1424 100%)}
-.adprem .adhero .kick{background:rgba(212,175,55,.12);border-color:rgba(212,175,55,.55);color:var(--gold-l)}
-.adprem .adhero h1{background:linear-gradient(180deg,#fff 30%,#f4e4b0);-webkit-background-clip:text;background-clip:text;color:transparent}
-.adprem .adhero p{color:#c9d2e3}
-.adprem .btn.primary{background:linear-gradient(135deg,#c9a227,#f1d98b 55%,#d4af37);color:#0a0f1c;box-shadow:0 10px 28px rgba(212,175,55,.35)}
-.adprem .btn.primary:hover{background:linear-gradient(135deg,#d4af37,#f6e3a6 55%,#dcb944)}
-.adprem .btn.ghost{border-color:rgba(241,217,139,.6);color:#f6ead0;background:rgba(255,255,255,.04)}
-.adprem .adhero .pnote{color:#8e9ab0}
-.adlive{background:linear-gradient(180deg,#0c1424,#121c31);padding:38px 0 46px;color:#fff}
+/* ---------- Xayeysiimaha, premium look (27 Dec 2026, owner's request): in the site's own blue, red and white (28 Dec 2026), one clear order ---------- */
+.adprem{--gold:#F2060A;--gold-l:#ffffff;--ink:#0b1c33}
+.adprem .adhero{background:radial-gradient(1200px 500px at 85% -10%,rgba(255,255,255,.16),transparent 60%),linear-gradient(160deg,#014f94 0%,#0263b3 50%,#037BDC 100%)}
+.adprem .adhero .kick{background:#F2060A;border-color:#F2060A;color:#fff}
+.adprem .adhero h1{color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.18)}
+.adprem .adhero p{color:rgba(255,255,255,.92)}
+.adprem .btn.primary{background:linear-gradient(135deg,#F2060A,#ff3b30);color:#fff;box-shadow:0 10px 28px rgba(242,6,10,.35)}
+.adprem .btn.primary:hover{background:linear-gradient(135deg,#d90509,#F2060A)}
+.adprem .btn.ghost{border-color:rgba(255,255,255,.7);color:#fff;background:rgba(255,255,255,.1)}
+.adprem .adhero .pnote{color:rgba(255,255,255,.8)}
+.adlive{background:linear-gradient(180deg,#037BDC,#0263b3);padding:38px 0 46px;color:#fff}
 .adlivehead{text-align:center;margin-bottom:24px}
-.adlivehead .kick{display:inline-block;color:var(--gold);font:800 12px var(--display);letter-spacing:.22em;text-transform:uppercase}
+.adlivehead .kick{display:inline-block;color:#fff;background:#F2060A;padding:5px 12px;border-radius:999px;font:800 12px var(--display);letter-spacing:.22em;text-transform:uppercase}
 .adlivehead h2{font:900 clamp(26px,3.4vw,38px)/1.15 var(--display);margin:8px 0 0;color:#fff}
-.adlivehead h2::after{content:"";display:block;width:64px;height:3px;margin:14px auto 0;border-radius:3px;background:linear-gradient(90deg,var(--gold),var(--gold-l))}
+.adlivehead h2::after{content:"";display:block;width:64px;height:3px;margin:14px auto 0;border-radius:3px;background:#F2060A}
 .adlive .ad-pinwrap{padding:0;gap:28px}
-.adlive .ad-pin{max-width:1040px;width:100%;border:1px solid rgba(212,175,55,.35);border-radius:18px;background:#141f36;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.adlive .ad-pin{max-width:1040px;width:100%;border:1px solid rgba(255,255,255,.35);border-radius:18px;background:#fff;box-shadow:0 24px 60px rgba(1,40,80,.35)}
 .adlive .ad-pin .adtx{padding:18px 22px 8px;gap:6px}
-.adlive .ad-pin .adtx b{font:900 clamp(19px,2.2vw,24px)/1.25 var(--display);color:#fff}
-.adlive .ad-pin .adtx span{color:#b8c3d8;font-size:15px;line-height:1.55}
-.adlive .ad-pin .adtx span:last-child{color:var(--gold);font:700 13px var(--display);letter-spacing:.04em}
+.adlive .ad-pin .adtx b{font:900 clamp(19px,2.2vw,24px)/1.25 var(--display);color:#0b1c33}
+.adlive .ad-pin .adtx span{color:#4a5a72;font-size:15px;line-height:1.55}
+.adlive .ad-pin .adtx span:last-child{color:#037BDC;font:700 13px var(--display);letter-spacing:.04em}
 .adlive .ad-pin .adshare{padding:6px 22px 20px}
 .adlive .ad-pin .adshare a,.adlive .ad-pin .adshare button{border-radius:999px}
-.adlive .ad-pin .adsound{background:rgba(10,15,28,.78);border:1px solid rgba(241,217,139,.7);color:#fff}
-.adlive .ad-pin .adsound.on{background:linear-gradient(135deg,#c9a227,#e8c766);color:#0a0f1c;border-color:transparent}
-.adlive .ad-pin .adsound.on svg{stroke:#0a0f1c}
+.adlive .ad-pin .adsound{background:rgba(242,6,10,.92);border:0;color:#fff}
+.adlive .ad-pin .adsound.on{background:rgba(2,99,179,.92);color:#fff}
+.adlive .ad-pin .adsound.on svg{stroke:#fff}
 .adprem .blockhead{border-bottom:0;margin-bottom:20px}
 .adprem .blockhead h2{background:none;color:var(--text);padding:0;border-radius:0;font:900 clamp(22px,2.6vw,30px)/1.2 var(--display);letter-spacing:0;text-transform:none;display:flex;align-items:center;gap:12px}
-.adprem .blockhead h2::before{content:"";width:6px;height:28px;border-radius:3px;background:linear-gradient(180deg,var(--gold-l),var(--gold));flex:none}
+.adprem .blockhead h2::before{content:"";width:6px;height:28px;border-radius:3px;background:linear-gradient(180deg,#037BDC,#F2060A);flex:none}
 .adprem .adwhy div,.adprem .acat,.adprem .adopt,.adprem .adsteps li{border-radius:16px;border-color:rgba(10,15,28,.08);box-shadow:0 6px 22px rgba(10,15,28,.06)}
-.adprem .adwhy svg{stroke:var(--gold)}
-.adprem .acat .aci,.adprem .acat:nth-child(3n+2) .aci,.adprem .acat:nth-child(3n) .aci{background:linear-gradient(145deg,#0a0f1c,#1b2742);color:var(--gold-l)}
-.adprem .acat:hover{border-color:var(--gold)}
-.adprem .acat:last-child{background:linear-gradient(135deg,#0a0f1c,#1b2742);border:1px solid rgba(212,175,55,.4)}
-.adprem .acat:last-child .aci{background:linear-gradient(135deg,#c9a227,#f1d98b);color:#0a0f1c}
-.adprem .adopt .ex{background:#0a0f1c;color:var(--gold-l)}
-.adprem .adopt .ob .num{color:var(--gold)}
-.adprem .adsteps .n{background:linear-gradient(135deg,#c9a227,#f1d98b);color:#0a0f1c}
-.adprem .adband{background:radial-gradient(600px 220px at 90% 0,rgba(212,175,55,.25),transparent 70%),linear-gradient(135deg,#0a0f1c,#16223b);border:1px solid rgba(212,175,55,.35)}
-.adprem .adband .k{background:rgba(212,175,55,.15);color:var(--gold-l);border:1px solid rgba(212,175,55,.5)}
-.adprem .adformbox .send{background:linear-gradient(135deg,#c9a227,#f1d98b 55%,#d4af37);color:#0a0f1c}
+.adprem .adwhy svg{stroke:#037BDC}
+.adprem .acat .aci,.adprem .acat:nth-child(3n+2) .aci,.adprem .acat:nth-child(3n) .aci{background:linear-gradient(145deg,#0263b3,#037BDC);color:#fff}
+.adprem .acat:hover{border-color:#037BDC}
+.adprem .acat:last-child{background:linear-gradient(135deg,#0263b3,#037BDC);border:0}
+.adprem .acat:last-child .aci{background:#F2060A;color:#fff}
+.adprem .adopt .ex{background:#F2060A;color:#fff}
+.adprem .adopt .ob .num{color:#F2060A}
+.adprem .adsteps .n{background:linear-gradient(135deg,#0263b3,#037BDC);color:#fff}
+.adprem .adband{background:radial-gradient(600px 220px at 90% 0,rgba(255,255,255,.18),transparent 70%),linear-gradient(135deg,#0263b3,#037BDC);border:0}
+.adprem .adband .k{background:#F2060A;color:#fff;border:0}
+.adprem .adformbox .send{background:#F2060A;color:#fff}
 :root[data-theme="dark"] .adprem .adwhy div,:root[data-theme="dark"] .adprem .acat,:root[data-theme="dark"] .adprem .adopt,:root[data-theme="dark"] .adprem .adsteps li{border-color:rgba(255,255,255,.08)}
 @media (max-width:760px){.adprem .adhero .wrap>:nth-child(n+2){display:none}.adprem .adhero .wrap{padding-block:30px 34px}}
 @media (max-width:640px){.adlive{padding:26px 0 30px}.adlive .ad-pin{border-radius:14px}.adlive .ad-pin .adtx{padding:14px 16px 6px}.adlive .ad-pin .adshare{padding:6px 16px 16px}}
