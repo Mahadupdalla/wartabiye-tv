@@ -6,6 +6,12 @@ import { json } from './util.js';
 
 export const LANGS = { en: 'English', ar: 'Arabic', fr: 'French', nl: 'Dutch', it: 'Italian', de: 'German', tr: 'Turkish', es: 'Spanish', zh: 'Simplified Chinese', ru: 'Russian' };
 const FIELDS = ['title', 'summary', 'body', 'imageAlt'];
+// source languages: Somali (the owner's articles) or English (job adverts of the Jobs page, shaqooyin/, which are
+// translated into Somali and the other languages: tools/jobs_feed.py)
+export const FROM = { so: 'Somali', en: 'English' };
+const TARGETS = { so: 'Somali', ...LANGS };
+const fromOf = f => (FROM[f] ? f : 'so');
+export const okLang = (lang, from) => !!(lang !== fromOf(from) && (fromOf(from) === 'en' ? TARGETS[lang] : LANGS[lang]));
 // Gemma 3 is not open to this Cloudflare account (error 5018, found 18 Dec 2026). Llama 4 Scout translates Somali well
 // and costs about a third of Llama 3.3 70B in the free daily allowance (10 000 neurons).
 export const MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
@@ -23,9 +29,9 @@ const GLOSSARY = 'Somali terms (use exactly these meanings): Wasaaradda Gaashaan
 const clean = s => String(s == null ? '' : s).replace(/\r\n/g, '\n').trim();
 const digits = s => (String(s).match(/\d+/g) || []).sort().join(',');
 
-function prompt(lang, src) {
+function prompt(lang, src, from = 'so') {
   return [
-    { role: 'system', content: `You are the professional translator of Wartabiye TV, a Somali news website. Translate the Somali news article you receive into ${LANGS[lang]}. Rules: translate faithfully and completely, in clear news style; keep every name, number, date and quotation exactly; keep the paragraph breaks (empty lines) and any line starting with "## " as a subheading starting with "## "; keep "Wartabiye TV" unchanged; ${GLOSSARY} Do not add notes, comments, explanations, sources or any text that is not in the article. Answer with JSON only: {"title": "...", "summary": "...", "body": "...", "imageAlt": "..."} (an empty field stays empty).` },
+    { role: 'system', content: `You are the professional translator of Wartabiye TV, a Somali news website. Translate the ${FROM[from]} ${from === 'en' ? 'text' : 'news article'} you receive into ${TARGETS[lang]}. Rules: translate faithfully and completely, in clear news style; keep every name, number, date and quotation exactly; keep the paragraph breaks (empty lines) and any line starting with "## " as a subheading starting with "## "; keep "Wartabiye TV" unchanged; ${GLOSSARY} Do not add notes, comments, explanations, sources or any text that is not in the article. Answer with JSON only: {"title": "...", "summary": "...", "body": "...", "imageAlt": "..."} (an empty field stays empty).` },
     { role: 'user', content: JSON.stringify(src) },
   ];
 }
@@ -60,22 +66,22 @@ async function ask(env, model, messages) {
   return t;
 }
 
-function bodyPrompt(lang, text) {
+function bodyPrompt(lang, text, from = 'so') {
   return [
-    { role: 'system', content: `You are the professional translator of Wartabiye TV, a Somali news website. Translate the Somali text you receive into ${LANGS[lang]}. Rules: translate faithfully and completely, in clear news style; keep every name, number, date and quotation exactly, with the same digits; keep the paragraph breaks (empty lines); keep a line starting with "## " as a subheading starting with "## ", a line starting with ">" as a quotation starting with ">", and **bold** marks; keep "Wartabiye TV" unchanged. ${GLOSSARY} Answer with the translation only: no title, no notes, no comments, no explanations.` },
+    { role: 'system', content: `You are the professional translator of Wartabiye TV, a Somali news website. Translate the ${FROM[from]} text you receive into ${TARGETS[lang]}. Rules: translate faithfully and completely, in clear news style; keep every name, number, date and quotation exactly, with the same digits; keep the paragraph breaks (empty lines); keep a line starting with "## " as a subheading starting with "## ", a line starting with ">" as a quotation starting with ">", and **bold** marks; keep "Wartabiye TV" unchanged. ${GLOSSARY} Answer with the translation only: no title, no notes, no comments, no explanations.` },
     { role: 'user', content: text },
   ];
 }
 
-async function viaModel(env, model, lang, src) {
+async function viaModel(env, model, lang, src, from = 'so') {
   const head = { title: src.title, summary: src.summary, imageAlt: src.imageAlt };
-  const j = parse(await ask(env, model, prompt(lang, { ...head, body: '' })));
+  const j = parse(await ask(env, model, prompt(lang, { ...head, body: '' }, from)));
   if (!j || !clean(j.title)) throw new Error(model + ': bad answer for the headline');
   let body = '';
   if (src.body) {
     const parts = [];
     for (const c of chunks(src.body)) {
-      const t = clean(await ask(env, model, bodyPrompt(lang, c))).replace(/^```\w*\s*|```$/g, '').trim();
+      const t = clean(await ask(env, model, bodyPrompt(lang, c, from))).replace(/^```\w*\s*|```$/g, '').trim();
       if (!t || t.length < 0.4 * c.length) throw new Error(model + ': short or empty body answer');
       parts.push(t);
     }
@@ -84,10 +90,10 @@ async function viaModel(env, model, lang, src) {
   return { title: j.title, summary: j.summary, imageAlt: j.imageAlt, body };
 }
 
-async function viaLLM(env, lang, src) {
+async function viaLLM(env, lang, src, from = 'so') {
   const errs = [];
   for (const m of MODELS) {
-    try { return await viaModel(env, m, lang, src); }
+    try { return await viaModel(env, m, lang, src, from); }
     catch (e) {
       const msg = String((e && e.message) || e);
       if (QUOTA.test(msg)) { const q = new Error('quota: ' + msg.slice(0, 200)); q.quota = true; throw q; } // the day's allowance is used up
@@ -98,12 +104,12 @@ async function viaLLM(env, lang, src) {
 }
 
 // plain machine translation, paragraph by paragraph (used when the language model gives no usable answer)
-async function viaM2M(env, lang, src) {
+async function viaM2M(env, lang, src, from = 'so') {
   if (clean(src.body).split(/\n{2,}/).length > 40) throw new Error('too many paragraphs for the plain machine translation');
   const one = async s => {
     if (!clean(s)) return '';
     const head = /^##\s+/.test(s);
-    const r = await env.AI.run(FALLBACK, { text: s.replace(/^##\s+/, ''), source_lang: 'so', target_lang: lang });
+    const r = await env.AI.run(FALLBACK, { text: s.replace(/^##\s+/, ''), source_lang: from, target_lang: lang });
     return (head ? '## ' : '') + clean(r && r.translated_text);
   };
   const o = {};
@@ -117,12 +123,13 @@ async function viaM2M(env, lang, src) {
 
 export async function translateOne(env, lang, input) {
   const src = {}; for (const k of FIELDS) src[k] = clean(input[k]);
+  const from = fromOf(input.from);
   let t, engine = 'llm';
-  try { t = await viaLLM(env, lang, src); }
+  try { t = await viaLLM(env, lang, src, from); }
   catch (e) {
     if (e && e.quota) throw e;
     engine = 'm2m';
-    try { t = await viaM2M(env, lang, src); }
+    try { t = await viaM2M(env, lang, src, from); }
     catch (e2) { e2.llm = (e && e.message) || String(e); throw e2; }
   }
   const res = {};

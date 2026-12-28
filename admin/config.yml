@@ -1338,6 +1338,230 @@ collections:
         fields:
           - {name: title, label: Título, widget: string, required: false}
           - {name: summary, label: Resumen, widget: text, required: false}
+  - name: jobs_posted
+    label: 'Shaqooyin: shaqooyinka aad dhigto'
+    label_singular: Shaqo
+    description: 'Shaqooyinka Wartabiye TV ay dhigto bogga Shaqooyinka (wartabiyetv.com/shaqooyin/), tusaale kuwa shirkaduhu u soo diraan foomka "Dhig shaqo". Ku qor Soomaali: 8-da luqadood ee kale si toos ah ayaa loogu turjumaa (saacad gudaheed). Shaqooyinka kale (Soomaaliya iyo adduunka) si toos ah ayaa loo soo geliyaa saacad kasta. Ha qorin wax sir ah.'
+    folder: data/jobs/posted
+    extension: json
+    format: json
+    create: true
+    delete: true
+    identifier_field: title
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
+    summary: '{{title}} · {{org}}'
+    sortable_fields: [postedAt, title]
+    media_folder: /img/jobs
+    public_folder: img/jobs
+    fields:
+      - {name: title, label: 'Magaca shaqada', widget: string}
+      - {name: summary, label: 'Soo koobid (1-3 jumladood)', widget: text}
+      - {name: body, label: 'Sharaxaadda shaqada iyo shuruudaha', widget: text, required: false}
+      - {name: org, label: 'Shirkadda / hay''adda shaqada bixisa', widget: string}
+      - {name: logo, label: 'Astaanta shirkadda (logo, ikhtiyaari)', widget: image, required: false}
+      - {name: country, label: Dalka, widget: string, default: Somalia}
+      - {name: city, label: Magaalada, widget: string, required: false}
+      - {name: remote, label: 'Online (meel kasta laga qaban karo)', widget: boolean, default: false}
+      - {name: type, label: 'Nooca shaqada', widget: select, default: full-time, options: [{label: 'Waqti buuxa', value: full-time}, {label: 'Waqti dhiman', value: part-time}, {label: Qandaraas, value: contract}, {label: 'Tababar (internship)', value: internship}, {label: 'La-talin (consultancy)', value: consultancy}, {label: 'Ku meel gaar', value: temporary}, {label: Tabarruc, value: volunteer}]}
+      - {name: salary, label: 'Mushaharka (ikhtiyaari)', widget: string, required: false}
+      - {name: postedAt, label: 'Taariikhda la dhigay', widget: datetime}
+      - {name: closingAt, label: 'Waqtiga ugu dambeeya ee codsiga', widget: datetime, required: false, hint: 'Maalinta kadib shaqada si toos ah ayay bogga uga baxdaa.'}
+      - {name: url, label: 'Link-ga codsiga (https://...)', widget: string, required: false}
+      - {name: applyEmail, label: 'Email-ka codsiga', widget: string, required: false}
+      - {name: applyPhone, label: 'Telefoonka codsiga', widget: string, required: false}
+      - {name: featured, label: 'Kor u qaad (ugu horreysa liiska)', widget: boolean, default: false}
+      - {name: published, label: 'Daabacan (dami si aad u qariso)', widget: boolean, default: true}
+      - name: en
+        label: '🇬🇧 English (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: ar
+        label: '🇸🇦 العربية (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: fr
+        label: '🇫🇷 Français (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: nl
+        label: '🇳🇱 Nederlands (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: it
+        label: '🇮🇹 Italiano (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: de
+        label: '🇩🇪 Deutsch (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: tr
+        label: '🇹🇷 Türkçe (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: es
+        label: '🇪🇸 Español (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+  - name: jobs_profiles
+    label: 'Shaqooyin: profile-yada shaqaalaha'
+    label_singular: Profile
+    description: 'Profile-yada dadka shaqo raadinaya (foomka "Samee profile" wuxuu kuu soo diraa email; marka aad hubiso, halkan ku dar). Ku qor Soomaali: 8-da luqadood ee kale si toos ah ayaa loogu turjumaa. MUHIIM: telefoonka iyo email-ka kaliya qor haddii qofku oggolaaday in la muujiyo (foomka: "show_contact: yes"); haddii kale ka tag madhan, shaqo-bixiyuhu wuxuu kula soo xiriiraa adiga (Wartabiye TV). Faylashan waa dadweyne (repo-ga).'
+    folder: data/jobs/profiles
+    extension: json
+    format: json
+    create: true
+    delete: true
+    identifier_field: name
+    slug: '{{slug}}'
+    summary: '{{name}} · {{title}}'
+    media_folder: /img/jobs
+    public_folder: img/jobs
+    fields:
+      - {name: name, label: 'Magaca qofka', widget: string}
+      - {name: title, label: 'Xirfadda / shaqada uu raadinayo', widget: string}
+      - {name: summary, label: 'Naftayda (wax kooban oo qofka ku saabsan)', widget: text}
+      - {name: body, label: 'Faahfaahin dheeraad ah (ikhtiyaari)', widget: text, required: false}
+      - {name: photo, label: 'Sawirka qofka (kaliya haddii uu oggolaaday)', widget: image, required: false}
+      - {name: city, label: Magaalada, widget: string, required: false}
+      - {name: country, label: Dalka, widget: string, default: Somalia}
+      - {name: yearsExperience, label: 'Sanadaha khibradda', widget: number, value_type: int, required: false}
+      - {name: skills, label: 'Xirfadaha', widget: list, required: false}
+      - {name: languages, label: 'Luqadaha', widget: list, required: false}
+      - name: experience
+        label: 'Khibradda (shaqooyinkii hore)'
+        widget: list
+        required: false
+        fields:
+          - {name: role, label: Shaqada, widget: string}
+          - {name: org, label: 'Meesha (shirkad / hay''ad)', widget: string, required: false}
+          - {name: years, label: 'Sanadaha (tusaale 2019-2024)', widget: string, required: false}
+      - {name: education, label: 'Waxbarashada', widget: list, required: false}
+      - {name: availability, label: 'Diyaar u ah (tusaale Hadda)', widget: string, required: false}
+      - {name: showContact, label: 'Qofku wuu oggolaaday in telefoonka/email-ka la muujiyo', widget: boolean, default: false}
+      - name: contact
+        label: 'Xiriirka (kaliya haddii kor laga shiday)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: phone, label: Telefoon, widget: string, required: false}
+          - {name: whatsapp, label: WhatsApp, widget: string, required: false}
+          - {name: email, label: Email, widget: string, required: false}
+      - {name: updated, label: 'La cusbooneysiiyay', widget: datetime, required: false}
+      - {name: published, label: 'Daabacan (dami si aad u qariso)', widget: boolean, default: true}
+      - name: en
+        label: '🇬🇧 English (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: ar
+        label: '🇸🇦 العربية (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: fr
+        label: '🇫🇷 Français (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: nl
+        label: '🇳🇱 Nederlands (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: it
+        label: '🇮🇹 Italiano (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: de
+        label: '🇩🇪 Deutsch (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: tr
+        label: '🇹🇷 Türkçe (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
+      - name: es
+        label: '🇪🇸 Español (turjumaad; si toos ah ayaa loo buuxiyaa)'
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - {name: title, label: Title, widget: string, required: false}
+          - {name: summary, label: Summary, widget: text, required: false}
+          - {name: body, label: Text, widget: text, required: false}
   - name: media
     label: LIVE TV iyo Ciyaaraha Toos
     description: 'Baahinta tooska ah ee rasmiga ah, jadwalka baahinta, adeegga natiijooyinka ciyaaraha iyo baahinta ciyaaraha ee xuquuqdeeda la haysto. Waxba halkan kuma qor oo sir ah (API key, password): furayaasha waxay galaan GitHub Secrets ama Cloudflare (eeg HAGAHA-MAAMULKA.md).'

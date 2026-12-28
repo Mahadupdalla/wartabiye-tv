@@ -68,6 +68,17 @@ sports_cycle() {
   fi
 }
 
+jobs_starter_cycle() {
+  # the Jobs page (shaqooyin/) gets new jobs every hour (.github/workflows/jobs.yml, its own hourly schedule); GitHub's
+  # schedule does not always fire on this repository, so this loop starts it when the last read is over 70 minutes old
+  [ -f data/jobs/feed.json ] || return 0
+  age=$(python3 -c "import json,datetime as d;t=json.load(open('data/jobs/feed.json')).get('checkedAt') or '2000-01-01T00:00:00Z';print(int((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(t.replace('Z','+00:00'))).total_seconds()//60))" 2>/dev/null || echo 0)
+  [ "${age:-0}" -gt 70 ] || return 0
+  [ "$(cat /tmp/fast/jobs-started 2>/dev/null)" = "$(date -u +%Y%m%d%H)" ] && return 0
+  date -u +%Y%m%d%H > /tmp/fast/jobs-started
+  gh workflow run jobs.yml --repo "$REPO" --ref main && echo "jobs: last read ${age} min ago, started the hourly jobs update" || echo "could not start the jobs workflow"
+}
+
 photo_rescue_cycle() {
   # photos for the news task's fresh drafts (Sugaya sawir), twice an hour: the news task's machine often gets HTTP 429 from
   # Wikimedia Commons and Openverse (the 00:08 run of 24 Nov 2026 kept 7 of 14 stories as drafts); GitHub's runners do not.
@@ -302,6 +313,7 @@ PY
   news_writer_cycle || echo "news writer failed this time (the next check retries)"
   git fetch -q origin main && git reset -q --hard origin/main || true
   photo_rescue_cycle || echo "photo rescue failed this time (the next check retries)"
+  jobs_starter_cycle || true
   # the 20 international sports sources -> Pending Review (/admin/ -> Sports Desk)
   git fetch -q origin main && git reset -q --hard origin/main || true
   sports_desk_cycle || echo "sports desk failed this time (the next check retries)"

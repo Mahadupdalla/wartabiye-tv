@@ -1,0 +1,376 @@
+/*! © 2026 Wartabiye TV. All Rights Reserved. */
+/* Shaqooyinka (Jobs page). Reads ../data/jobs.json (tools/jobs_feed.py, every hour): jobs from Somalia and the whole world,
+   the jobs Wartabiye TV posts itself and the worker profiles, each in 9 languages. Pages (hash):
+     #               the jobs, with search, location and field filters
+     #j-<id>         one job
+     #shaqaale       the workers (profiles)        #p-<id>  one profile
+     #dhig-shaqo     form: an employer sends a job #samee-profile  form: a job seeker sends a profile
+   Forms go privately to Wartabiye TV through the site's form service (data/site.json "forms"), like the contact page;
+   nothing a visitor types is published without the owner's check. All text is set with textContent (no HTML from data). */
+(function () {
+  'use strict';
+  var I = window.WT_JOBS_I18N || {}, H = document.documentElement;
+  var LANGS = ['so', 'en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru'];
+  var L = LANGS.indexOf(H.lang) >= 0 ? H.lang : 'so';
+  var DATA = null, SITE = null, shown = 30;
+  var F = { q: '', where: '', cat: '' };
+  var V = document.getElementById('view');
+
+  function T(k, v) {
+    var s = (I[L] && I[L][k] != null) ? I[L][k] : (I.en[k] != null ? I.en[k] : k);
+    if (v) Object.keys(v).forEach(function (n) { s = s.split('{' + n + '}').join(v[n]); });
+    return s;
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function safe(u) { u = String(u || ''); return /^https:\/\/[^\s"<>]+$/.test(u) ? u : ''; }
+  function img(u) { u = String(u || ''); return safe(u) || (/^\/?img\/[\w\-./]+$/.test(u) && u.indexOf('..') < 0 ? '../' + u.replace(/^\//, '') : ''); }  // photos saved in /admin/ (img/jobs/)
+  function txt(o) {   // the item's text in the page language (zh / ru: English; the 9 languages are always there)
+    var t = o && o.t || {};
+    return t[L] || ((L === 'zh' || L === 'ru') && t.en) || t[o.lang] || t.en || t.so || {};
+  }
+  var SO_MONTHS = ['Janaayo', 'Febraayo', 'Maarso', 'Abriil', 'Maajo', 'Juun', 'Luulyo', 'Ogost', 'Sebtembar', 'Oktoobar', 'Nofembar', 'Desembar'];  // as on the news site
+  function date(s) {
+    var d = new Date(s); if (!s || isNaN(d)) return '';
+    if (L === 'so') return d.getUTCDate() + ' ' + SO_MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+    try { return new Intl.DateTimeFormat(L === 'so' ? 'so-SO' : L, { day: 'numeric', month: 'short', year: 'numeric' }).format(d); }
+    catch (e) { return d.toISOString().slice(0, 10); }
+  }
+  function ago(s) {
+    var d = new Date(s); if (!s || isNaN(d)) return '';
+    var h = Math.floor((Date.now() - d) / 36e5);
+    if (h < 1) return T('ago_now'); if (h < 24) return T('ago_h', { n: h });
+    return T('ago_d', { n: Math.floor(h / 24) });
+  }
+  function initials(s) { return String(s || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase() || '?'; }
+
+  // ---------- buckets: location and field (the sources' own words are English; these are shown translated)
+  var EA = /kenya|ethiopia|djibouti|eritrea|uganda|tanzania|rwanda|burundi|south sudan|sudan|somaliland|puntland/i;
+  var SO = /somalia|somaliland|soomaaliya|mogadishu|muqdisho|hargeisa|hargeysa|garowe|kismayo|kismaayo|baidoa|baydhabo|bosaso|boosaaso|galkayo|gaalkacyo|beledweyne|dhusamareb|jowhar/i;
+  function where(j) {
+    var s = [j.country, j.city].join(' ');
+    if (SO.test(s)) return 'so';
+    if (EA.test(s)) return 'ea';
+    if (j.remote) return 'remote';
+    return 'world';
+  }
+  var CATS = [
+    ['health', /health|medical|nurs|doctor|clinic|pharma|nutrition|midwi|epidemi|wash\b|hygiene/i],
+    ['edu', /educat|teach|school|tutor|lectur|training|curricul|learning/i],
+    ['tech', /software|developer|engineer.*(software|data|devops|cloud)|\bit\b|ict|data|devops|cloud|frontend|backend|full.?stack|cyber|programm(er|ing)|tech/i],
+    ['fin', /financ|account|audit|budget|payroll|treasur|grant|bookkeep|tax\b|economist/i],
+    ['admin', /admin|office|assistant|secretar|human resources|\bhr\b|recruit|reception|clerk|operations/i],
+    ['eng', /civil|construct|engineer|architect|electric|mechanic|water|shelter|infrastructure|surveyor/i],
+    ['sales', /sales|marketing|business develop|growth|seo|brand|account executive|commercial/i],
+    ['support', /support|customer|call cent|helpdesk|success/i],
+    ['prog', /program|project|protection|humanitarian|monitoring|evaluation|m&e|meal|coordinat|livelihood|relief|cash|gender|advocacy|policy|research/i],
+    ['log', /logistic|supply|procure|transport|driver|warehouse|fleet|shipping/i],
+    ['design', /design|media|communicat|video|photo|journalis|writer|content|graphic|ux|ui\b/i]];
+  function cat(j) {
+    var s = [j.category, txt({ t: j.t, lang: 'en' }).title, j.t && j.t.en && j.t.en.title].join(' ');
+    for (var i = 0; i < CATS.length; i++) if (CATS[i][1].test(s)) return CATS[i][0];
+    return 'other';
+  }
+  var TYPES = [['full', /full/i], ['part', /part/i], ['intern', /intern/i], ['contract', /contract/i], ['free', /freelanc/i], ['temp', /temp/i], ['consult', /consult/i], ['vol', /volunt/i], ['job', /job/i]];
+  function type(s) {
+    var out = []; String(s || '').split(/[,;/]/).forEach(function (p) {
+      for (var i = 0; i < TYPES.length; i++) if (TYPES[i][1].test(p)) { var k = T('t_' + TYPES[i][0]); if (out.indexOf(k) < 0) out.push(k); return; }
+    }); return out.join(', ');
+  }
+  function placeOf(j) {
+    if (j.remote) return T('remote') + (j.geo && !/anywhere|worldwide/i.test(j.geo) ? ' · ' + j.geo : '');
+    return [j.city, j.country].filter(Boolean).join(', ');
+  }
+
+  // ---------- data
+  function getJSON(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function load() {
+    var a = getJSON('../data/jobs.json').then(function (d) { DATA = d; }, function (e) { DATA = { error: String(e), jobs: [], profiles: [] }; });
+    getJSON('../data/site.json').then(function (s) { SITE = s; }, function () { SITE = {}; });
+    return a;
+  }
+
+  // ---------- frame
+  function frame() {
+    H.lang = L; H.dir = L === 'ar' ? 'rtl' : 'ltr';
+    document.title = T('pageTitle') + ': ' + T('heroTitle') + ' | Wartabiye TV';
+    var set = function (id, k) { var e = document.getElementById(id); if (e) e.textContent = T(k); };
+    set('heroTitle', 'heroTitle'); set('heroSub', 'heroSub'); set('newHourly', 'newHourly'); set('newsTxt', 'news');
+    set('tabJobs', 'tabJobs'); set('tabWorkers', 'tabWorkers'); set('tabPost', 'tabPost'); set('tabProfile', 'tabProfile'); set('safety', 'safety');
+    document.getElementById('brandTag').textContent = '💼 ' + T('pageTitle');
+    document.getElementById('skip').textContent = T('details');
+    var u = document.getElementById('updated'); u.textContent = DATA && DATA.updatedAt ? T('updated', { t: ago(DATA.updatedAt) }) : '';
+    document.getElementById('langSel').value = L;
+    document.getElementById('yr').textContent = new Date().getFullYear();
+    var nl = document.getElementById('newsLink'); nl.href = '../?lang=' + L;
+  }
+  function tab(name) { document.querySelectorAll('#tabs a').forEach(function (a) { a.classList.toggle('on', a.dataset.tab === name); a.setAttribute('aria-current', a.dataset.tab === name ? 'page' : 'false'); }); }
+
+  // ---------- jobs list
+  function match(j) {
+    if (F.where && where(j) !== F.where) return false;
+    if (F.cat && cat(j) !== F.cat) return false;
+    if (F.q) {
+      var t = txt(j), en = (j.t && j.t.en) || {};
+      var s = [t.title, t.summary, en.title, j.org, j.city, j.country, j.geo, j.category, j.type].join(' ').toLowerCase();
+      return F.q.split(/\s+/).every(function (w) { return s.indexOf(w) >= 0; });
+    }
+    return true;
+  }
+  function logo(o, name) {
+    var b = el('div', 'logo'), u = img(o.logo);
+    if (u) { var i = new Image(); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = u; i.onerror = function () { b.textContent = initials(name); }; b.append(i); }
+    else b.textContent = initials(name);
+    return b;
+  }
+  function card(j) {
+    var t = txt(j), a = el('a', 'card' + (j.own ? ' own' : '')); a.href = '#j-' + encodeURIComponent(j.id);
+    a.append(logo(j, j.org));
+    var b = el('div', 'b'); b.append(el('h3', null, t.title || ''));
+    if (j.org) b.append(el('p', 'org', j.org));
+    var tags = el('div', 'tags'), w = where(j);
+    if (j.own) tags.append(el('span', 'tag own', T('ownBadge')));
+    var pl = placeOf(j); if (pl) tags.append(el('span', 'tag' + (w === 'so' ? ' so' : w === 'remote' ? ' rm' : ''), pl));
+    var ty = type(j.type); if (ty) tags.append(el('span', 'tag', ty));
+    var c = new Date(j.closingAt);
+    if (!isNaN(c) && c - Date.now() < 5 * 864e5) tags.append(el('span', 'tag soon', T('closesSoon', { d: date(j.closingAt) })));
+    b.append(tags);
+    b.append(el('div', 'meta', [ago(j.postedAt), !isNaN(c) ? T('closes', { d: date(j.closingAt) }) : ''].filter(Boolean).join(' · ')));
+    a.append(b); return a;
+  }
+  function select(label, key, opts) {
+    var l = el('label'); l.append(el('span', null, label));
+    var s = el('select'); opts.forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; s.append(op); });
+    s.value = F[key]; s.addEventListener('change', function () { F[key] = s.value; shown = 30; drawList(); });
+    l.append(s); return l;
+  }
+  var listBox, countBox;
+  function renderJobs() {
+    tab('jobs'); V.textContent = '';
+    var f = el('div', 'filters');
+    var ql = el('label', 'q'); ql.append(el('span', null, T('search')));
+    var q = el('input'); q.type = 'search'; q.placeholder = T('searchPh'); q.value = F.q; q.autocomplete = 'off';
+    q.addEventListener('input', function () { F.q = q.value.trim().toLowerCase(); shown = 30; drawList(); });
+    ql.append(q); f.append(ql);
+    f.append(select(T('where'), 'where', [['', T('whereAll')], ['so', T('whereSo')], ['ea', T('whereEa')], ['remote', T('whereRemote')], ['world', T('whereWorld')]]));
+    f.append(select(T('cat'), 'cat', [['', T('catAll')]].concat(CATS.map(function (c) { return [c[0], T('c_' + c[0])]; }), [['other', T('c_other')]])));
+    countBox = el('p', 'count'); listBox = el('div');
+    V.append(f, countBox, listBox); drawList();
+  }
+  function drawList() {
+    listBox.textContent = '';
+    if (DATA.error) { listBox.append(el('p', 'empty', T('loadErr'))); countBox.textContent = ''; return; }
+    var all = (DATA.jobs || []).filter(match);
+    countBox.textContent = T('nJobs', { n: all.length });
+    if (!all.length) { listBox.append(el('p', 'empty', T('noJobs'))); return; }
+    var g = el('div', 'list'); all.slice(0, shown).forEach(function (j) { g.append(card(j)); }); listBox.append(g);
+    if (all.length > shown) { var m = el('button', 'more', T('more')); m.type = 'button'; m.addEventListener('click', function () { shown += 30; drawList(); }); listBox.append(m); }
+  }
+
+  // ---------- one job
+  function fact(dl, k, v) { if (!v) return; var d = el('div'); d.append(el('dt', null, T(k)), el('dd', null, v)); dl.append(d); }
+  function shareRow(title) {
+    var r = el('div', 'row'), url = location.href;
+    var wa = el('a', 'btn wa', 'WhatsApp'); wa.href = 'https://wa.me/?text=' + encodeURIComponent(title + ' ' + url); wa.target = '_blank'; wa.rel = 'noopener';
+    var sh = el('button', 'btn ghost', T('share')); sh.type = 'button';
+    sh.addEventListener('click', function () {
+      if (navigator.share) navigator.share({ title: title, url: url }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { sh.textContent = T('copied'); });
+    });
+    r.append(wa, sh); return r;
+  }
+  function renderJob(id) {
+    tab('jobs'); V.textContent = '';
+    var j = (DATA.jobs || []).filter(function (x) { return x.id === id; })[0];
+    var back = el('a', 'back', T('back')); back.href = '#'; V.append(back);
+    if (!j) { V.append(el('p', 'empty', T('notFound'))); return; }
+    var t = txt(j), d = el('div', 'detail'), main = el('article', 'panel'), side = el('aside', 'panel');
+    var head = el('div', 'head'); head.append(logo(j, j.org));
+    var hb = el('div'); if (j.own) hb.append(el('span', 'tag own', T('ownBadge')));
+    hb.append(el('h1', null, t.title || '')); if (j.org) hb.append(el('p', 'org', j.org)); head.append(hb); main.append(head);
+    if (t.summary) main.append(el('p', 'summary', t.summary));
+    if (t.body) main.append(el('p', 'summary', t.body));
+    if (j.original && !j.own) {
+      var det = el('details', 'orig'); det.append(el('summary', null, T('original')));
+      var o = el('div', 'txt', j.original); o.lang = 'en'; o.dir = 'ltr'; det.append(o); main.append(det);
+    }
+    var dl = el('dl', 'facts');
+    fact(dl, 'org', j.org); fact(dl, 'location', placeOf(j)); fact(dl, 'type', type(j.type)); fact(dl, 'level', j.level);
+    fact(dl, 'salary', j.salary); fact(dl, 'posted', date(j.postedAt)); fact(dl, 'deadline', date(j.closingAt));
+    fact(dl, 'srcLabel', j.source);
+    side.append(dl);
+    var url = safe(j.url) || safe(j.apply);
+    var mail = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(j.applyEmail || '') ? j.applyEmail : '';
+    if (url || mail) {
+      var ap = el('a', 'btn primary', T('apply')); ap.href = url || 'mailto:' + mail; if (url) { ap.target = '_blank'; ap.rel = 'noopener nofollow'; }
+      var r = el('div', 'row'); r.append(ap); side.append(r);
+      side.append(el('p', 'note', T('applyNote')));
+    }
+    if (j.applyPhone) side.append(el('p', 'note', T('phone') + ': ' + j.applyPhone));
+    if (j.apply && !safe(j.apply)) side.append(el('p', 'note', j.apply));
+    side.append(shareRow(t.title || ''));
+    side.append(el('p', 'warn', T('safety')));
+    d.append(main, side); V.append(d);
+    document.title = (t.title || '') + ' | ' + T('pageTitle') + ' | Wartabiye TV';
+  }
+
+  // ---------- workers
+  function av(p, cls) {
+    var a = el('div', 'av' + (cls ? ' ' + cls : '')), u = img(p.photo);
+    if (u) { var i = new Image(); i.alt = p.name || ''; i.loading = 'lazy'; i.src = u; i.onerror = function () { a.textContent = initials(p.name); }; a.append(i); }
+    else a.textContent = initials(p.name);
+    return a;
+  }
+  function list(v) { return Array.isArray(v) ? v.filter(Boolean) : String(v || '').split(/[,\n]/).map(function (s) { return s.trim(); }).filter(Boolean); }
+  function renderWorkers() {
+    tab('workers'); V.textContent = '';
+    var h = el('div', 'formwrap'); h.style.maxWidth = 'none';
+    h.append(el('h1', null, T('workersTitle')), el('p', null, T('workersSub'))); V.append(h);
+    var ps = (DATA.profiles || []);
+    if (!ps.length) {
+      V.append(el('p', 'empty', T('noWorkers')));
+      var c = el('p'); c.style.textAlign = 'center'; var a = el('a', 'btn primary', T('tabProfile')); a.href = '#samee-profile'; a.style.width = 'auto'; c.append(a); V.append(c);
+      return;
+    }
+    V.append(el('p', 'count', T('nWorkers', { n: ps.length })));
+    var g = el('div', 'list');
+    ps.forEach(function (p) {
+      var t = txt(p), a = el('a', 'card wcard'); a.href = '#p-' + encodeURIComponent(p.id);
+      a.append(av(p)); var b = el('div', 'b'); b.append(el('h3', null, p.name), el('p', 'org', t.title || ''));
+      var tags = el('div', 'tags'); var pl = [p.city, p.country].filter(Boolean).join(', '); if (pl) tags.append(el('span', 'tag', pl));
+      if (p.yearsExperience) tags.append(el('span', 'tag', T('years', { n: p.yearsExperience })));
+      b.append(tags); var sk = list(p.skills).slice(0, 4).join(' · '); if (sk) b.append(el('div', 'meta', sk));
+      a.append(b); g.append(a);
+    });
+    V.append(g);
+  }
+  function renderProfile(id) {
+    tab('workers'); V.textContent = '';
+    var back = el('a', 'back', T('backWorkers')); back.href = '#shaqaale'; V.append(back);
+    var p = (DATA.profiles || []).filter(function (x) { return x.id === id; })[0];
+    if (!p) { V.append(el('p', 'empty', T('notFound'))); return; }
+    var t = txt(p), d = el('div', 'detail'), m = el('article', 'panel profile'), s = el('aside', 'panel');
+    var top = el('div', 'top'); top.append(av(p)); var hb = el('div'); hb.append(el('h1', null, p.name), el('p', 'org', t.title || ''));
+    var pl = [p.city, p.country].filter(Boolean).join(', '); if (pl) hb.append(el('p', 'meta', pl)); top.append(hb); m.append(top);
+    function sec(k, node) { var x = el('section', 'sec'); x.append(el('h2', null, T(k)), node); m.append(x); }
+    if (t.summary) sec('about', el('p', null, t.summary));
+    if (t.body) sec('experience', el('p', null, t.body));
+    if (list(p.skills).length) { var c = el('div', 'chips'); list(p.skills).forEach(function (x) { c.append(el('span', null, x)); }); sec('skills', c); }
+    if (Array.isArray(p.experience) && p.experience.length) {
+      var ul = el('ul', 'tl'); p.experience.forEach(function (e) { if (!e) return; var li = el('li'); li.append(el('b', null, [e.role, e.org].filter(Boolean).join(' · '))); if (e.years) li.append(el('small', null, e.years)); ul.append(li); });
+      sec('experience', ul);
+    }
+    if (Array.isArray(p.education) ? p.education.length : p.education) {
+      var ed = el('ul', 'tl'); list(Array.isArray(p.education) ? p.education.map(function (e) { return typeof e === 'string' ? e : [e.degree, e.school, e.years].filter(Boolean).join(' · '); }) : p.education)
+        .forEach(function (e) { ed.append(el('li', null, e)); }); sec('education', ed);
+    }
+    if (list(p.languages).length) { var lc = el('div', 'chips'); list(p.languages).forEach(function (x) { lc.append(el('span', null, x)); }); sec('languages', lc); }
+    var dl = el('dl', 'facts'); fact(dl, 'availability', p.availability); if (p.yearsExperience) fact(dl, 'experience', T('years', { n: p.yearsExperience }));
+    s.append(dl);
+    var ct = p.contact || {};
+    if (ct.phone || ct.email || ct.whatsapp) {
+      var r = el('div', 'row');
+      if (ct.whatsapp) { var w = el('a', 'btn wa', T('whatsapp')); w.href = 'https://wa.me/' + String(ct.whatsapp).replace(/[^\d]/g, ''); w.target = '_blank'; w.rel = 'noopener'; r.append(w); }
+      if (ct.phone) { var ph = el('a', 'btn ghost', T('phone') + ': ' + ct.phone); ph.href = 'tel:' + String(ct.phone).replace(/[^\d+]/g, ''); r.append(ph); }
+      if (ct.email && /^[^\s@<>"]+@[^\s@<>"]+$/.test(ct.email)) { var em = el('a', 'btn ghost', ct.email); em.href = 'mailto:' + ct.email; r.append(em); }
+      s.append(r);
+    }
+    var h = el('h2', null, T('contactWorker')); h.style.fontSize = '18px'; h.style.marginTop = '16px'; s.append(h, el('p', 'note', T('contactNote')));
+    s.append(form('contact', [
+      fld('text', 'name', T('fName'), true), fld('email', 'email', T('fEmail'), true), fld('tel', 'phone', T('fPhone'), false),
+      fld('textarea', 'message', T('fMsg'), true, 'full')], { profile: p.id + ' (' + p.name + ')' }, 'Shaqaale: ' + p.name, true));
+    d.append(m, s); V.append(d);
+    document.title = p.name + ' | ' + T('tabWorkers') + ' | Wartabiye TV';
+  }
+
+  // ---------- forms (private, to Wartabiye TV)
+  function fld(type, name, label, req, cls) {
+    var l = el('label', cls || null); var sp = el('span', null, label); if (!req) sp.append(' ', el('small', null, T('fOptional'))); l.append(sp);
+    var i = type === 'textarea' ? el('textarea') : el('input'); if (type !== 'textarea') i.type = type; i.name = name; if (req) i.required = true;
+    l.append(i, el('span', 'err')); return l;
+  }
+  function chk(name, label, req) {
+    var l = el('label', 'check full'); var i = el('input'); i.type = 'checkbox'; i.name = name; if (req) i.required = true; l.append(i, el('span', null, label)); return l;
+  }
+  function form(kind, fields, extra, subject, narrow) {
+    var f = el('form', 'form'); f.noValidate = true; var started = Date.now();
+    if (narrow) f.style.gridTemplateColumns = '1fr';
+    fields.forEach(function (x) { f.append(x); });
+    f.append(chk('consent', T('fConsent'), true));
+    var hp = el('label', 'hp'); hp.setAttribute('aria-hidden', 'true'); var hpi = el('input'); hpi.type = 'checkbox'; hpi.name = 'botcheck'; hpi.tabIndex = -1; hp.append('x', hpi); f.append(hp);
+    var st = el('p', 'status'); st.setAttribute('role', 'status');
+    var b = el('button', 'btn', T('fSend')); b.type = 'submit'; f.append(b, st, el('p', 'note full', T('privacy')));
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); st.textContent = ''; st.className = 'status';
+      var ok = true;
+      f.querySelectorAll('input,textarea').forEach(function (i) {
+        var er = i.parentNode.querySelector('.err'); if (er) er.textContent = '';
+        var bad = i.required && (i.type === 'checkbox' ? !i.checked : !i.value.trim()) ? T('fRequired')
+          : (i.type === 'email' && i.value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.value.trim())) ? T('fBadEmail') : '';
+        if (bad) { ok = false; if (er) er.textContent = bad; else { st.textContent = bad; st.className = 'status bad'; } }
+      });
+      if (!ok) return;
+      if (hpi.checked || Date.now() - started < 2500) { st.textContent = T('fError'); st.className = 'status bad'; return; }
+      var cfg = (SITE && SITE.forms) || {}, key = String(cfg.accessKey || '').trim();
+      var endpoint = safe(cfg.endpoint) || 'https://api.web3forms.com/submit';
+      if (!key) { st.textContent = T('fOff'); st.className = 'status bad'; return; }
+      var body = { access_key: key, subject: 'Wartabiye TV Shaqooyin: ' + subject, from_name: 'Wartabiye TV Shaqooyin', form: kind, language: L, page: location.href };
+      Object.keys(extra || {}).forEach(function (k) { body[k] = extra[k]; });
+      f.querySelectorAll('input,textarea,select').forEach(function (i) { if (i.name && i.name !== 'botcheck' && i.name !== 'consent') body[i.name] = i.type === 'checkbox' ? (i.checked ? 'yes' : 'no') : i.value.trim(); });
+      var em = f.querySelector('input[name=email]'); if (em && em.value.trim()) body.replyto = em.value.trim();
+      b.disabled = true; b.textContent = T('fSending');
+      fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.success === false) throw new Error(j.message || r.status); }); })
+        .then(function () { f.reset(); st.textContent = T('fSent'); st.className = 'status ok'; },
+              function () { st.textContent = T('fError'); st.className = 'status bad'; })
+        .then(function () { b.disabled = false; b.textContent = T('fSend'); });
+    });
+    return f;
+  }
+  function renderPost() {
+    tab('post'); V.textContent = '';
+    var w = el('div', 'formwrap'); w.append(el('h1', null, T('postTitle')), el('p', null, T('postSub')));
+    w.append(form('job', [
+      fld('text', 'company', T('fCompany'), true), fld('text', 'name', T('fPerson'), true),
+      fld('tel', 'phone', T('fPhone'), true), fld('email', 'email', T('fEmail'), true),
+      fld('text', 'job_title', T('fJobTitle'), true), fld('text', 'location', T('fLoc'), true),
+      fld('text', 'job_type', T('fType'), false), fld('date', 'deadline', T('fDeadline'), false),
+      fld('textarea', 'description', T('fDesc'), true, 'full'), fld('textarea', 'how_to_apply', T('fHow'), true, 'full')], {}, T('tabPost')));
+    V.append(w);
+  }
+  function renderProfileForm() {
+    tab('profile'); V.textContent = '';
+    var w = el('div', 'formwrap'); w.append(el('h1', null, T('profTitle')), el('p', null, T('profSub')));
+    w.append(form('profile', [
+      fld('text', 'name', T('fName'), true), fld('tel', 'phone', T('fPhone'), true),
+      fld('email', 'email', T('fEmail'), false), fld('text', 'city', T('fCity'), true),
+      fld('text', 'job', T('fJob'), true, 'full'), fld('textarea', 'about', T('fAbout'), true, 'full'),
+      fld('text', 'skills', T('fSkills'), true, 'full'), fld('textarea', 'experience', T('fExp'), false, 'full'),
+      fld('text', 'education', T('fEdu'), false), fld('text', 'languages', T('fLangs'), false),
+      fld('text', 'availability', T('fAvail'), false, 'full'), chk('show_contact', T('fShow'), false)], {}, T('tabProfile')));
+    V.append(w);
+  }
+
+  // ---------- routing
+  function route() {
+    frame();
+    if (!DATA) { V.textContent = ''; V.append(el('p', 'empty', T('loading'))); return; }
+    var h = decodeURIComponent(location.hash.slice(1));
+    if (h.indexOf('j-') === 0) renderJob(h.slice(2));
+    else if (h.indexOf('p-') === 0) renderProfile(h.slice(2));
+    else if (h === 'shaqaale') renderWorkers();
+    else if (h === 'dhig-shaqo') renderPost();
+    else if (h === 'samee-profile') renderProfileForm();
+    else renderJobs();
+    if (h && h !== 'main') window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+  document.getElementById('langSel').addEventListener('change', function (e) {
+    L = e.target.value; try { localStorage.setItem('wartabiye-lang', L); } catch (x) {} route();
+  });
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    var t = H.dataset.theme === 'dark' ? 'light' : 'dark'; H.dataset.theme = t; try { localStorage.setItem('wartabiye-theme', t); } catch (x) {}
+  });
+  route();
+  load().then(route);
+  window.WT_JOBS = { where: where, cat: cat, type: type, txt: txt };
+})();

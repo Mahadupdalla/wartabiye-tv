@@ -42,3 +42,16 @@ test('/ci/translate translates only for a valid token', async () => {
   assert.equal(r.status, 200);
   assert.equal((await r.json()).title, 'Mogadishu: 3 new centres');
 });
+
+test('/ci/translate: job adverts from English into Somali (Jobs page); Somali -> Somali and unknown languages refused', async () => {
+  const seen = [];
+  const AI = { run: async (m, x) => { seen.push(x.messages[0].content); return { response: JSON.stringify({ title: 'Kaaliye maamul', summary: 'Shaqo 12 bilood ah.', body: '', imageAlt: '' }) }; } };
+  const req = async b => new Request('https://x/ci/translate', { method: 'POST', headers: { authorization: 'Bearer ' + await sign(good) }, body: JSON.stringify(b) });
+  const r = await ciTranslate(await req({ lang: 'so', from: 'en', title: 'Administrative assistant', summary: 'A 12-month job.' }), { ...env, AI }, fetcher);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).title, 'Kaaliye maamul');
+  assert.match(seen[0], /Translate the English text you receive into Somali/);
+  assert.equal((await ciTranslate(await req({ lang: 'so', title: 'Qoraal' }), { ...env, AI }, fetcher)).status, 400);
+  assert.equal((await ciTranslate(await req({ lang: 'en', from: 'en', title: 'x' }), { ...env, AI }, fetcher)).status, 400);
+  assert.equal((await ciTranslate(await req({ lang: 'xx', from: 'en', title: 'x' }), { ...env, AI }, fetcher)).status, 400);
+});
