@@ -102,7 +102,18 @@
     document.getElementById('langSel').value = L;
     document.getElementById('yr').textContent = new Date().getFullYear();
     var nl = document.getElementById('newsLink'); nl.href = '../?lang=' + L;
+    stats();
   }
+  function stats() {   // the numbers under the title: open jobs, organisations, countries, languages
+    var box = document.getElementById('stats'); if (!box) return; box.textContent = '';
+    if (!DATA || DATA.error) return;
+    var js = DATA.jobs || [], orgs = {}, cs = {};
+    js.forEach(function (j) { if (j.org) orgs[j.org.toLowerCase()] = 1; String(j.country || '').split(',').forEach(function (c) { c = c.trim().toLowerCase(); if (c) cs[c] = 1; }); });
+    [[js.length, 'stJobs'], [Object.keys(orgs).length, 'stOrgs'], [Object.keys(cs).length, 'stCountries'], [9, 'stLangs']].forEach(function (x) {
+      if (!x[0]) return; var d = el('div', 'stat'); d.append(el('b', null, String(x[0])), el('span', null, T(x[1]))); box.append(d);
+    });
+  }
+  function hue(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
   function tab(name) { document.querySelectorAll('#tabs a').forEach(function (a) { a.classList.toggle('on', a.dataset.tab === name); a.setAttribute('aria-current', a.dataset.tab === name ? 'page' : 'false'); }); }
 
   // ---------- jobs list
@@ -119,28 +130,50 @@
   function logo(o, name) {
     var b = el('div', 'logo'), u = img(o.logo);
     if (u) { var i = new Image(); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = u; i.onerror = function () { b.textContent = initials(name); }; b.append(i); }
-    else b.textContent = initials(name);
+    else { b.textContent = initials(name); b.classList.add('mono'); b.style.setProperty('--h', hue(name)); }
     return b;
   }
+  var PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+  var ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  function icon(html) { var s = el('span', 'ic'); s.innerHTML = html; return s; }   // fixed SVG strings above, never data
   function card(j) {
     var t = txt(j), a = el('a', 'card' + (j.own ? ' own' : '')); a.href = '#j-' + encodeURIComponent(j.id);
-    a.append(logo(j, j.org));
-    var b = el('div', 'b'); b.append(el('h3', null, t.title || ''));
-    if (j.org) b.append(el('p', 'org', j.org));
-    var tags = el('div', 'tags'), w = where(j);
+    var top = el('div', 'ctop'); top.append(logo(j, j.org));
+    var who = el('div', 'who'); if (j.org) { var og = el('p', 'org', j.org); og.dir = 'auto'; who.append(og); }
+    var pl = placeOf(j), w = where(j);
+    if (pl) { var p = el('p', 'place' + (w === 'so' ? ' so' : w === 'remote' ? ' rm' : '')); var ps = el('span', null, pl); ps.dir = 'auto'; p.append(icon(PIN), ps); who.append(p); }
+    top.append(who);
+    var posted = new Date(j.postedAt);
+    if (!isNaN(posted) && Date.now() - posted < 2 * 864e5) top.append(el('span', 'tag new', T('newBadge')));
+    a.append(top);
+    a.append(el('h3', null, t.title || ''));
+    var tags = el('div', 'tags');
     if (j.own) tags.append(el('span', 'tag own', T('ownBadge')));
-    var pl = placeOf(j); if (pl) tags.append(el('span', 'tag' + (w === 'so' ? ' so' : w === 'remote' ? ' rm' : ''), pl));
     var ty = type(j.type); if (ty) tags.append(el('span', 'tag', ty));
     var c = new Date(j.closingAt);
     if (!isNaN(c) && c - Date.now() < 5 * 864e5) tags.append(el('span', 'tag soon', T('closesSoon', { d: date(j.closingAt) })));
-    b.append(tags);
-    b.append(el('div', 'meta', [ago(j.postedAt), !isNaN(c) ? T('closes', { d: date(j.closingAt) }) : ''].filter(Boolean).join(' · ')));
-    a.append(b); return a;
+    if (tags.childNodes.length) a.append(tags);
+    var ft = el('div', 'cfoot');
+    ft.append(el('span', 'meta', [ago(j.postedAt), !isNaN(c) ? T('closes', { d: date(j.closingAt) }) : ''].filter(Boolean).join(' · ')));
+    var go = el('span', 'go'); go.append(el('span', null, T('view')), icon(ARROW)); ft.append(go);
+    a.append(ft); return a;
+  }
+  function cta() {   // the band for employers and job seekers under the list
+    var b = el('section', 'cta'), tx = el('div');
+    tx.append(el('h2', null, T('ctaTitle')), el('p', null, T('ctaSub')));
+    var r = el('div', 'row');
+    var p1 = el('a', 'btn primary', T('tabPost')); p1.href = '#dhig-shaqo';
+    var p2 = el('a', 'btn light', T('tabProfile')); p2.href = '#samee-profile';
+    r.append(p1, p2); b.append(tx, r); return b;
   }
   function select(label, key, opts) {
     var l = el('label'); l.append(el('span', null, label));
     var s = el('select'); opts.forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; s.append(op); });
-    s.value = F[key]; s.addEventListener('change', function () { F[key] = s.value; shown = 30; drawList(); });
+    s.value = F[key]; s.addEventListener('change', function () {
+      F[key] = s.value; shown = 30;
+      if (key === 'where') document.querySelectorAll('.qchip').forEach(function (x, i) { var on = ['', 'so', 'ea', 'remote', 'world'][i] === F.where; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      drawList();
+    });
     l.append(s); return l;
   }
   var listBox, countBox;
@@ -153,8 +186,20 @@
     ql.append(q); f.append(ql);
     f.append(select(T('where'), 'where', [['', T('whereAll')], ['so', T('whereSo')], ['ea', T('whereEa')], ['remote', T('whereRemote')], ['world', T('whereWorld')]]));
     f.append(select(T('cat'), 'cat', [['', T('catAll')]].concat(CATS.map(function (c) { return [c[0], T('c_' + c[0])]; }), [['other', T('c_other')]])));
+    var sb = el('div', 'searchbox'); sb.append(f);
+    var qk = el('div', 'quick'); qk.setAttribute('role', 'group'); qk.setAttribute('aria-label', T('quick'));
+    [['', T('whereAll')], ['so', T('whereSo')], ['ea', T('whereEa')], ['remote', T('whereRemote')], ['world', T('whereWorld')]].forEach(function (o) {
+      var c = el('button', 'qchip' + (F.where === o[0] ? ' on' : ''), o[1]); c.type = 'button'; c.setAttribute('aria-pressed', F.where === o[0] ? 'true' : 'false');
+      c.addEventListener('click', function () {
+        F.where = o[0]; shown = 30; var s = f.querySelectorAll('select')[0]; if (s) s.value = F.where;
+        qk.querySelectorAll('.qchip').forEach(function (x) { var on = x === c; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        drawList();
+      });
+      qk.append(c);
+    });
+    sb.append(qk);
     countBox = el('p', 'count'); listBox = el('div');
-    V.append(f, countBox, listBox); drawList();
+    V.append(sb, countBox, listBox, cta()); drawList();
   }
   function drawList() {
     listBox.textContent = '';
@@ -183,7 +228,7 @@
     var j = (DATA.jobs || []).filter(function (x) { return x.id === id; })[0];
     var back = el('a', 'back', T('back')); back.href = '#'; V.append(back);
     if (!j) { V.append(el('p', 'empty', T('notFound'))); return; }
-    var t = txt(j), d = el('div', 'detail'), main = el('article', 'panel'), side = el('aside', 'panel');
+    var t = txt(j), d = el('div', 'detail'), main = el('article', 'panel jmain'), side = el('aside', 'panel jside');
     var head = el('div', 'head'); head.append(logo(j, j.org));
     var hb = el('div'); if (j.own) hb.append(el('span', 'tag own', T('ownBadge')));
     hb.append(el('h1', null, t.title || '')); if (j.org) hb.append(el('p', 'org', j.org)); head.append(hb); main.append(head);
@@ -355,6 +400,7 @@
     frame();
     if (!DATA) { V.textContent = ''; V.append(el('p', 'empty', T('loading'))); return; }
     var h = decodeURIComponent(location.hash.slice(1));
+    H.classList.toggle('compact', /^(j-|p-)/.test(h));   // a job or a profile: a short header, the item first
     if (h.indexOf('j-') === 0) renderJob(h.slice(2));
     else if (h.indexOf('p-') === 0) renderProfile(h.slice(2));
     else if (h === 'shaqaale') renderWorkers();

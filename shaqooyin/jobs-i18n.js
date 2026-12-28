@@ -3,6 +3,7 @@
    Chinese (Simplified), Russian. Every key exists in every language (tools/jobs_page_test.js checks it). */
 window.WT_JOBS_I18N = {
 so: {
+  stJobs: "Shaqo furan", stOrgs: "Hay'ado iyo shirkado", stCountries: "Dal", stLangs: "Luqadood", newBadge: "Cusub", view: "Eeg shaqada", ctaTitle: "Ma u baahan tahay shaqaale?", ctaSub: "Shirkad, hay'ad ama ganacsi: dhig shaqadaada bilaash. Shaqo-doon: samee profile si shaqo-bixiyayaashu kuu helaan.", quick: "Si dhakhso ah",
   search: 'Raadi', pageTitle: 'Shaqooyin', news: 'Wararka', heroTitle: 'Shaqooyin iyo Shaqaale', heroSub: 'Shaqooyin cusub oo Soomaaliya iyo adduunka oo dhan ah, saacad kasta. Shaqo-doon: hel shaqo. Shaqo-bixiye: hel shaqaale.',
   tabJobs: 'Shaqooyinka', tabWorkers: 'Shaqaalaha', tabPost: 'Dhig shaqo', tabProfile: 'Samee profile',
   searchPh: 'Raadi shaqo, xirfad, shirkad ama magaalo…', where: 'Goobta', whereAll: 'Meel kasta', whereSo: 'Soomaaliya', whereEa: 'Bariga Afrika', whereRemote: 'Online (meel kasta laga qabto)', whereWorld: 'Caalamka',
@@ -28,6 +29,7 @@ so: {
   privacy: 'Macluumaadkaaga si qarsoodi ah ayaa loo diraa; lama muujiyo adigoon oggolaan.'
 },
 en: {
+  stJobs: "Open jobs", stOrgs: "Organisations and companies", stCountries: "Countries", stLangs: "Languages", newBadge: "New", view: "View job", ctaTitle: "Do you need workers?", ctaSub: "Companies, organisations and businesses: post your job for free. Job seekers: create a profile so employers can find you.", quick: "Quick filters",
   search: 'Search', pageTitle: 'Jobs', news: 'News', heroTitle: 'Jobs and Workers', heroSub: 'New jobs from Somalia and all over the world, every hour. Job seekers: find work. Employers: find workers.',
   tabJobs: 'Jobs', tabWorkers: 'Workers', tabPost: 'Post a job', tabProfile: 'Create a profile',
   searchPh: 'Search a job, skill, company or city…', where: 'Location', whereAll: 'Anywhere', whereSo: 'Somalia', whereEa: 'East Africa', whereRemote: 'Online (work from anywhere)', whereWorld: 'Rest of the world',
@@ -53,6 +55,7 @@ en: {
   privacy: 'Your details are sent privately and never shown without your consent.'
 },
 ar: {
+  stJobs: "وظيفة متاحة", stOrgs: "منظمات وشركات", stCountries: "دولة", stLangs: "لغات", newBadge: "جديد", view: "عرض الوظيفة", ctaTitle: "هل تحتاج إلى موظفين؟", ctaSub: "الشركات والمنظمات والأعمال: انشروا وظائفكم مجاناً. الباحثون عن عمل: أنشئوا ملفاً شخصياً ليجدكم أصحاب العمل.", quick: "تصفية سريعة",
   search: 'بحث', pageTitle: 'وظائف', news: 'الأخبار', heroTitle: 'وظائف وعمّال', heroSub: 'وظائف جديدة من الصومال ومن جميع أنحاء العالم، كل ساعة. الباحثون عن عمل: اعثروا على وظيفة. أصحاب العمل: اعثروا على موظفين.',
   tabJobs: 'الوظائف', tabWorkers: 'الباحثون عن عمل', tabPost: 'انشر وظيفة', tabProfile: 'أنشئ ملفًا شخصيًا',
   searchPh: 'ابحث عن وظيفة أو مهارة أو شركة أو مدينة…', where: 'المكان', whereAll: 'في أي مكان', whereSo: 'الصومال', whereEa: 'شرق أفريقيا', whereRemote: 'عن بُعد (من أي مكان)', whereWorld: 'بقية العالم',
@@ -78,6 +81,7 @@ ar: {
   privacy: 'تُرسل بياناتك بسرية ولا تُعرض أبدًا دون موافقتك.'
 },
 fr: {
+  stJobs: "Offres ouvertes", stOrgs: "Organisations et entreprises", stCountries: "Pays", stLangs: "Langues", newBadge: "Nouveau", view: "Voir l'offre", ctaTitle: "Vous cherchez du personnel ?", ctaSub: "Entreprises, organisations et commerces : publiez votre offre gratuitement. Candidats : créez un profil pour que les employeurs vous trouvent.", quick: "Filtres rapides",
   search: 'Rechercher', pageTitle: 'Emplois', news: 'Actualités', heroTitle: 'Emplois et travailleurs', heroSub: 'De nouvelles offres de Somalie et du monde entier, toutes les heures. Chercheurs d\'emploi : trouvez du travail. Employeurs : trouvez du personnel.',
   tabJobs: 'Offres', tabWorkers: 'Candidats', tabPost: 'Publier une offre', tabProfile: 'Créer un profil',
   searchPh: 'Rechercher un emploi, une compétence, une entreprise ou une ville…', where: 'Lieu', whereAll: 'Partout', whereSo: 'Somalie', whereEa: 'Afrique de l\'Est', whereRemote: 'En ligne (depuis n\'importe où)', whereWorld: 'Reste du monde',
@@ -103,6 +107,7 @@ fr: {
   privacy: 'Vos données sont envoyées en privé et ne sont jamais affichées sans votre accord.'
 },
 nl: {
+  stJobs: "Open vacatures", stOrgs: "Organisaties en bedrijven", stCountries: "Landen", stLangs: "Talen", newBadge: "Nieuw", view: "Bekijk vacature", ctaTitle: "Zoekt u personeel?", ctaSub: "Bedrijven, organisaties en ondernemers: plaats uw vacature gratis. Werkzoekenden: maak een profiel zodat werkgevers u vinden.", quick: "Snelle filters",
   search: 'Zoeken', pageTitle: 'Vacatures', news: 'Nieuws', heroTitle: 'Vacatures en werkzoekenden', heroSub: 'Elk uur nieuwe vacatures uit Somalië en de hele wereld. Werkzoekenden: vind werk. Werkgevers: vind personeel.',
   tabJobs: 'Vacatures', tabWorkers: 'Werkzoekenden', tabPost: 'Vacature plaatsen', tabProfile: 'Profiel maken',
   searchPh: 'Zoek een baan, vaardigheid, bedrijf of stad…', where: 'Locatie', whereAll: 'Overal', whereSo: 'Somalië', whereEa: 'Oost-Afrika', whereRemote: 'Online (overal vandaan)', whereWorld: 'Rest van de wereld',
@@ -128,6 +133,7 @@ nl: {
   privacy: 'Je gegevens worden vertrouwelijk verstuurd en nooit getoond zonder je toestemming.'
 },
 it: {
+  stJobs: "Offerte aperte", stOrgs: "Organizzazioni e aziende", stCountries: "Paesi", stLangs: "Lingue", newBadge: "Nuovo", view: "Vedi l'offerta", ctaTitle: "Cerchi personale?", ctaSub: "Aziende, organizzazioni e attività: pubblica la tua offerta gratis. Chi cerca lavoro: crea un profilo per farti trovare dai datori di lavoro.", quick: "Filtri rapidi",
   search: 'Cerca', pageTitle: 'Lavoro', news: 'Notizie', heroTitle: 'Offerte di lavoro e candidati', heroSub: 'Nuove offerte dalla Somalia e da tutto il mondo, ogni ora. Chi cerca lavoro: trova un impiego. Datori di lavoro: trovate personale.',
   tabJobs: 'Offerte', tabWorkers: 'Candidati', tabPost: 'Pubblica un\'offerta', tabProfile: 'Crea un profilo',
   searchPh: 'Cerca un lavoro, una competenza, un\'azienda o una città…', where: 'Luogo', whereAll: 'Ovunque', whereSo: 'Somalia', whereEa: 'Africa orientale', whereRemote: 'Online (da qualsiasi luogo)', whereWorld: 'Resto del mondo',
@@ -153,6 +159,7 @@ it: {
   privacy: 'I tuoi dati vengono inviati in modo riservato e non sono mai mostrati senza il tuo consenso.'
 },
 de: {
+  stJobs: "Offene Stellen", stOrgs: "Organisationen und Firmen", stCountries: "Länder", stLangs: "Sprachen", newBadge: "Neu", view: "Stelle ansehen", ctaTitle: "Suchen Sie Mitarbeitende?", ctaSub: "Firmen, Organisationen und Betriebe: Stellen kostenlos veröffentlichen. Jobsuchende: Profil anlegen, damit Arbeitgeber Sie finden.", quick: "Schnellfilter",
   search: 'Suchen', pageTitle: 'Jobs', news: 'Nachrichten', heroTitle: 'Jobs und Arbeitskräfte', heroSub: 'Jede Stunde neue Jobs aus Somalia und der ganzen Welt. Jobsuchende: Arbeit finden. Arbeitgeber: Personal finden.',
   tabJobs: 'Jobs', tabWorkers: 'Bewerber', tabPost: 'Job veröffentlichen', tabProfile: 'Profil erstellen',
   searchPh: 'Job, Fähigkeit, Firma oder Stadt suchen…', where: 'Ort', whereAll: 'Überall', whereSo: 'Somalia', whereEa: 'Ostafrika', whereRemote: 'Online (von überall)', whereWorld: 'Rest der Welt',
@@ -178,6 +185,7 @@ de: {
   privacy: 'Deine Angaben werden vertraulich gesendet und nie ohne deine Zustimmung gezeigt.'
 },
 tr: {
+  stJobs: "Açık ilan", stOrgs: "Kuruluş ve şirket", stCountries: "Ülke", stLangs: "Dil", newBadge: "Yeni", view: "İlanı gör", ctaTitle: "Çalışan mı arıyorsunuz?", ctaSub: "Şirketler, kuruluşlar ve işletmeler: ilanınızı ücretsiz yayınlayın. İş arayanlar: işverenlerin sizi bulması için profil oluşturun.", quick: "Hızlı filtreler",
   search: 'Ara', pageTitle: 'İş İlanları', news: 'Haberler', heroTitle: 'İş ilanları ve çalışanlar', heroSub: 'Somali\'den ve tüm dünyadan her saat yeni iş ilanları. İş arayanlar: iş bulun. İşverenler: çalışan bulun.',
   tabJobs: 'İlanlar', tabWorkers: 'İş arayanlar', tabPost: 'İlan ver', tabProfile: 'Profil oluştur',
   searchPh: 'İş, beceri, şirket veya şehir ara…', where: 'Konum', whereAll: 'Her yer', whereSo: 'Somali', whereEa: 'Doğu Afrika', whereRemote: 'Uzaktan (her yerden)', whereWorld: 'Dünyanın geri kalanı',
@@ -203,6 +211,7 @@ tr: {
   privacy: 'Bilgileriniz gizli olarak gönderilir ve izniniz olmadan asla gösterilmez.'
 },
 es: {
+  stJobs: "Ofertas abiertas", stOrgs: "Organizaciones y empresas", stCountries: "Países", stLangs: "Idiomas", newBadge: "Nuevo", view: "Ver oferta", ctaTitle: "¿Necesita personal?", ctaSub: "Empresas, organizaciones y negocios: publiquen su oferta gratis. Quienes buscan empleo: creen un perfil para que los empleadores los encuentren.", quick: "Filtros rápidos",
   search: 'Buscar', pageTitle: 'Empleo', news: 'Noticias', heroTitle: 'Empleos y trabajadores', heroSub: 'Nuevas ofertas de Somalia y de todo el mundo, cada hora. Si buscas trabajo: encuéntralo. Si contratas: encuentra personal.',
   tabJobs: 'Ofertas', tabWorkers: 'Candidatos', tabPost: 'Publicar oferta', tabProfile: 'Crear perfil',
   searchPh: 'Busca un empleo, una habilidad, una empresa o una ciudad…', where: 'Ubicación', whereAll: 'Cualquier lugar', whereSo: 'Somalia', whereEa: 'África Oriental', whereRemote: 'En línea (desde cualquier lugar)', whereWorld: 'Resto del mundo',
@@ -228,6 +237,7 @@ es: {
   privacy: 'Tus datos se envían de forma privada y nunca se muestran sin tu consentimiento.'
 },
 zh: {
+  stJobs: "在招职位", stOrgs: "机构和公司", stCountries: "国家", stLangs: "种语言", newBadge: "新", view: "查看职位", ctaTitle: "您需要招聘员工吗？", ctaSub: "公司、机构和企业：免费发布职位。求职者：创建个人资料，让雇主找到您。", quick: "快速筛选",
   search: '搜索', pageTitle: '招聘', news: '新闻', heroTitle: '职位与求职者', heroSub: '每小时更新来自索马里和世界各地的新职位。求职者：找到工作。雇主：找到员工。',
   tabJobs: '职位', tabWorkers: '求职者', tabPost: '发布职位', tabProfile: '创建个人资料',
   searchPh: '搜索职位、技能、公司或城市…', where: '地点', whereAll: '不限', whereSo: '索马里', whereEa: '东非', whereRemote: '远程（任何地方）', whereWorld: '世界其他地区',
@@ -253,6 +263,7 @@ zh: {
   privacy: '您的信息将以私密方式发送，未经您同意绝不会显示。'
 },
 ru: {
+  stJobs: "Открытых вакансий", stOrgs: "Организаций и компаний", stCountries: "Стран", stLangs: "Языков", newBadge: "Новое", view: "Смотреть вакансию", ctaTitle: "Нужны сотрудники?", ctaSub: "Компании, организации и предприятия: размещайте вакансии бесплатно. Соискатели: создайте профиль, чтобы работодатели вас нашли.", quick: "Быстрые фильтры",
   search: 'Поиск', pageTitle: 'Вакансии', news: 'Новости', heroTitle: 'Вакансии и соискатели', heroSub: 'Новые вакансии из Сомали и со всего мира каждый час. Соискателям: найдите работу. Работодателям: найдите сотрудников.',
   tabJobs: 'Вакансии', tabWorkers: 'Соискатели', tabPost: 'Разместить вакансию', tabProfile: 'Создать профиль',
   searchPh: 'Поиск вакансии, навыка, компании или города…', where: 'Место', whereAll: 'Любое место', whereSo: 'Сомали', whereEa: 'Восточная Африка', whereRemote: 'Удалённо (из любой точки)', whereWorld: 'Остальной мир',
