@@ -9,6 +9,11 @@ import attribution
 import image_system
 import live_blog
 
+try:
+    LOGO_IN_PHOTO = set(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'logo-in-photo.json'), encoding='utf-8')).get('images') or [])
+except (OSError, ValueError):
+    LOGO_IN_PHOTO = set()
+
 
 def is_animated(path):
     try:
@@ -147,6 +152,11 @@ for f in sorted(glob.glob(os.path.join(root, 'data', 'news', '*.json'))):
     n.pop('imagePlan', None)   # photo chosen but not downloaded yet (tools/image_system.py plan); internal only   # names the photo search uses (tools/image_system.py find); internal only
     if rec:
         n['imageInfo'] = image_system.public(rec)
+    # (28 Dec 2026) the site and the app show the small Wartabiye TV logo over every news photo (site.css .ph.wm), except
+    # over a photo whose file still carries the older logo badge: "logoIn" tells them (also in the lite index). The badge
+    # strip was cut off the stamped photos on 28 Dec 2026 (imageRights.logo = "overlay"); a few could not be cut.
+    if n.get('image') and (((rec or {}).get('modified') and (rec or {}).get('logo') != 'overlay') or n['image'] in LOGO_IN_PHOTO):
+        n['logoIn'] = True
     for lang in LANGS:
         if not has(n, lang):
             n.pop(lang, None); continue

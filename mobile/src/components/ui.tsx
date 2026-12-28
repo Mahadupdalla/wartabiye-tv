@@ -54,19 +54,38 @@ export function LiveDot({ size = 8, color = '#F2060A' }: { size?: number; color?
 }
 
 const LOGO_IMG = require('../../assets/logo.png');
+const LOGO_STAMP = require('../../assets/logo-stamp.png');
+
+/** (28 Dec 2026, owner) the small Wartabiye TV logo in the top right corner of every news photo, as on the website
+ *  (site.css .ph.wm): not on our own graphics, nor on a photo whose file still has the older stamped badge (logoIn) */
+export function markOk(c?: { imageKind?: string; logoIn?: boolean } | null) {
+  return !!c && !c.logoIn && c.imageKind !== 'category' && c.imageKind !== 'story-card' && c.imageKind !== 'ai-illustration';
+}
+
+function LogoMark({ big }: { big?: boolean }) {
+  const [w, setW] = React.useState(0);
+  return (
+    <View pointerEvents="none" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[StyleSheet.absoluteFill, { zIndex: 3 }]}>
+      {w ? (
+        <Image source={LOGO_STAMP} contentFit="contain" accessible={false}
+          style={{ position: 'absolute', top: big ? 12 : 8, right: big ? 12 : 8, width: Math.max(30, Math.min(big ? 96 : 92, w * (big ? 0.11 : 0.12))), aspectRatio: 240 / 197, borderRadius: 6 }} />
+      ) : null}
+    </View>
+  );
+}
 
 /** "Sawir muujin ah": the website's label on an illustrative photo */
-export function IllusBadge() {
+export function IllusBadge({ left }: { left?: boolean } = {}) {
   const { t, rtl } = useSettings();
   return (
-    <View style={{ position: 'absolute', top: 8, [rtl ? 'left' : 'right']: 8, zIndex: 2, backgroundColor: 'rgba(11,28,51,0.72)', borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3 }}>
+    <View style={{ position: 'absolute', top: 8, [rtl || left ? 'left' : 'right']: 8, zIndex: 2, backgroundColor: 'rgba(11,28,51,0.72)', borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3 }}>
       <T f="bodyBold" style={{ color: '#fff', fontSize: 10.5 }}>{t('illus')}</T>
     </View>
   );
 }
 
 /** The article's own photo, or the website's blue "no image" tile with the faint logo (never another story's picture) */
-export function Photo({ uri, alt, style, rounded = 6, priority, illus, children }: { uri?: string | null; alt?: string; style?: StyleProp<ViewStyle>; label?: string; rounded?: number; priority?: 'high' | 'normal' | 'low'; illus?: boolean; children?: React.ReactNode }) {
+export function Photo({ uri, alt, style, rounded = 6, priority, illus, mark, big, children }: { uri?: string | null; alt?: string; style?: StyleProp<ViewStyle>; label?: string; rounded?: number; priority?: 'high' | 'normal' | 'low'; illus?: boolean; mark?: boolean; big?: boolean; children?: React.ReactNode }) {
   const { colors, t } = useSettings();
   const src = abs(uri);
   return (
@@ -87,7 +106,8 @@ export function Photo({ uri, alt, style, rounded = 6, priority, illus, children 
           <Image source={LOGO_IMG} style={{ width: '45%', aspectRatio: 1, opacity: 0.14 }} contentFit="contain" />
         </View>
       )}
-      {src && illus ? <IllusBadge /> : null}
+      {src && illus ? <IllusBadge left={mark} /> : null}
+      {src && mark ? <LogoMark big={big} /> : null}
       {children}
     </View>
   );

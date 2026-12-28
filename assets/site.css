@@ -1822,3 +1822,11 @@ html.wt-wait #main::before{content:"";position:absolute;left:50%;top:40px;width:
 :root[data-theme="dark"] .adprem .adwhy div,:root[data-theme="dark"] .adprem .acat,:root[data-theme="dark"] .adprem .adopt,:root[data-theme="dark"] .adprem .adsteps li{border-color:rgba(255,255,255,.08)}
 @media (max-width:760px){.adprem .adhero .wrap>:nth-child(n+2){display:none}.adprem .adhero .wrap{padding-block:30px 34px}}
 @media (max-width:640px){.adlive{padding:26px 0 30px}.adlive .ad-pin{border-radius:14px}.adlive .ad-pin .adtx{padding:14px 16px 6px}.adlive .ad-pin .adshare{padding:6px 16px 16px}}
+
+/* (28 Dec 2026, owner: "logadaan saar warkasta ayadoo yar geeska midig") the small Wartabiye TV logo in the top right
+   corner of every news photo, in every language (also Arabic: it stays on the right). app.js / build_pages.py wmark()
+   add .wm. Kept small: about 12 % of the photo's width, 30 px at least, 92 px at most. */
+.ph.wm::after{content:"";position:absolute;z-index:3;top:8px;right:8px;width:clamp(30px,12%,92px);aspect-ratio:240/197;background:url(/img/logo-stamp.webp) center/contain no-repeat;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.28);pointer-events:none}
+.ph.wm.hero::after{top:12px;right:12px;width:clamp(44px,11%,96px)}
+.ph.wm .illus{inset-inline-start:auto;inset-inline-end:auto;left:8px;right:auto}
+.mini .ph.wm::after,.mrlist .ph.wm::after,.promo .ph.wm::after{display:none}

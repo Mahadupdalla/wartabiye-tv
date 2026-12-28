@@ -38,6 +38,8 @@ export interface Card {
   autoTranslated?: boolean;
   /** 'illustrative': the website labels the photo "Sawir muujin ah" */
   imageKind?: string;
+  /** the photo file still carries the older stamped logo badge: no second logo over it */
+  logoIn?: boolean;
 }
 
 export interface Translation { title: string; summary: string; body: string; imageAlt: string; status: 'original' | 'manual' | 'auto'; image?: string }
@@ -66,6 +68,7 @@ export interface Article {
   imageLicense: string;
   imageSourceUrl: string;
   imageKind: string;
+  logoIn?: boolean;
   imageNote: string;
   source: string;
   sourceUrl: string;

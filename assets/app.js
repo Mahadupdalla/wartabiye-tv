@@ -288,6 +288,10 @@
     if(lic&&typeof lic==='string'){fc.append(' | '+tr('licenseWord')+': ');fc.append(lk(lic,safeUrl(I&&I.licenseUrl)))}
     if(I&&I.modified)fc.append(' | '+tr('logoAdded'));
     return fc}
+  // (28 Dec 2026, owner: "logadaan saar warkasta ayadoo yar geeska midig") the small Wartabiye TV logo sits in the top
+  // right corner of every news photo (site.css .ph.wm). Not on our own graphics (category, story card, AI), and not on a
+  // photo whose file still carries the older stamped logo badge (logoIn, tools/build_news.py), so a photo never has two.
+  function wmark(it){var k=it.imageKind;return k!=='category'&&k!=='story-card'&&k!=='ai-illustration'&&!it.logoIn}
   function ph(it,cls,big,sizes){
     var s=el('span','ph s-'+section(it)+(cls?' '+cls:''));var cn=catName(it.category)||tr('news');
     // a heavy photo has a lighter 960px copy ("large", tools/make_thumbs.py): the big pictures use it instead of the original
@@ -300,7 +304,7 @@
       if(small&&full&&small!==full){im.srcset=small+' 480w, '+(mid&&mid!==full?mid+' 720w, ':'')+full+(big0?' 960w':' 1200w');im.sizes=sizes||(big?'(max-width:1000px) 100vw, 860px':'(max-width:640px) 92vw, (max-width:1000px) 46vw, 320px')}
       var FOC={top:'50% 15%',bottom:'50% 85%',left:'20% 50%',right:'80% 50%'};if(FOC[it.imageFocus])im.style.objectPosition=FOC[it.imageFocus];
       im.addEventListener('error',function(){im.remove();s.classList.add('none');var ill=s.querySelector('.illus');if(ill)ill.remove();s.querySelector('.phc').hidden=false;s.append(el('span','illus phtag',tr('phTag')));if(!broken[it._id]){broken[it._id]=1}});
-      im.src=iu;s.append(im);has=true;if(it.imageKind==='illustrative')s.append(el('span','illus',tr('illus')));
+      im.src=iu;s.append(im);has=true;if(wmark(it))s.classList.add('wm');if(it.imageKind==='illustrative')s.append(el('span','illus',tr('illus')));
       else if(it.imageKind==='category'||it.imageKind==='story-card'){s.classList.add('catg');s.append(el('span','illus',tr('catGraphic')+' · '+cn))}else if(it.imageKind==='ai-illustration')s.append(el('span','illus',tr('aiIllus')));
     }else if(it.result&&it.result.home&&it.result.away&&it.result.score){
       // automatic match-result report: the result card (both crests and the final score) is its picture
