@@ -627,9 +627,11 @@ _in_cat = C('File:FC Salzburg vs. Atletico Madrid (2025-01-29 UEFA Championsleag
             'CC BY-SA 4.0', 'Test Photographer', desc='UEFA Champions League football match', query='cat:Diego Simeone',
             categories='Diego Simeone; Atlético Madrid; association football managers')
 _not_cat = dict(_in_cat, query='Diego Simeone', ref='File:Other match 61.jpg')
-check('category: a file in the person\'s category is a photo of them', IS._sure(_Sc, _in_cat, 'Ciyaaraha') == 'diego simeone')
+check('category: a file in the person\'s category whose title does not name them is NOT taken (wrong-photo rule)', IS._sure(_Sc, _in_cat, 'Ciyaaraha') is None)
+_named = dict(_in_cat, ref='File:Diego Simeone 2025.jpg', title='Diego Simeone 2025')
+check('category: a file in the category that names the person is taken', IS._sure(_Sc, _named, 'Ciyaaraha') == 'diego simeone')
 check('category: the same file from a text search is not', IS._sure(_Sc, _not_cat, 'Ciyaaraha') is None)
-_, _rk = IS.rank(_nc, [dict(_in_cat)])
+_, _rk = IS.rank(_nc, [dict(_named)])
 check('category: it scores as a certain photo of the person', _rk[0]['score'] is not None and _rk[0]['score'] >= IS.AUTO_MIN, str(_rk[0].get('score')) + ' ' + str(_rk[0].get('rejected')))
 _other = dict(_in_cat, query='cat:Antoine Griezmann')
 check('category: another person\'s category is not', IS._sure(_Sc, _other, 'Ciyaaraha') is None)
