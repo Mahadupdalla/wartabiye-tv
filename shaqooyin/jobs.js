@@ -16,6 +16,14 @@
   var F = { q: '', where: '', cat: '' };
   var V = document.getElementById('view');
 
+  (function () {
+    var b = document.getElementById('mBtn'), m = document.getElementById('siteMenu');
+    if (!b || !m) return;
+    function shut() { m.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); document.body.classList.remove('mopen'); }
+    b.addEventListener('click', function () { var o = !m.classList.contains('open'); document.getElementById('mLinks').style.top = o ? Math.round(m.getBoundingClientRect().bottom) + 'px' : ''; m.classList.toggle('open', o); b.setAttribute('aria-expanded', o ? 'true' : 'false'); document.body.classList.toggle('mopen', o); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
+    m.querySelectorAll('.mlinks a').forEach(function (a) { a.addEventListener('click', shut); });
+  })();
   function T(k, v) {
     var s = (I[L] && I[L][k] != null) ? I[L][k] : (I.en[k] != null ? I.en[k] : k);
     if (v) Object.keys(v).forEach(function (n) { s = s.split('{' + n + '}').join(v[n]); });
@@ -94,7 +102,7 @@
     H.lang = L; H.dir = L === 'ar' ? 'rtl' : 'ltr';
     document.title = T('pageTitle') + ': ' + T('heroTitle') + ' | Wartabiye TV';
     var set = function (id, k) { var e = document.getElementById(id); if (e) e.textContent = T(k); };
-    set('heroTitle', 'heroTitle'); set('heroSub', 'heroSub'); set('newHourly', 'newHourly'); set('newsTxt', 'news'); document.querySelectorAll('#siteMenu [data-m]').forEach(function (a) { a.textContent = T(a.getAttribute('data-m')); }); var mOn = document.querySelector('#siteMenu .on'); if (mOn && mOn.parentNode.scrollWidth > mOn.parentNode.clientWidth) { var w = mOn.parentNode; w.scrollLeft += mOn.getBoundingClientRect().left - w.getBoundingClientRect().left - 16; }
+    set('heroTitle', 'heroTitle'); set('heroSub', 'heroSub'); set('newHourly', 'newHourly'); set('newsTxt', 'news'); document.querySelectorAll('#siteMenu [data-m]').forEach(function (a) { a.textContent = T(a.getAttribute('data-m')); }); set('mBtnTxt', 'mMenu'); var mOn = document.querySelector('#siteMenu .on'); if (mOn && mOn.parentNode.scrollWidth > mOn.parentNode.clientWidth) { var w = mOn.parentNode; w.scrollLeft += mOn.getBoundingClientRect().left - w.getBoundingClientRect().left - 16; }
     set('tabJobs', 'tabJobs'); set('tabWorkers', 'tabWorkers'); set('tabPost', 'tabPost'); set('tabProfile', 'tabProfile'); set('safety', 'safety');
     document.getElementById('brandTag').textContent = '💼 ' + T('pageTitle');
     document.getElementById('skip').textContent = T('details');

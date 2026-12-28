@@ -221,13 +221,24 @@ details.orig .txt{white-space:pre-line;margin-top:10px;font-size:15px;color:var(
 .gf .safety{flex-basis:100%;margin:0 0 6px;font-weight:600}
 .gf a{color:var(--blue);font-weight:700}
 
-/* site menu: the same sections as the news site's menu */
+/* site menu: the same sections as the news site's menu; on phones a MENU button opens the full list */
 .sitemenu{background:var(--blue);border-bottom:3px solid var(--red);position:sticky;top:62px;z-index:19}
-.sitemenu .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.sitemenu .wrap::-webkit-scrollbar{display:none}
-.sitemenu a{flex:none;color:#fff;font:800 13.5px var(--display);letter-spacing:.04em;text-transform:uppercase;padding:12px 11px;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-3px}
-.sitemenu a:hover{background:rgba(255,255,255,.12)}
-.sitemenu a.on{background:rgba(4,33,63,.35);border-bottom-color:#fff}
-.sitemenu a.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px rgba(255,255,255,.85);margin-inline-end:7px;vertical-align:middle}
-[dir="rtl"] .sitemenu a{letter-spacing:0;font-family:"Noto Sans Arabic",var(--body)}
-@media (max-width:620px){.sitemenu a{font-size:12.5px;padding:11px 9px}}
+.sitemenu .wrap{display:flex;align-items:center}
+.mlinks{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;min-width:0}
+.mlinks::-webkit-scrollbar{display:none}
+.mlinks a{flex:none;color:#fff;font:800 13.5px var(--display);letter-spacing:.04em;text-transform:uppercase;padding:12px 11px;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-3px}
+.mlinks a:hover{background:rgba(255,255,255,.12)}
+.mlinks a.on{background:rgba(4,33,63,.35);border-bottom-color:#fff}
+.mlinks a.live::before,.mlinks a.dot::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px rgba(255,255,255,.85);margin-inline-end:7px;vertical-align:middle}
+[dir="rtl"] .mlinks a,[dir="rtl"] .mbtn{letter-spacing:0;font-family:"Noto Sans Arabic",var(--body)}
+.mbtn{display:none;align-items:center;gap:9px;background:rgba(255,255,255,.1);border:0;border-radius:10px;color:#fff;font:800 15px var(--display);letter-spacing:.1em;padding:9px 14px;margin:6px 0;cursor:pointer}
+.mbtn svg{width:22px;height:22px;stroke-width:2.6}.mbtn .x{display:none}
+.sitemenu.open .mbtn .o{display:none}.sitemenu.open .mbtn .x{display:block}
+@media (max-width:860px){
+  .mbtn{display:inline-flex}
+  .mlinks{display:none}
+  .sitemenu.open .mlinks{display:flex;flex-direction:column;gap:0;position:fixed;inset:121px 0 0;overflow-y:auto;background:var(--blue-d);padding:10px 16px calc(24px + env(safe-area-inset-bottom));z-index:30;overscroll-behavior:contain}
+  .sitemenu.open .mlinks a{font:800 16px var(--body);padding:17px 8px;border-bottom:1px solid rgba(255,255,255,.18);margin:0;white-space:normal}
+  .sitemenu.open .mlinks a.on{background:rgba(4,33,63,.35);border-radius:10px;border-bottom-color:transparent}
+  body.mopen{overflow:hidden}
+}
