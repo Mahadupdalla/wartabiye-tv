@@ -709,6 +709,9 @@
       if(dsec.childNodes.length)A.append(dsec)}
     if(id===window.WARTABIYE_STORY){var tpn=topicsNav();if(tpn)A.append(tpn)}
     var waEnd=waBtn('wabig end');A.append(waEnd);
+    // the Jobs page under every article (owner's request, 28 Dec 2026): job seekers create a profile, employers post a job
+    if(!it._preview){var jp=el('a','jobspromo');jp.href=R('shaqooyin/')+'#samee-profile';var jt=el('span','jpt');jt.append(el('b',null,tr('jobsPromoT')),el('span',null,tr('jobsPromoS')));
+      jp.append(el('span','jpi','💼'),jt,el('span','jpb',tr('jobsPromoB')));A.append(jp)}
     // sticky button on phones: shown once the top button has scrolled away, hidden again when the bottom one is on screen
     var waFab=waBtn('wafab');waFab.setAttribute('aria-hidden','true');waFab.tabIndex=-1;A.append(waFab);
     // (a scroll check, not an IntersectionObserver: a fast fling can jump the top button from below the screen to above it in one step)

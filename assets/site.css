@@ -1830,3 +1830,11 @@ html.wt-wait #main::before{content:"";position:absolute;left:50%;top:40px;width:
 .ph.wm.hero::after{top:12px;right:12px;width:clamp(44px,11%,96px)}
 .ph.wm .illus{inset-inline-start:auto;inset-inline-end:auto;left:8px;right:auto}
 .mini .ph.wm::after,.mrlist .ph.wm::after,.promo .ph.wm::after{display:none}
+/* the Jobs page box under every article */
+.jobspromo{display:flex;align-items:center;gap:14px;margin:18px 0 6px;padding:14px 16px;border-radius:14px;text-decoration:none!important;color:#fff!important;background:linear-gradient(135deg,#04213f,#0263b3);box-shadow:0 4px 16px rgba(4,33,63,.22);transition:transform .2s,filter .2s}
+.jobspromo:hover,.jobspromo:focus-visible{transform:translateY(-1px);filter:brightness(1.06)}
+.jobspromo .jpi{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:22px}
+.jobspromo .jpt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.jobspromo .jpt b{font:800 17px/1.2 var(--display)}.jobspromo .jpt span{font-size:14px;color:#d6e6f8;line-height:1.35}
+.jobspromo .jpb{flex:none;background:#F2060A;color:#fff;font-weight:800;font-size:14px;padding:9px 14px;border-radius:999px;white-space:nowrap}
+@media (max-width:520px){.jobspromo{flex-wrap:wrap}.jobspromo .jpb{width:100%;text-align:center}}
