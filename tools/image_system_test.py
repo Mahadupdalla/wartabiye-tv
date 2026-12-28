@@ -611,9 +611,11 @@ IS.commons_candidate, IS.time.sleep = _cc, _sl
 
 # 28 Dec 2026: the headline person's own Commons category (newest first) is searched too, with the spelling the news run
 # gave (accents kept), and a file in that category counts as a photo of the person even when its title is only a match
-_nc = article('t-cat-simeone', 'Vitolo oo ka hadlay Simeone: Atletico waxay garan doontaa muhiimaddiisa',
-              'Vitolo ayaa ka hadlay tababaraha Atletico Madrid Diego Simeone.', 'Ciyaaraha', section='sports',
-              en=('Vitolo on Simeone: Atletico will know his importance when he leaves', 'Vitolo spoke about Atletico Madrid coach Diego Simeone.'))
+# (a plain dict, never saved: by now the test folder is gone and article() would write into the real data/news)
+_nc = {'id': 't-cat-simeone', 'title': 'Vitolo oo ka hadlay Simeone: Atletico waxay garan doontaa muhiimaddiisa',
+       'summary': 'Vitolo ayaa ka hadlay tababaraha Atletico Madrid Diego Simeone.', 'category': 'Ciyaaraha', 'section': 'sports',
+       'publishedAt': '2026-11-21T10:00:00+03:00', 'published': True,
+       'en': {'title': 'Vitolo on Simeone: Atletico will know his importance when he leaves', 'summary': 'Vitolo spoke about Atletico Madrid coach Diego Simeone.'}}
 _nc['imageHints'] = {'people': ['Diego Simeone'], 'orgs': ['Atlético Madrid']}
 _Sc = IS.subjects(_nc)
 _qc = IS.queries_for(_Sc)
