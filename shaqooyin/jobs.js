@@ -102,16 +102,25 @@
     H.lang = L; H.dir = L === 'ar' ? 'rtl' : 'ltr';
     document.title = T('pageTitle') + ': ' + T('heroTitle') + ' | Wartabiye TV';
     var set = function (id, k) { var e = document.getElementById(id); if (e) e.textContent = T(k); };
-    set('heroTitle', 'heroTitle'); set('heroSub', 'heroSub'); set('newHourly', 'newHourly'); set('newsTxt', 'news'); document.querySelectorAll('#siteMenu [data-m]').forEach(function (a) { a.textContent = T(a.getAttribute('data-m')); }); set('mBtnTxt', 'mMenu'); var mOn = document.querySelector('#siteMenu .on'); if (mOn && mOn.parentNode.scrollWidth > mOn.parentNode.clientWidth) { var w = mOn.parentNode; w.scrollLeft += mOn.getBoundingClientRect().left - w.getBoundingClientRect().left - 16; }
+    set('heroTitle', 'heroTitle'); set('heroSub', 'heroSub'); set('newHourly', 'newHourly'); set('newsTxt', 'news'); document.querySelectorAll('#siteMenu [data-m]').forEach(function (a) { a.textContent = T(a.getAttribute('data-m')); }); set('mBtnTxt', 'mMenu');
     set('tabJobs', 'tabJobs'); set('tabWorkers', 'tabWorkers'); set('tabPost', 'tabPost'); set('tabProfile', 'tabProfile'); set('safety', 'safety');
-    document.getElementById('brandTag').textContent = '💼 ' + T('pageTitle');
+    set('tagline', 'mTagline'); ['mSearch', 'mSaved'].forEach(function (id) { var e = document.getElementById(id); if (e) e.setAttribute('aria-label', T(id)); }); clock();
     document.getElementById('skip').textContent = T('details');
     var u = document.getElementById('updated'); u.textContent = DATA && DATA.updatedAt ? T('updated', { t: ago(DATA.updatedAt) }) : '';
     document.getElementById('langSel').value = L;
     document.getElementById('yr').textContent = new Date().getFullYear();
-    var nl = document.getElementById('newsLink'); nl.href = '../?lang=' + L;
+    
     stats();
   }
+  function clock() {   // the date and time line at the top, like the news site
+    var d = new Date(), loc = L === 'so' ? 'en-GB' : (L === 'zh' ? 'zh-CN' : L), a = document.getElementById('jToday'), b = document.getElementById('jTime');
+    var SOD = ['Axad', 'Isniin', 'Talaado', 'Arbaco', 'Khamiis', 'Jimco', 'Sabti'], SOM = ['Janaayo', 'Febraayo', 'Maarso', 'Abriil', 'Maajo', 'Juun', 'Luulyo', 'Agoosto', 'Sebtembar', 'Oktoobar', 'Nofembar', 'Desembar'];
+    try {
+      if (a) a.textContent = L === 'so' ? SOD[d.getDay()] + ', ' + d.getDate() + ' ' + SOM[d.getMonth()] + ' ' + d.getFullYear() : d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      if (b) b.textContent = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) {}
+  }
+  setInterval(clock, 20000);
   function stats() {   // the numbers under the title: open jobs, organisations, countries, languages
     var box = document.getElementById('stats'); if (!box) return; box.textContent = '';
     if (!DATA || DATA.error) return;

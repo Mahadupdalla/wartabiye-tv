@@ -242,3 +242,39 @@ details.orig .txt{white-space:pre-line;margin-top:10px;font-size:15px;color:var(
   .sitemenu.open .mlinks a.on{background:rgba(4,33,63,.35);border-radius:10px;border-bottom-color:transparent}
   body.mopen{overflow:hidden}
 }
+
+/* header like the news site: date and time line, logo band, then the blue MENU bar */
+.gh{display:none}
+.jtop{background:var(--blue-d);color:#fff;font-size:13px}
+.jtop .wrap{display:flex;align-items:center;gap:14px;padding-block:7px;flex-wrap:wrap}
+.jtop #jToday{font-weight:600}
+.jclock{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:2px 12px;font-variant-numeric:tabular-nums}
+.jclock svg{width:14px;height:14px}
+.jlogo{background:var(--surface);border-bottom:1px solid var(--line)}
+.jlogo .wrap{display:flex;align-items:center;gap:16px;padding-block:14px;flex-wrap:wrap}
+.jbrand{display:flex;align-items:center;gap:14px;min-width:0}
+.jbrand img{width:64px;height:64px;border-radius:50%;box-shadow:0 4px 14px rgba(3,123,220,.25)}
+.jbrand b{display:flex;align-items:center;gap:8px;font:900 clamp(26px,5.4vw,38px)/1 var(--display);color:var(--blue);letter-spacing:.01em}
+.jbrand b i{font-style:normal;background:var(--red);color:#fff;border-radius:6px;padding:2px 8px}
+.jbrand small{display:block;margin-top:6px;font:700 12.5px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--fg)}
+.jctl{display:flex;align-items:center;gap:10px;margin-inline-start:auto}
+.jtheme{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--soft);display:grid;place-items:center;cursor:pointer;color:var(--fg)}
+.jtheme .moon{display:none}:root[data-theme="dark"] .jtheme .sun{display:none}:root[data-theme="dark"] .jtheme .moon{display:block}
+.jlang{position:relative;display:inline-flex;align-items:center}
+.jlang select{appearance:none;background:var(--blue);color:#fff;border:0;border-radius:999px;font-weight:800;font-size:16px;padding:12px 40px 12px 20px;cursor:pointer}
+[dir="rtl"] .jlang select{padding:12px 20px 12px 40px}
+.jlang svg{position:absolute;inset-inline-end:16px;width:12px;height:12px;stroke:#fff;stroke-width:2;pointer-events:none}
+.sitemenu{top:0}
+.mtools{display:flex;align-items:center;gap:4px;margin-inline-start:auto;flex:none;padding-inline-start:8px}
+.mico{width:42px;height:42px;display:grid;place-items:center;border-radius:10px;color:#fff}
+.mico:hover{background:rgba(255,255,255,.14)}.mico svg{width:22px;height:22px;stroke-width:2.2}
+.mlive{display:inline-flex;align-items:center;gap:8px;border:2px solid rgba(255,255,255,.75);border-radius:10px;color:#fff;font:800 14px var(--display);letter-spacing:.1em;padding:8px 13px;white-space:nowrap}
+.mlive i{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #fff}
+.mlive:hover{background:rgba(255,255,255,.14)}
+@media (max-width:620px){
+  .jlogo .wrap{gap:10px;padding-block:12px}
+  .jbrand img{width:56px;height:56px}
+  .jbrand small{font-size:10.5px;letter-spacing:.08em}
+  .jctl{width:100%;justify-content:flex-end;border-top:1px solid var(--line);padding-top:10px}
+}
+@media (max-width:380px){.mlive span{display:none}.mlive{padding:8px 10px}}
