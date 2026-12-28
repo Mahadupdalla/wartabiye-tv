@@ -8,6 +8,7 @@ data/adsense.json (edited in the admin: Advertising -> Google AdSense):
                Afrika, LIVE, videos), articles (war/<id>.html), info (Xayeysiimaha, About, Contact, policies).
 
 What it writes:
+  shaqooyin/index.html  the same block, as a section page (the Jobs page is not built by build_pages.py).
   index.html   the block between <!--adsense--> and <!--/adsense--> in <head> (the homepage). tools/build_pages.py
                calls head_block() for every other page with its own kind.
   ads.txt      "google.com, pub-…, DIRECT, f08c47fec0942fa0" (Google's published line), only with a real publisher ID.
@@ -61,7 +62,7 @@ def page_on(cfg, kind):
     return cfg.get('autoAds', True) is True and pages.get(kind, kind != 'info') is True
 
 
-def head_block(cfg, kind):
+def head_block(cfg, kind, prefix=''):
     """the <head> block for one kind of page; empty markers when AdSense is off"""
     pid = publisher(cfg)
     if not pid:
@@ -74,15 +75,15 @@ def head_block(cfg, kind):
     if pages.get(kind):
         # Google's official Auto ads code, unchanged (https://support.google.com/adsense/answer/9274025)
         lines.append(f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={client}" crossorigin="anonymous"></script>')
-    lines.append(f'<script src="assets/ads.js?v={ASSET_VERSION}" defer></script>')
+    lines.append(f'<script src="{prefix}assets/ads.js?v={ASSET_VERSION}" defer></script>')
     lines.append(END)
     return '\n'.join(lines)
 
 
-def apply(html, cfg, kind):
+def apply(html, cfg, kind, prefix=''):
     a, b = html.find(START), html.find(END)
     assert a >= 0 and b > a, 'the <!--adsense--> markers are missing in index.html'
-    return html[:a] + head_block(cfg, kind) + html[b + len(END):]
+    return html[:a] + head_block(cfg, kind, prefix) + html[b + len(END):]
 
 
 def ads_txt(cfg):
@@ -104,6 +105,14 @@ def main():
     new = apply(html, cfg, 'home')
     if new != html:
         open(ix, 'w', encoding='utf-8').write(new)
+    # the Jobs page (shaqooyin/) is its own page, not built by build_pages.py: same Auto ads as the sections
+    jp = os.path.join(root, 'shaqooyin', 'index.html')
+    if os.path.exists(jp):
+        jh = open(jp, encoding='utf-8').read()
+        if START in jh:
+            jn = apply(jh, cfg, 'sections', '../')
+            if jn != jh:
+                open(jp, 'w', encoding='utf-8').write(jn)
     at = os.path.join(root, 'ads.txt')
     txt = ads_txt(cfg)
     if txt:
