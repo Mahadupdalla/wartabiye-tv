@@ -20,7 +20,7 @@
 try{var h=document.documentElement,l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('wartabiye-lang');if(/^(so|en|ar|fr|nl|it|de|tr|es|zh|ru)$/.test(l||'')){h.lang=l;h.dir=l==='ar'?'rtl':'ltr'}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..900&family=Public+Sans:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400..700&display=swap">
-<link rel="stylesheet" href="jobs.css?v=4">
+<link rel="stylesheet" href="jobs.css?v=5">
 </head>
 <body>
 <a class="skip" href="#main" id="skip">Skip</a>
@@ -39,6 +39,8 @@ try{var h=document.documentElement,l=new URLSearchParams(location.search).get('l
 </header>
 <nav class="sitemenu" id="siteMenu" aria-label="Menu">
   <div class="wrap">
+    <button type="button" class="mbtn" id="mBtn" aria-expanded="false" aria-controls="mLinks"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M3 6h18M3 12h18M3 18h18"/><path class="x" d="M6 6l12 12M18 6L6 18"/></svg><span id="mBtnTxt">MENU</span></button>
+    <div class="mlinks" id="mLinks">
     <a href="../" data-m="mHome">Hoyga</a>
     <a href="../wararka-tooska/" data-m="mLiveNews" class="live">Wararka Tooska</a>
     <a href="../toos/" data-m="mLiveTv" class="live">LIVE TV</a>
@@ -48,7 +50,15 @@ try{var h=document.documentElement,l=new URLSearchParams(location.search).get('l
     <a href="../bariga-afrika/" data-m="mEastAfrica">Bariga Afrika</a>
     <a href="../caalamka/" data-m="mWorld">Caalamka</a>
     <a href="../ciyaaraha/" data-m="mSport">Ciyaaraha</a>
+    <a href="../qayb/siyaasadda/" data-m="mPolitics">Siyaasadda</a>
+    <a href="../qayb/amniga/" data-m="mSecurity">Amniga</a>
+    <a href="../qayb/dhaqaalaha/" data-m="mEconomy">Dhaqaalaha</a>
+    <a href="../qayb/bulshada/" data-m="mSociety">Bulshada</a>
+    <a href="../#barnaamijyada" data-m="mProgrammes">Barnaamijyada</a>
     <a href="../games/" data-m="mGames">🎮 Games</a>
+    <a href="../xayeysiimaha/" data-m="mAdvertise" class="dot">Xayeysiimaha</a>
+    <a href="../nala-shaqee/" data-m="mPartner" class="dot">Nala Shaqee</a>
+    </div>
   </div>
 </nav>
 <section class="hero">
@@ -70,8 +80,8 @@ try{var h=document.documentElement,l=new URLSearchParams(location.search).get('l
 </main>
 <footer class="gf"><div class="wrap"><p class="safety" id="safety"></p><span>© <span id="yr">2026</span> Wartabiye TV</span><a href="../" id="footNews">wartabiyetv.com</a></div></footer>
 <noscript><p style="padding:20px;text-align:center">Bogga shaqooyinka wuxuu u baahan yahay JavaScript. The Jobs page needs JavaScript.</p></noscript>
-<script src="jobs-i18n.js?v=4"></script>
-<script src="jobs.js?v=4"></script>
+<script src="jobs-i18n.js?v=5"></script>
+<script src="jobs.js?v=5"></script>
 <script src="../assets/stats.js" data-endpoint="https://wartabiye-admin.wartabiye.workers.dev" defer></script>
 </body>
 </html>
