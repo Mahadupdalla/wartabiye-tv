@@ -237,7 +237,10 @@
   S.views=(S.views||0)+1;save();
   var ASK_DELAY=1500,askEl=null;
   function iosTab(){return ios()&&!standalone()}
-  function canAsk(){try{if(!pushCfg()||S.push||(askEl&&document.contains(askEl)))return false;
+  // (28 Dec 2026, owner: removed) the Subscribe box and the header Subscribe button are switched off; the bell panel
+  // still has "Enable notifications" for visitors who want them.
+  var SUB_UI=false;
+  function canAsk(){if(!SUB_UI)return false;try{if(!pushCfg()||S.push||(askEl&&document.contains(askEl)))return false;
     if(iosTab())return true;return supported()&&Notification.permission==='default'}catch(e){return false}}
   function card(cls,label){var c=el('div','ntbanner ntask'+(cls?' '+cls:''));c.setAttribute('role','dialog');c.setAttribute('aria-label',label);return c}
   function drop(c){if(!c)return;c.classList.add('out');setTimeout(function(){c.remove()},400);if(c===askEl)askEl=null}
@@ -264,7 +267,7 @@
   // Pressed: the browser asks for permission and the visitor gets a notification for every new story. Already
   // subscribed or blocked: it opens the bell panel (turn off / explanation); an iPhone outside the Home Screen app: the steps box.
   var sb=null;
-  function subBtn(){var host=$('hctl');if(!host)return;var cfg=pushCfg();
+  function subBtn(){var host=$('hctl');if(!host)return;if(!SUB_UI){if(sb){sb.remove();sb=null}return}var cfg=pushCfg();
     var show=!!cfg&&((ios()&&!standalone())||supported());
     if(!show){if(sb){sb.remove();sb=null}return}
     if(!sb){sb=el('button','ntsub');sb.type='button';sb.id='subBtn';
