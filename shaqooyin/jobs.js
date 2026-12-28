@@ -94,7 +94,7 @@
     H.lang = L; H.dir = L === 'ar' ? 'rtl' : 'ltr';
     document.title = T('pageTitle') + ': ' + T('heroTitle') + ' | Wartabiye TV';
     var set = function (id, k) { var e = document.getElementById(id); if (e) e.textContent = T(k); };
-    set('heroTitle', 'heroTitle'); set('heroSub', 'heroSub'); set('newHourly', 'newHourly'); set('newsTxt', 'news');
+    set('heroTitle', 'heroTitle'); set('heroSub', 'heroSub'); set('newHourly', 'newHourly'); set('newsTxt', 'news'); document.querySelectorAll('#siteMenu [data-m]').forEach(function (a) { a.textContent = T(a.getAttribute('data-m')); }); var mOn = document.querySelector('#siteMenu .on'); if (mOn && mOn.parentNode.scrollWidth > mOn.parentNode.clientWidth) { var w = mOn.parentNode; w.scrollLeft += mOn.getBoundingClientRect().left - w.getBoundingClientRect().left - 16; }
     set('tabJobs', 'tabJobs'); set('tabWorkers', 'tabWorkers'); set('tabPost', 'tabPost'); set('tabProfile', 'tabProfile'); set('safety', 'safety');
     document.getElementById('brandTag').textContent = '💼 ' + T('pageTitle');
     document.getElementById('skip').textContent = T('details');

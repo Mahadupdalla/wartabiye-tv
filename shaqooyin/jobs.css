@@ -220,3 +220,14 @@ details.orig .txt{white-space:pre-line;margin-top:10px;font-size:15px;color:var(
 .gf .wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 .gf .safety{flex-basis:100%;margin:0 0 6px;font-weight:600}
 .gf a{color:var(--blue);font-weight:700}
+
+/* site menu: the same sections as the news site's menu */
+.sitemenu{background:var(--blue);border-bottom:3px solid var(--red);position:sticky;top:62px;z-index:19}
+.sitemenu .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sitemenu .wrap::-webkit-scrollbar{display:none}
+.sitemenu a{flex:none;color:#fff;font:800 13.5px var(--display);letter-spacing:.04em;text-transform:uppercase;padding:12px 11px;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-3px}
+.sitemenu a:hover{background:rgba(255,255,255,.12)}
+.sitemenu a.on{background:rgba(4,33,63,.35);border-bottom-color:#fff}
+.sitemenu a.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px rgba(255,255,255,.85);margin-inline-end:7px;vertical-align:middle}
+[dir="rtl"] .sitemenu a{letter-spacing:0;font-family:"Noto Sans Arabic",var(--body)}
+@media (max-width:620px){.sitemenu a{font-size:12.5px;padding:11px 9px}}
