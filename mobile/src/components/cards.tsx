@@ -11,7 +11,7 @@ import { useContent } from '../lib/content';
 import { ago, catName } from '../lib/i18n';
 import { BREAKING_MS } from '../lib/config';
 import type { Card } from '../lib/types';
-import { CatTag, Photo, Row, T } from './ui';
+import { CatTag, markOk, Photo, Row, T } from './ui';
 
 export function isBreaking(c: Pick<Card, 'breaking' | 'publishedAt'>, now = Date.now()): boolean {
   if (!c.breaking) return false;
@@ -91,7 +91,7 @@ export const Tile = memo(function Tile({ c, big }: { c: Card; big?: boolean }) {
   const h = big ? Math.min(420, Math.max(300, Math.round(Math.min(width, 820) * 0.95))) : 220;
   return (
     <Pressable onPress={() => open(c)} accessibilityRole="link" accessibilityLabel={c.title} style={({ pressed }) => [{ opacity: pressed ? 0.95 : 1, transform: [{ scale: pressed ? 0.988 : 1 }], marginHorizontal: 16, marginBottom: 10, borderRadius: 14, overflow: 'hidden', height: h, backgroundColor: colors.blueD }, shadow]}>
-      <Photo uri={big ? c.image || c.thumb : c.thumb || c.image} alt={c.imageAlt} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} rounded={0} priority={big ? 'high' : 'normal'} illus={c.imageKind === 'illustrative'} />
+      <Photo uri={big ? c.image || c.thumb : c.thumb || c.image} alt={c.imageAlt} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} rounded={0} priority={big ? 'high' : 'normal'} illus={c.imageKind === 'illustrative'} mark={markOk(c)} />
       <LinearGradient colors={['rgba(5,15,29,0)', 'rgba(5,22,44,0.72)', 'rgba(5,18,36,0.95)']} locations={[0.3, 0.66, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} pointerEvents="none" />
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: big ? 18 : 14, gap: 10 }}>
         <CatTag {...cat} />
@@ -107,7 +107,7 @@ export const LeadStory = memo(function LeadStory({ c }: { c: Card }) {
   const { colors } = useSettings();
   return (
     <Pressable onPress={() => open(c)} accessibilityRole="link" accessibilityLabel={c.title} style={({ pressed }) => ({ backgroundColor: pressed ? colors.tint : colors.surface })}>
-      <Photo uri={c.image || c.thumb} alt={c.imageAlt} style={{ width: '100%', aspectRatio: 16 / 10 }} rounded={0} priority="high" illus={c.imageKind === 'illustrative'} />
+      <Photo uri={c.image || c.thumb} alt={c.imageAlt} style={{ width: '100%', aspectRatio: 16 / 10 }} rounded={0} priority="high" illus={c.imageKind === 'illustrative'} mark={markOk(c)} />
       <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 18, gap: 9 }}>
         <Kicker c={c} />
         <T f="display" style={{ fontSize: 27, lineHeight: 31.5, letterSpacing: 0.1 }} numberOfLines={5}>{c.title}</T>
@@ -127,7 +127,7 @@ export const PairCard = memo(function PairCard({ c }: { c: Card }) {
   const when = c.timeVerified === false ? t('timeUnverified') : ago(lang, c.publishedAt);
   return (
     <Pressable onPress={() => open(c)} accessibilityRole="link" accessibilityLabel={c.title} style={({ pressed }) => ({ flex: 1, gap: 7, opacity: pressed ? 0.75 : 1 })}>
-      <Photo uri={c.thumb || c.image} alt={c.imageAlt} style={{ width: '100%', aspectRatio: 16 / 10 }} rounded={8} illus={false} />
+      <Photo uri={c.thumb || c.image} alt={c.imageAlt} style={{ width: '100%', aspectRatio: 16 / 10 }} rounded={8} illus={false} mark={markOk(c)} />
       <Kicker c={c} />
       <T f="display" style={{ fontSize: 16, lineHeight: 20 }} numberOfLines={4}>{c.title}</T>
       {when ? <T f="bodyMed" style={{ fontSize: 11.5, color: colors.sub }}>{when}</T> : null}
@@ -140,7 +140,7 @@ export const StoryCard = memo(function StoryCard({ c, lead }: { c: Card; lead?: 
   const { colors } = useSettings();
   return (
     <Pressable onPress={() => open(c)} accessibilityRole="link" accessibilityLabel={c.title} style={({ pressed }) => ({ backgroundColor: pressed ? colors.tint : colors.surface, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 })}>
-      <Photo uri={c.thumb || c.image} alt={c.imageAlt} style={{ width: '100%', aspectRatio: 16 / 9 }} rounded={10} illus={c.imageKind === 'illustrative'} priority={lead ? 'high' : 'normal'} />
+      <Photo uri={c.thumb || c.image} alt={c.imageAlt} style={{ width: '100%', aspectRatio: 16 / 9 }} rounded={10} illus={c.imageKind === 'illustrative'} priority={lead ? 'high' : 'normal'} mark={markOk(c)} />
       <View style={{ paddingTop: 12, gap: 8 }}>
         <Kicker c={c} />
         <T f="display" style={{ fontSize: lead ? 23 : 21, lineHeight: lead ? 27.5 : 25.5 }} numberOfLines={4}>{c.title}</T>

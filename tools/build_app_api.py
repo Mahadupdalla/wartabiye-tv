@@ -108,6 +108,8 @@ def article(it):
         'imageCredit': s(it.get('imageCredit')) or ('Wartabiye TV' if it.get('by') == 'admin' and img(it.get('image')) else ''),
         'imageLicense': '' if it.get('imageKind') == 'category' else s(it.get('imageLicense')), 'imageSourceUrl': s(it.get('imageSourceUrl')) if s(it.get('imageSourceUrl')).startswith('https://') else '',
         'imageKind': s(it.get('imageKind')),
+        # (28 Dec 2026) the photo file still carries the older stamped logo badge: the app shows no second logo over it
+        'logoIn': it.get('logoIn') is True,
         # credit facts from the image system (source, photographer, licence + link, status); never the editors' notes
         'imageInfo': {k: v for k, v in (it.get('imageInfo') or {}).items() if k in ('source', 'pageUrl', 'photographer', 'owner', 'license', 'licenseUrl', 'status') and isinstance(v, str)},
         # owner's rule of 23 Nov 2026: the app never names, credits or links another media outlet (every article is a
@@ -143,6 +145,8 @@ def card(a, lang):
             c[k] = True
     if not a['timeVerified']:
         c['timeVerified'] = False
+    if a['logoIn']:
+        c['logoIn'] = True
     if a['imageKind'] in ('illustrative', 'category', 'story-card', 'ai-illustration'):  # labelled on the website: illustrative photo / category graphic / AI
         c['imageKind'] = a['imageKind']
     if t['status'] == 'auto':

@@ -367,8 +367,9 @@ check('logo: the photo keeps its size', after.size == (1600, 900))
 check('logo: CC BY-SA, CC BY, CC0 and public domain may carry the logo', all(IS.may_brand(IS.licence_info(x)) for x in ('CC BY-SA 4.0', 'CC BY 2.0', 'CC0 1.0', 'Public domain')))
 check('logo: never on ND / NC / unknown licences', not any(IS.may_brand(IS.licence_info(x)) for x in ('CC BY-ND 4.0', 'CC BY-NC 2.0', 'some licence', None)))
 r1 = json.load(open(os.path.join(IS.NEWS, n1['id'] + '.json')))
-check('logo: an attached free photo carries the logo and says so in its credit', r1['imageRights'].get('modified') == 'Wartabiye TV logo added'
-      and r1['imageRights'].get('originalSha256') and IS.public(IS.record(r1)).get('modified') and IS.public(IS.record(r1)).get('photographer'))
+# (28 Dec 2026) the file is no longer stamped: the site and the app show the small logo over every photo (site.css .ph.wm)
+check('logo: an attached free photo is kept as the source served it (the logo is shown over it, not stamped in)',
+      not r1['imageRights'].get('modified') and not IS.public(IS.record(r1)).get('modified') and IS.public(IS.record(r1)).get('photographer'))
 
 # ---- photo plan (14 Dec 2026): an editor-chosen Commons file is downloaded, branded and the waiting story published
 pw = article('t30-plan-arsenal', 'Arsenal oo 4-1 ku garaacday Bournemouth', 'Arsenal ayaa guul ka gaartay.', 'Ciyaaraha', section='sports')
@@ -395,8 +396,8 @@ check('plan: a choice kept in the article is published and the article forgets i
 IS.commons_candidate = real_cc
 IS.commons_batch = real_cb
 pa = json.load(open(os.path.join(IS.NEWS, pw['id'] + '.json')))
-check('plan: the waiting story gets the chosen photo with the logo and is published', done == [pw['id']] and pa.get('published') is True
-      and not pa.get('imagePending') and pa['imageRights'].get('modified') and pa.get('imageAlt') == 'Emirates Stadium, sawir hore')
+check('plan: the waiting story gets the chosen photo and is published', done == [pw['id']] and pa.get('published') is True
+      and not pa.get('imagePending') and pa.get('imageAlt') == 'Emirates Stadium, sawir hore')
 check('plan: a story that is not waiting is never touched and leaves the plan', json.load(open(IS.PLAN))['items'] == {}
       and not json.load(open(os.path.join(IS.NEWS, gone['id'] + '.json'))).get('image'))
 

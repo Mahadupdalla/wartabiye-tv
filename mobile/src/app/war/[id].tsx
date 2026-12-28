@@ -12,7 +12,7 @@ import type { Article, Lang } from '../../lib/types';
 import { LANG_INFO, LANGS } from '../../lib/types';
 import { NewsRow, isBreaking } from '../../components/cards';
 import { AdSlot } from '../../components/ads';
-import { BlockHead, CatTag, EmptyState, Notice, Photo, Row, Sheet, Skeleton, T } from '../../components/ui';
+import { BlockHead, CatTag, EmptyState, markOk, Notice, Photo, Row, Sheet, Skeleton, T } from '../../components/ui';
 import { Image } from 'expo-image';
 
 const LOGO = require('../../../assets/logo.png');
@@ -165,7 +165,7 @@ export default function ArticleScreen() {
             </Pressable>
           ))}
         </Row>
-        <Photo uri={article.image || article.thumb} alt={somali.imageAlt} style={{ width: '100%', aspectRatio: 16 / 9 }} />
+        <Photo uri={article.image || article.thumb} alt={somali.imageAlt} style={{ width: '100%', aspectRatio: 16 / 9 }} mark={markOk(article)} big />
       </ScrollView>
     );
   }
@@ -235,7 +235,7 @@ export default function ArticleScreen() {
       </View>
 
       <View style={{ paddingTop: 16 }}>
-        <Photo uri={tx.image || article.image || article.thumb} alt={tx.imageAlt || somali.imageAlt} style={{ width: '100%', aspectRatio: 16 / 10 }} rounded={0} priority="high" illus={article.imageKind === 'illustrative'} />
+        <Photo uri={tx.image || article.image || article.thumb} alt={tx.imageAlt || somali.imageAlt} style={{ width: '100%', aspectRatio: 16 / 10 }} rounded={0} priority="high" illus={article.imageKind === 'illustrative'} mark={markOk(article)} big />
         <View style={{ paddingTop: 8, paddingHorizontal: 16 }}>
           {article.image ? (
             <T style={{ fontSize: 12.5, lineHeight: 18 }} muted>

@@ -299,6 +299,12 @@ SHELL = {}
 art_href = lambda n: f'war/{n["id"]}.html'
 
 
+def wmark(n):
+    """(28 Dec 2026, owner) the small Wartabiye TV logo in the top right corner of every news photo (site.css .ph.wm),
+    as assets/app.js wmark(): not on our own graphics, not on a photo that already has the older badge stamped in."""
+    return n.get('imageKind') not in ('category', 'story-card', 'ai-illustration') and not n.get('logoIn')
+
+
 def ph(n, big=False, hero=False, lang='so', eager=False):
     full, small = n.get('image') or '', n.get('thumb') or ''
     large = '' if n.get('imageAnimated') else (n.get('large') or '')   # the 960px copy of a heavy photo (tools/make_thumbs.py)
@@ -323,7 +329,7 @@ def ph(n, big=False, hero=False, lang='so', eager=False):
     if small and full and small != full:
         sizes = '(max-width:1000px) 100vw, 860px' if big else '(max-width:640px) 92vw, (max-width:1000px) 46vw, 320px'
         srcset = f' srcset="{esc(small)} 480w, {esc(mid) + " 720w, " if mid and mid != full else ""}{esc(full)} {"960w" if large else "1200w"}" sizes="{sizes}"'
-    return (f'<span class="ph s-{section(n)}{" hero" if hero else ""}"><img src="{esc(src)}"{srcset} alt="{esc(alt)}"{wh}'
+    return (f'<span class="ph s-{section(n)}{" hero" if hero else ""}{" wm" if wmark(n) else ""}"><img src="{esc(src)}"{srcset} alt="{esc(alt)}"{wh}'
             f' decoding="async"{extra}>' + ({'illustrative': f'<span class="illus">{esc(T("illus", lang))}</span>',
                                             'category': f'<span class="illus">{esc(T("catGraphic", lang))} · {esc(cat_name(n.get("category"), lang) or "")}</span>',
                                             'ai-illustration': f'<span class="illus">{esc(T("aiIllus", lang))}</span>'}.get('category' if n.get('imageKind') == 'story-card' else n.get('imageKind'), '')) + '</span>')

@@ -1320,6 +1320,7 @@ def download(url, nid, mirror=None):
 # and licence stay under the photo as before, and the caption says the logo was added (CC BY / BY-SA: "indicate if changes
 # were made"). The logo is ours; it never hides the photographer's credit, which is always shown in the caption.
 LOGO = os.path.join(root, 'img', 'logo.png')
+STAMP_LOGO = False   # 28 Dec 2026: off, the logo is shown over the photo instead (see attach())
 BRAND_FONT = os.path.join(root, 'mobile', 'assets', 'fonts', 'ArchivoCond-800.ttf')
 
 
@@ -1399,7 +1400,9 @@ def attach(nid, cand, alt, alts=None, kind='illustrative', continuing=(), by='im
             raise ValueError(f"this picture is already used by {conf[0]['article']} ({conf[0]['why']}); every story needs its own photo "
                              '(use --continuing <id> only for the same continuing story)')
         osh, odh = sha256(tmp), dhash(tmp)
-        branded = may_brand(lic)
+        # (28 Dec 2026, owner) the photo file is no longer changed: the small Wartabiye TV logo is now shown in the top right
+        # corner of every news photo by the site and the app (site.css .ph.wm), so the large badge is not stamped in.
+        branded = STAMP_LOGO and may_brand(lic)
         if branded:
             fmt = brand(tmp, fmt)
         sh = sha256(tmp)
