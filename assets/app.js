@@ -1249,7 +1249,7 @@
     // heading, then the facts and the form; the demo adverts of made-up businesses are gone (visitors took them for real ones)
     var P=el('div','adprem');P.append(hero);
     if(pins.length){var FT={so:['Hadda socda','Xayeysiisyada hadda socda'],en:['Now showing','Adverts running now'],ar:['يُعرض الآن','الإعلانات المعروضة الآن'],fr:['À l\'affiche','Publicités en cours'],nl:['Nu te zien','Advertenties van dit moment'],it:['In onda ora','Pubblicità in corso'],de:['Jetzt zu sehen','Aktuelle Werbung'],tr:['Şimdi yayında','Yayındaki reklamlar'],es:['En emisión','Anuncios en emisión'],zh:['正在展示','当前广告'],ru:['Сейчас в эфире','Текущая реклама']}[L]||['Now showing','Adverts running now'];
-      var sh=el('section','adlive');var sw0=el('div','wrap');var hd=el('div','adlivehead');hd.append(el('span','kick',FT[0]),el('h2',null,FT[1]));sw0.append(hd);
+      var sh=el('section','adlive');var sw0=el('div','wrap');var hd=el('div','adlivehead');sh.setAttribute('aria-label',FT[1]);
       var pw=el('div','ad-pinwrap');pins.forEach(function(x){var pin=adSlot('adspage','ad-pin',x);if(pin)pw.append(pin)});sw0.append(pw);sh.append(sw0);P.append(sh)}
     V.append(P);
     var w=el('div','wrap page');P.append(w);
