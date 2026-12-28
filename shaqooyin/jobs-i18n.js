@@ -3,6 +3,7 @@
    Chinese (Simplified), Russian. Every key exists in every language (tools/jobs_page_test.js checks it). */
 window.WT_JOBS_I18N = {
 so: {
+  waTitle: "Ma ku fududdahay WhatsApp?", waSub: "Foomka ha buuxin, profile-kaaga WhatsApp noogu soo dir. Fariin diyaar ah ayaa kuu furmaysa, buuxi oo dir.", waBtn: "U dir profile-kaaga WhatsApp", waTpl: "Salaan Wartabiye TV, waxaan rabaa profile shaqo-doon:\nMagaca:\nMagaalada iyo dalka:\nShaqada aan raadinayo:\nXirfadaha:\nKhibradda (sannado):\nWaxbarashada:\nLuqadaha:\nWaan oggolahay in Wartabiye TV daabaco profile-kayga.",
   stJobs: "Shaqo furan", stOrgs: "Hay'ado iyo shirkado", stCountries: "Dal", stLangs: "Luqadood", newBadge: "Cusub", view: "Eeg shaqada", ctaTitle: "Ma u baahan tahay shaqaale?", ctaSub: "Shirkad, hay'ad ama ganacsi: dhig shaqadaada bilaash. Shaqo-doon: samee profile si shaqo-bixiyayaashu kuu helaan.", quick: "Si dhakhso ah",
   search: 'Raadi', pageTitle: 'Shaqooyin', news: 'Wararka', heroTitle: 'Shaqooyin iyo Shaqaale', heroSub: 'Shaqooyin cusub oo Soomaaliya iyo adduunka oo dhan ah, saacad kasta. Shaqo-doon: hel shaqo. Shaqo-bixiye: hel shaqaale.',
   tabJobs: 'Shaqooyinka', tabWorkers: 'Shaqaalaha', tabPost: 'Dhig shaqo', tabProfile: 'Samee profile',
@@ -29,6 +30,7 @@ so: {
   privacy: 'Macluumaadkaaga si qarsoodi ah ayaa loo diraa; lama muujiyo adigoon oggolaan.'
 },
 en: {
+  waTitle: "Prefer WhatsApp?", waSub: "Skip the form and send us your profile on WhatsApp. A ready message opens; fill it in and send.", waBtn: "Send your profile on WhatsApp", waTpl: "Hello Wartabiye TV, I would like a job seeker profile:\nName:\nCity and country:\nJob I am looking for:\nSkills:\nExperience (years):\nEducation:\nLanguages:\nI agree that Wartabiye TV publishes my profile.",
   stJobs: "Open jobs", stOrgs: "Organisations and companies", stCountries: "Countries", stLangs: "Languages", newBadge: "New", view: "View job", ctaTitle: "Do you need workers?", ctaSub: "Companies, organisations and businesses: post your job for free. Job seekers: create a profile so employers can find you.", quick: "Quick filters",
   search: 'Search', pageTitle: 'Jobs', news: 'News', heroTitle: 'Jobs and Workers', heroSub: 'New jobs from Somalia and all over the world, every hour. Job seekers: find work. Employers: find workers.',
   tabJobs: 'Jobs', tabWorkers: 'Workers', tabPost: 'Post a job', tabProfile: 'Create a profile',
@@ -55,6 +57,7 @@ en: {
   privacy: 'Your details are sent privately and never shown without your consent.'
 },
 ar: {
+  waTitle: "تفضّل واتساب؟", waSub: "بدلاً من النموذج، أرسل لنا ملفك عبر واتساب. ستُفتح رسالة جاهزة؛ املأها وأرسلها.", waBtn: "أرسل ملفك عبر واتساب", waTpl: "مرحباً Wartabiye TV، أرغب في ملف باحث عن عمل:\nالاسم:\nالمدينة والبلد:\nالوظيفة التي أبحث عنها:\nالمهارات:\nالخبرة (سنوات):\nالتعليم:\nاللغات:\nأوافق على أن تنشر Wartabiye TV ملفي.",
   stJobs: "وظيفة متاحة", stOrgs: "منظمات وشركات", stCountries: "دولة", stLangs: "لغات", newBadge: "جديد", view: "عرض الوظيفة", ctaTitle: "هل تحتاج إلى موظفين؟", ctaSub: "الشركات والمنظمات والأعمال: انشروا وظائفكم مجاناً. الباحثون عن عمل: أنشئوا ملفاً شخصياً ليجدكم أصحاب العمل.", quick: "تصفية سريعة",
   search: 'بحث', pageTitle: 'وظائف', news: 'الأخبار', heroTitle: 'وظائف وعمّال', heroSub: 'وظائف جديدة من الصومال ومن جميع أنحاء العالم، كل ساعة. الباحثون عن عمل: اعثروا على وظيفة. أصحاب العمل: اعثروا على موظفين.',
   tabJobs: 'الوظائف', tabWorkers: 'الباحثون عن عمل', tabPost: 'انشر وظيفة', tabProfile: 'أنشئ ملفًا شخصيًا',
@@ -81,6 +84,7 @@ ar: {
   privacy: 'تُرسل بياناتك بسرية ولا تُعرض أبدًا دون موافقتك.'
 },
 fr: {
+  waTitle: "Vous préférez WhatsApp ?", waSub: "Sans formulaire : envoyez-nous votre profil sur WhatsApp. Un message prêt s'ouvre ; complétez-le et envoyez.", waBtn: "Envoyer mon profil sur WhatsApp", waTpl: "Bonjour Wartabiye TV, je souhaite un profil de candidat :\nNom :\nVille et pays :\nEmploi recherché :\nCompétences :\nExpérience (années) :\nFormation :\nLangues :\nJ'accepte que Wartabiye TV publie mon profil.",
   stJobs: "Offres ouvertes", stOrgs: "Organisations et entreprises", stCountries: "Pays", stLangs: "Langues", newBadge: "Nouveau", view: "Voir l'offre", ctaTitle: "Vous cherchez du personnel ?", ctaSub: "Entreprises, organisations et commerces : publiez votre offre gratuitement. Candidats : créez un profil pour que les employeurs vous trouvent.", quick: "Filtres rapides",
   search: 'Rechercher', pageTitle: 'Emplois', news: 'Actualités', heroTitle: 'Emplois et travailleurs', heroSub: 'De nouvelles offres de Somalie et du monde entier, toutes les heures. Chercheurs d\'emploi : trouvez du travail. Employeurs : trouvez du personnel.',
   tabJobs: 'Offres', tabWorkers: 'Candidats', tabPost: 'Publier une offre', tabProfile: 'Créer un profil',
@@ -107,6 +111,7 @@ fr: {
   privacy: 'Vos données sont envoyées en privé et ne sont jamais affichées sans votre accord.'
 },
 nl: {
+  waTitle: "Liever WhatsApp?", waSub: "Sla het formulier over en stuur uw profiel via WhatsApp. Er opent een kant-en-klaar bericht; vul het in en verstuur.", waBtn: "Stuur uw profiel via WhatsApp", waTpl: "Hallo Wartabiye TV, ik wil graag een profiel als werkzoekende:\nNaam:\nStad en land:\nGezochte functie:\nVaardigheden:\nErvaring (jaren):\nOpleiding:\nTalen:\nIk ga ermee akkoord dat Wartabiye TV mijn profiel publiceert.",
   stJobs: "Open vacatures", stOrgs: "Organisaties en bedrijven", stCountries: "Landen", stLangs: "Talen", newBadge: "Nieuw", view: "Bekijk vacature", ctaTitle: "Zoekt u personeel?", ctaSub: "Bedrijven, organisaties en ondernemers: plaats uw vacature gratis. Werkzoekenden: maak een profiel zodat werkgevers u vinden.", quick: "Snelle filters",
   search: 'Zoeken', pageTitle: 'Vacatures', news: 'Nieuws', heroTitle: 'Vacatures en werkzoekenden', heroSub: 'Elk uur nieuwe vacatures uit Somalië en de hele wereld. Werkzoekenden: vind werk. Werkgevers: vind personeel.',
   tabJobs: 'Vacatures', tabWorkers: 'Werkzoekenden', tabPost: 'Vacature plaatsen', tabProfile: 'Profiel maken',
@@ -133,6 +138,7 @@ nl: {
   privacy: 'Je gegevens worden vertrouwelijk verstuurd en nooit getoond zonder je toestemming.'
 },
 it: {
+  waTitle: "Preferisci WhatsApp?", waSub: "Salta il modulo e inviaci il tuo profilo su WhatsApp. Si apre un messaggio pronto: compilalo e invialo.", waBtn: "Invia il tuo profilo su WhatsApp", waTpl: "Ciao Wartabiye TV, vorrei un profilo di chi cerca lavoro:\nNome:\nCittà e Paese:\nLavoro che cerco:\nCompetenze:\nEsperienza (anni):\nIstruzione:\nLingue:\nAcconsento che Wartabiye TV pubblichi il mio profilo.",
   stJobs: "Offerte aperte", stOrgs: "Organizzazioni e aziende", stCountries: "Paesi", stLangs: "Lingue", newBadge: "Nuovo", view: "Vedi l'offerta", ctaTitle: "Cerchi personale?", ctaSub: "Aziende, organizzazioni e attività: pubblica la tua offerta gratis. Chi cerca lavoro: crea un profilo per farti trovare dai datori di lavoro.", quick: "Filtri rapidi",
   search: 'Cerca', pageTitle: 'Lavoro', news: 'Notizie', heroTitle: 'Offerte di lavoro e candidati', heroSub: 'Nuove offerte dalla Somalia e da tutto il mondo, ogni ora. Chi cerca lavoro: trova un impiego. Datori di lavoro: trovate personale.',
   tabJobs: 'Offerte', tabWorkers: 'Candidati', tabPost: 'Pubblica un\'offerta', tabProfile: 'Crea un profilo',
@@ -159,6 +165,7 @@ it: {
   privacy: 'I tuoi dati vengono inviati in modo riservato e non sono mai mostrati senza il tuo consenso.'
 },
 de: {
+  waTitle: "Lieber WhatsApp?", waSub: "Ohne Formular: Schicken Sie uns Ihr Profil per WhatsApp. Eine fertige Nachricht öffnet sich; ausfüllen und senden.", waBtn: "Profil per WhatsApp senden", waTpl: "Hallo Wartabiye TV, ich möchte ein Profil als Jobsuchende/r:\nName:\nStadt und Land:\nGesuchte Stelle:\nFähigkeiten:\nErfahrung (Jahre):\nAusbildung:\nSprachen:\nIch bin einverstanden, dass Wartabiye TV mein Profil veröffentlicht.",
   stJobs: "Offene Stellen", stOrgs: "Organisationen und Firmen", stCountries: "Länder", stLangs: "Sprachen", newBadge: "Neu", view: "Stelle ansehen", ctaTitle: "Suchen Sie Mitarbeitende?", ctaSub: "Firmen, Organisationen und Betriebe: Stellen kostenlos veröffentlichen. Jobsuchende: Profil anlegen, damit Arbeitgeber Sie finden.", quick: "Schnellfilter",
   search: 'Suchen', pageTitle: 'Jobs', news: 'Nachrichten', heroTitle: 'Jobs und Arbeitskräfte', heroSub: 'Jede Stunde neue Jobs aus Somalia und der ganzen Welt. Jobsuchende: Arbeit finden. Arbeitgeber: Personal finden.',
   tabJobs: 'Jobs', tabWorkers: 'Bewerber', tabPost: 'Job veröffentlichen', tabProfile: 'Profil erstellen',
@@ -185,6 +192,7 @@ de: {
   privacy: 'Deine Angaben werden vertraulich gesendet und nie ohne deine Zustimmung gezeigt.'
 },
 tr: {
+  waTitle: "WhatsApp mı tercih edersiniz?", waSub: "Formu doldurmadan profilinizi WhatsApp ile gönderin. Hazır bir mesaj açılır; doldurup gönderin.", waBtn: "Profilinizi WhatsApp ile gönderin", waTpl: "Merhaba Wartabiye TV, iş arayan profili istiyorum:\nAd:\nŞehir ve ülke:\nAradığım iş:\nBeceriler:\nDeneyim (yıl):\nEğitim:\nDiller:\nWartabiye TV'nin profilimi yayınlamasını kabul ediyorum.",
   stJobs: "Açık ilan", stOrgs: "Kuruluş ve şirket", stCountries: "Ülke", stLangs: "Dil", newBadge: "Yeni", view: "İlanı gör", ctaTitle: "Çalışan mı arıyorsunuz?", ctaSub: "Şirketler, kuruluşlar ve işletmeler: ilanınızı ücretsiz yayınlayın. İş arayanlar: işverenlerin sizi bulması için profil oluşturun.", quick: "Hızlı filtreler",
   search: 'Ara', pageTitle: 'İş İlanları', news: 'Haberler', heroTitle: 'İş ilanları ve çalışanlar', heroSub: 'Somali\'den ve tüm dünyadan her saat yeni iş ilanları. İş arayanlar: iş bulun. İşverenler: çalışan bulun.',
   tabJobs: 'İlanlar', tabWorkers: 'İş arayanlar', tabPost: 'İlan ver', tabProfile: 'Profil oluştur',
@@ -211,6 +219,7 @@ tr: {
   privacy: 'Bilgileriniz gizli olarak gönderilir ve izniniz olmadan asla gösterilmez.'
 },
 es: {
+  waTitle: "¿Prefiere WhatsApp?", waSub: "Sin formulario: envíenos su perfil por WhatsApp. Se abre un mensaje listo; complételo y envíelo.", waBtn: "Enviar mi perfil por WhatsApp", waTpl: "Hola Wartabiye TV, quiero un perfil de persona que busca empleo:\nNombre:\nCiudad y país:\nEmpleo que busco:\nHabilidades:\nExperiencia (años):\nEstudios:\nIdiomas:\nAcepto que Wartabiye TV publique mi perfil.",
   stJobs: "Ofertas abiertas", stOrgs: "Organizaciones y empresas", stCountries: "Países", stLangs: "Idiomas", newBadge: "Nuevo", view: "Ver oferta", ctaTitle: "¿Necesita personal?", ctaSub: "Empresas, organizaciones y negocios: publiquen su oferta gratis. Quienes buscan empleo: creen un perfil para que los empleadores los encuentren.", quick: "Filtros rápidos",
   search: 'Buscar', pageTitle: 'Empleo', news: 'Noticias', heroTitle: 'Empleos y trabajadores', heroSub: 'Nuevas ofertas de Somalia y de todo el mundo, cada hora. Si buscas trabajo: encuéntralo. Si contratas: encuentra personal.',
   tabJobs: 'Ofertas', tabWorkers: 'Candidatos', tabPost: 'Publicar oferta', tabProfile: 'Crear perfil',
@@ -237,6 +246,7 @@ es: {
   privacy: 'Tus datos se envían de forma privada y nunca se muestran sin tu consentimiento.'
 },
 zh: {
+  waTitle: "更喜欢用 WhatsApp？", waSub: "不用填表，直接通过 WhatsApp 发送您的资料。会打开一条现成的消息，填写后发送即可。", waBtn: "通过 WhatsApp 发送资料", waTpl: "您好 Wartabiye TV，我想创建求职者资料：\n姓名：\n城市和国家：\n想找的工作：\n技能：\n经验（年）：\n学历：\n语言：\n我同意 Wartabiye TV 发布我的资料。",
   stJobs: "在招职位", stOrgs: "机构和公司", stCountries: "国家", stLangs: "种语言", newBadge: "新", view: "查看职位", ctaTitle: "您需要招聘员工吗？", ctaSub: "公司、机构和企业：免费发布职位。求职者：创建个人资料，让雇主找到您。", quick: "快速筛选",
   search: '搜索', pageTitle: '招聘', news: '新闻', heroTitle: '职位与求职者', heroSub: '每小时更新来自索马里和世界各地的新职位。求职者：找到工作。雇主：找到员工。',
   tabJobs: '职位', tabWorkers: '求职者', tabPost: '发布职位', tabProfile: '创建个人资料',
@@ -263,6 +273,7 @@ zh: {
   privacy: '您的信息将以私密方式发送，未经您同意绝不会显示。'
 },
 ru: {
+  waTitle: "Удобнее WhatsApp?", waSub: "Без анкеты: отправьте нам профиль в WhatsApp. Откроется готовое сообщение — заполните и отправьте.", waBtn: "Отправить профиль в WhatsApp", waTpl: "Здравствуйте, Wartabiye TV! Хочу профиль соискателя:\nИмя:\nГород и страна:\nИскомая работа:\nНавыки:\nОпыт (лет):\nОбразование:\nЯзыки:\nЯ согласен(на), чтобы Wartabiye TV опубликовал мой профиль.",
   stJobs: "Открытых вакансий", stOrgs: "Организаций и компаний", stCountries: "Стран", stLangs: "Языков", newBadge: "Новое", view: "Смотреть вакансию", ctaTitle: "Нужны сотрудники?", ctaSub: "Компании, организации и предприятия: размещайте вакансии бесплатно. Соискатели: создайте профиль, чтобы работодатели вас нашли.", quick: "Быстрые фильтры",
   search: 'Поиск', pageTitle: 'Вакансии', news: 'Новости', heroTitle: 'Вакансии и соискатели', heroSub: 'Новые вакансии из Сомали и со всего мира каждый час. Соискателям: найдите работу. Работодателям: найдите сотрудников.',
   tabJobs: 'Вакансии', tabWorkers: 'Соискатели', tabPost: 'Разместить вакансию', tabProfile: 'Создать профиль',

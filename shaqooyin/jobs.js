@@ -85,8 +85,8 @@
   function getJSON(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function load() {
     var a = getJSON('../data/jobs.json').then(function (d) { DATA = d; }, function (e) { DATA = { error: String(e), jobs: [], profiles: [] }; });
-    getJSON('../data/site.json').then(function (s) { SITE = s; }, function () { SITE = {}; });
-    return a;
+    var b = getJSON('../data/site.json').then(function (s) { SITE = s; }, function () { SITE = {}; });
+    return Promise.all([a, b]);
   }
 
   // ---------- frame
@@ -274,6 +274,7 @@
     if (!ps.length) {
       V.append(el('p', 'empty', T('noWorkers')));
       var c = el('p'); c.style.textAlign = 'center'; var a = el('a', 'btn primary', T('tabProfile')); a.href = '#samee-profile'; a.style.width = 'auto'; c.append(a); V.append(c);
+      var wb = waBox(); if (wb) { wb.style.maxWidth = '760px'; wb.style.margin = '18px auto 0'; V.append(wb); }
       return;
     }
     V.append(el('p', 'count', T('nWorkers', { n: ps.length })));
@@ -382,9 +383,17 @@
       fld('textarea', 'description', T('fDesc'), true, 'full'), fld('textarea', 'how_to_apply', T('fHow'), true, 'full')], {}, T('tabPost')));
     V.append(w);
   }
+  function waNumber() { return String((SITE && (SITE.jobsWhatsapp || SITE.whatsapp)) || '').replace(/[^\d]/g, ''); }
+  function waBox() {   // job seekers who would rather not fill in a form: a ready WhatsApp message to Wartabiye TV
+    var n = waNumber(); if (n.length < 8) return null;
+    var b = el('div', 'wabox'), tx = el('div'); tx.append(el('h2', null, T('waTitle')), el('p', null, T('waSub')));
+    var a = el('a', 'btn wa', T('waBtn')); a.href = 'https://wa.me/' + n + '?text=' + encodeURIComponent(T('waTpl')); a.target = '_blank'; a.rel = 'noopener';
+    b.append(tx, a); return b;
+  }
   function renderProfileForm() {
     tab('profile'); V.textContent = '';
     var w = el('div', 'formwrap'); w.append(el('h1', null, T('profTitle')), el('p', null, T('profSub')));
+    var wb = waBox(); if (wb) w.append(wb);
     w.append(form('profile', [
       fld('text', 'name', T('fName'), true), fld('tel', 'phone', T('fPhone'), true),
       fld('email', 'email', T('fEmail'), false), fld('text', 'city', T('fCity'), true),

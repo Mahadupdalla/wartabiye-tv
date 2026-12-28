@@ -39,8 +39,9 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .gh nav a:hover,.gh nav button:hover{background:rgba(255,255,255,.14)}
 .gh select{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);appearance:none;padding-inline-end:10px;max-width:130px}
 .gh select option{color:#0b1c33}
-@media (max-width:620px){.gh .newslink span,.gh .brand em{display:none}.gh .brand b{font-size:16px}.gh select{max-width:96px}}
-@media (max-width:400px){.gh .brand b{display:none}.gh .wrap{gap:6px}}
+@media (max-width:620px){.gh .brand em,.gh .brand b{display:none}.gh select{max-width:92px}
+  .gh .newslink{background:#fff;color:var(--navy);padding:8px 12px;border-radius:999px}.gh .newslink:hover{background:#e8f1fc}}
+@media (max-width:400px){.gh .wrap{gap:6px}.gh nav{gap:2px}}
 
 /* hero */
 .hero{background:
@@ -187,6 +188,11 @@ details.orig .txt{white-space:pre-line;margin-top:10px;font-size:15px;color:var(
 .tl li{border-inline-start:3px solid var(--blue);padding-inline-start:10px}
 .tl b{display:block}
 .tl small{color:var(--muted)}
+
+/* WhatsApp instead of the form */
+.wabox{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(135deg,#e9fbef,#d4f7e0);border:1px solid #a7e9bf;border-radius:18px;padding:16px 18px;margin:0 0 18px;color:#05351a}
+.wabox h2{margin:0 0 4px;font-size:18px;font-family:var(--display)}.wabox p{margin:0;font-size:14.5px;max-width:52ch}
+:root[data-theme="dark"] .wabox{background:linear-gradient(135deg,#0b2a17,#0e3a20);border-color:#1f6b3c;color:#d7f8e2}
 
 /* forms */
 .formwrap{max-width:760px;margin:0 auto}
