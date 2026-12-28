@@ -177,7 +177,7 @@
 
   // ---------- banner (only for genuinely new content, once) ----------
   var bar=null;
-  function banner(text,url){if(bar)bar.remove();bar=el('div','ntbanner');bar.setAttribute('role','status');var p=el('span',null,text);
+  function banner(text,url){if(askEl&&document.contains(askEl))return;if(bar)bar.remove();bar=el('div','ntbanner');bar.setAttribute('role','status');var p=el('span',null,text);
     var v=el('a','ntbtn',tr('show'));v.href=url?href(url):'#';v.addEventListener('click',function(e){if(!url){e.preventDefault();open(true)}bar.remove();bar=null});
     var x=el('button','ntx');x.type='button';x.setAttribute('aria-label',tr('close'));x.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';x.addEventListener('click',function(){bar.remove();bar=null});
     bar.append(el('i','ntbell'),p,v,x);document.body.append(bar);setTimeout(function(){if(bar){bar.classList.add('out');setTimeout(function(){if(bar){bar.remove();bar=null}},400)}},12000)}
@@ -225,23 +225,27 @@
       var d=el('button','ntlink',busy?tr('busy'):tr('disable'));d.type='button';d.disabled=busy;d.addEventListener('click',disable);b.append(d)}
     if(!cfg.everyStory)b.append(el('p','ntsmall',tr('limits')));if(msg)b.append(el('p','nterr',msg));return b}
 
-  // ---------- polite invitation ----------
-  // Never in the first seconds: after 20 s on a first visit, 8 s on a later page or visit; only when browser push is
-  // ready on the site and the browser has not been asked yet; "Not now" waits 3 days. The browser's own
-  // permission prompt appears ONLY after "Yes".
+  // ---------- Subscribe box (owner's request, 28 Dec 2026) ----------
+  // Every visitor who has not subscribed sees the Subscribe box at the bottom of the screen on EVERY page, 1.5 s after
+  // the page is ready, and it STAYS there until they press Subscribe or close it ("Not now" closes it for this page
+  // only; it comes back on the next page). Not shown to subscribers, when notifications are blocked in the browser, or
+  // where the browser cannot receive them. On an iPhone outside the Home Screen app, Subscribe opens the bell panel
+  // with the steps. The browser's own permission prompt appears ONLY after Subscribe is pressed.
   S.views=(S.views||0)+1;save();
-  var ASK_DELAY=S.views>1?4e3:6e3,ASK_GAP=3*864e5,askEl=null;
-  function canAsk(){try{return !!pushCfg()&&supported()&&!(ios()&&!standalone())&&Notification.permission==='default'&&!S.push&&!(S.askedAt&&Date.now()-S.askedAt<ASK_GAP)&&!askEl}catch(e){return false}}
+  var ASK_DELAY=1500,askEl=null;
+  function iosTab(){return ios()&&!standalone()}
+  function canAsk(){try{if(!pushCfg()||S.push||(askEl&&document.contains(askEl)))return false;
+    if(iosTab())return true;return supported()&&Notification.permission==='default'}catch(e){return false}}
   function card(cls,label){var c=el('div','ntbanner ntask'+(cls?' '+cls:''));c.setAttribute('role','dialog');c.setAttribute('aria-label',label);return c}
-  function drop(c){c.classList.add('out');setTimeout(function(){c.remove()},400)}
+  function drop(c){if(!c)return;c.classList.add('out');setTimeout(function(){c.remove()},400);if(c===askEl)askEl=null}
   function ask(){if(!canAsk())return;
-    if(bar||!panel.hidden||document.visibilityState!=='visible'){setTimeout(ask,15e3);return}
-    S.askedAt=Date.now();save();
-    askEl=card('',ta('askTitle'));var tx=el('span','ntasktx');tx.append(el('b',null,ta('askTitle')),el('small',null,ta('askBody')));
-    var y=el('button','ntbtn',tr('askYes'));y.type='button';var n=el('button','ntlink ntno',tr('askNo'));n.type='button';
+    if(!panel.hidden||document.visibilityState!=='visible'){setTimeout(ask,3e3);return}
+    if(bar){bar.remove();bar=null}
+    askEl=card('ntstay',ta('askTitle'));var tx=el('span','ntasktx');tx.append(el('b',null,ta('askTitle')),el('small',null,ta('askBody')));
+    var y=el('button','ntbtn',tr('sub'));y.type='button';var n=el('button','ntlink ntno',tr('askNo'));n.type='button';
     var bt=el('span','ntaskbt');bt.append(y,n);askEl.append(el('i','ntbell'),tx,bt);document.body.append(askEl);
     n.addEventListener('click',function(){drop(askEl)});
-    y.addEventListener('click',function(){drop(askEl);enable(done)})}
+    y.addEventListener('click',function(e){e.stopPropagation();drop(askEl);if(iosTab()){open(true);return}enable(function(on){done(on);if(!on&&canAsk())setTimeout(ask,ASK_DELAY)})})}
   function done(on){if(!on)return;var d=card('ntdone',ta('askDone'));d.setAttribute('role','status');d.append(el('i','ntbell'),el('span',null,ta('askDone')));document.body.append(d);setTimeout(function(){drop(d)},6000)}
 
   // ---------- Subscribe button (28 Dec 2026, owner's request) ----------
@@ -255,7 +259,7 @@
     if(!sb){sb=el('button','ntsub');sb.type='button';sb.id='subBtn';
       sb.addEventListener('click',function(e){e.stopPropagation();
         if(S.push&&Notification.permission==='granted'||ios()&&!standalone()||!supported()||Notification.permission==='denied'){open(panel.hidden);return}
-        if(askEl){drop(askEl);askEl=null}S.askedAt=Date.now();save();enable(done)});
+        drop(askEl);enable(done)});
       var t=$('themeBtn');if(t&&t.parentNode===host)host.insertBefore(sb,t);else host.prepend(sb)}
     var on=!!S.push&&supported()&&Notification.permission==='granted';
     sb.classList.toggle('on',on);sb.disabled=busy;sb.setAttribute('aria-pressed',String(on));
