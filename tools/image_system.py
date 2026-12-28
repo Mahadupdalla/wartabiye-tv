@@ -621,7 +621,15 @@ def subjects(n, people=(), places=(), orgs=(), keywords=()):
     head = fold(' '.join(str(x or '') for x in (n.get('title'), en.get('title'))))
     P = dedup(P)
     P = sorted(P, key=lambda x: (_head_pos(head, x), P.index(x)))
-    return {'people': P, 'places': dedup(L), 'orgs': dedup(O), 'keywords': dedup(kw), 'head': head,
+    # the person's name as the news run wrote it (capitals, accents): Commons category titles are case- and accent-exact
+    # ("Category:Kenan Yıldız"), so the category listing of queries_for() needs the original spelling
+    # (dotless ı has no ASCII form: "Yıldız" folds to "yldz" but the English text gives "yildiz", so both keys are kept)
+    names = {}
+    for x in people:
+        if str(x).strip():
+            for k in (fold(x), fold(str(x).replace('ı', 'i').replace('İ', 'I'))):
+                names.setdefault(k, str(x).strip())
+    return {'people': P, 'places': dedup(L), 'orgs': dedup(O), 'keywords': dedup(kw), 'head': head, 'names': names,
             'date': str(n.get('publishedAt') or '')[:10], 'category': n.get('category'), 'section': n.get('section'),
             'words': ' '.join(sorted(set(text.split())))}
 
@@ -680,6 +688,10 @@ def score(S, c, nid=None, reg=None, continuing=(), kind='illustrative', min_widt
         # tags a whole Flickr album with the same names, e.g. attack-scene photos tagged with the president's name)
         own = fold(' '.join(str(c.get(k) or '') for k in (('title', 'alt') if c.get('sourceType') == 'openverse' else ('title', 'description', 'alt'))))
         hit = [p for p in S['people'] if _has(own, p)]
+        # a file listed in the person's own Commons category is a photo of that person (see _sure, 28 Dec 2026)
+        cq = str(c.get('query') or '')
+        if not hit and cq.startswith('cat:'):
+            hit = [p for p in S['people'] if p in (fold(cq[4:]), fold(cq[4:].replace('ı', 'i').replace('İ', 'I')))]
         # a photo of ONE of the story's named people is the right photo (a story often names 2-3 people; no photo
         # shows all of them), so any confirmed person counts in full
         parts['identity'] = 1.0 if hit else 0.0
@@ -999,7 +1011,9 @@ def _apply_extmetadata(c, ii, wt):
 
 def search_commons(q, limit=12):
     if q.startswith('cat:'):
-        out = commons_batch({'generator': 'categorymembers', 'gcmtitle': 'Category:' + q[4:], 'gcmtype': 'file', 'gcmlimit': limit}, limit)
+        # newest uploads first: a current photo of the person or place, and photos that no other story has used yet
+        out = commons_batch({'generator': 'categorymembers', 'gcmtitle': 'Category:' + q[4:], 'gcmtype': 'file', 'gcmlimit': max(limit, 30),
+                             'gcmsort': 'timestamp', 'gcmdir': 'desc'}, max(limit, 30))
     else:
         out = commons_batch({'generator': 'search', 'gsrsearch': q + ' filetype:bitmap', 'gsrnamespace': 6, 'gsrlimit': limit}, limit)
     if not out and _cooling('https://commons.wikimedia.org/w/api.php'):
@@ -1161,8 +1175,14 @@ def providers_status():
 
 def queries_for(S, extra=()):
     q = list(extra)
-    for p in S['people'][:2]:
+    for i, p in enumerate(S['people'][:2]):
         q.append(p)
+        # the headline person's own Commons category, newest uploads first (owner, 28 Dec 2026: "wixii war oo sugaaya sawir
+        # uraadi"; 619 drafts waited, e.g. Alejandro Balde, Kenan Yildiz, Diego Simeone, while Commons' full-text search
+        # answered "too busy" or gave only photos already used by other stories; the category lists every photo of them)
+        if i == 0:
+            nm = (S.get('names') or {}).get(p) or ' '.join(w.capitalize() for w in p.split())
+            q.append('cat:' + nm)
         if S['places']:
             q.append(p + ' ' + S['places'][0])
     for o in S['orgs'][:2]:
@@ -2067,6 +2087,11 @@ def _sure(S, c, category):
     whole = fold(' '.join(str(c.get(k) or '') for k in ('title', 'description', 'alt', 'categories', 'tags')))
     if S['people']:
         who = [p for p in S['people'] if _has(title, p)]
+        # a file listed in the person's OWN Commons category shows that person, even when its title is only a match or an
+        # event ("FC Salzburg vs. Atletico Madrid 2025 60.jpg" in Category:Diego Simeone); the other checks still apply
+        q = str(c.get('query') or '')
+        if not who and q.startswith('cat:'):
+            who = [p for p in S['people'] if p in (fold(q[4:]), fold(q[4:].replace('ı', 'i').replace('İ', 'I')))]
         if not who:
             return None
         if category == 'Ciyaaraha' and not any(w in ' ' + whole + ' ' for w in SPORT_WORDS) and not any(_has(whole, o) for o in S['orgs']):

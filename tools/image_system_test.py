@@ -608,6 +608,29 @@ check('busy search: falls back to the category page and finds its file',
       [c['ref'] for c in _res] == ['File:Busy Test Person 2026.jpg'] and any('Category:Busy_Test_Person' in u for u in _busy_calls), str(_res))
 check('busy search: marked as transient', bool(IS.TRANSIENT))
 IS.commons_candidate, IS.time.sleep = _cc, _sl
+
+# 28 Dec 2026: the headline person's own Commons category (newest first) is searched too, with the spelling the news run
+# gave (accents kept), and a file in that category counts as a photo of the person even when its title is only a match
+_nc = article('t-cat-simeone', 'Vitolo oo ka hadlay Simeone: Atletico waxay garan doontaa muhiimaddiisa',
+              'Vitolo ayaa ka hadlay tababaraha Atletico Madrid Diego Simeone.', 'Ciyaaraha', section='sports',
+              en=('Vitolo on Simeone: Atletico will know his importance when he leaves', 'Vitolo spoke about Atletico Madrid coach Diego Simeone.'))
+_nc['imageHints'] = {'people': ['Diego Simeone'], 'orgs': ['Atlético Madrid']}
+_Sc = IS.subjects(_nc)
+_qc = IS.queries_for(_Sc)
+check('category: the headline person\'s Commons category is searched', 'cat:Diego Simeone' in _qc, str(_qc))
+_ny = dict(_nc, title='Juventus oo beenisay wadahadal PSG kula jirto Kenan Yildiz', en={'title': 'Juventus deny PSG talks over Kenan Yildiz', 'summary': ''},
+            imageHints={'people': ['Kenan Yıldız']})
+check('category: the original spelling is kept', 'cat:Kenan Yıldız' in IS.queries_for(IS.subjects(_ny)), str(IS.queries_for(IS.subjects(_ny))))
+_in_cat = C('File:FC Salzburg vs. Atletico Madrid (2025-01-29 UEFA Championsleague) 60.jpg', 'FC Salzburg vs. Atletico Madrid 60',
+            'CC BY-SA 4.0', 'Test Photographer', desc='UEFA Champions League football match', query='cat:Diego Simeone',
+            categories='Diego Simeone; Atlético Madrid; association football managers')
+_not_cat = dict(_in_cat, query='Diego Simeone', ref='File:Other match 61.jpg')
+check('category: a file in the person\'s category is a photo of them', IS._sure(_Sc, _in_cat, 'Ciyaaraha') == 'diego simeone')
+check('category: the same file from a text search is not', IS._sure(_Sc, _not_cat, 'Ciyaaraha') is None)
+_, _rk = IS.rank(_nc, [dict(_in_cat)])
+check('category: it scores as a certain photo of the person', _rk[0]['score'] is not None and _rk[0]['score'] >= IS.AUTO_MIN, str(_rk[0].get('score')) + ' ' + str(_rk[0].get('rejected')))
+_other = dict(_in_cat, query='cat:Antoine Griezmann')
+check('category: another person\'s category is not', IS._sure(_Sc, _other, 'Ciyaaraha') is None)
 IS.fetch = _f
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)

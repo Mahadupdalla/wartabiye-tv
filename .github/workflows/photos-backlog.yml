@@ -25,8 +25,8 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: /tmp/backlog-state.json
-          key: backlog-state-${{ github.run_id }}
-          restore-keys: backlog-state-
+          key: backlog-state-v2-${{ github.run_id }}
+          restore-keys: backlog-state-v2-
       - name: Photos for waiting drafts, published in small groups
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,7 +64,7 @@ jobs:
         continue-on-error: true
         with:
           path: /tmp/backlog-state.json
-          key: backlog-state-${{ github.run_id }}
+          key: backlog-state-v2-${{ github.run_id }}
       - name: Start the next run (GitHub did not start the 2-hour schedule on 8 Dec 2026)
         if: ${{ !cancelled() }}
         env:
