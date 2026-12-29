@@ -13,7 +13,7 @@
   var LANGS = ['so', 'en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es', 'zh', 'ru'];
   var L = LANGS.indexOf(H.lang) >= 0 ? H.lang : 'so';
   var DATA = null, SITE = null, shown = 30;
-  var F = { q: '', where: '', cat: '' };
+  var F = { q: '', where: '', cat: '', when: '' };
   var V = document.getElementById('view');
 
   (function () {
@@ -139,6 +139,10 @@
   function match(j) {
     if (F.where && where(j) !== F.where) return false;
     if (F.cat && cat(j) !== F.cat) return false;
+    if (F.when) {   // Maanta / Toddobaadkan / Bishan (Mahad, 29 Dec 2026)
+      var pt = new Date(j.postedAt || j.firstSeen); if (isNaN(pt)) return false;
+      if (Date.now() - pt > { day: 1, week: 7, month: 31 }[F.when] * 864e5) return false;
+    }
     if (F.q) {
       var t = txt(j), en = (j.t && j.t.en) || {};
       var s = [t.title, t.summary, en.title, j.org, j.city, j.country, j.geo, j.category, j.type].join(' ').toLowerCase();
@@ -217,6 +221,17 @@
       qk.append(c);
     });
     sb.append(qk);
+    var tk = el('div', 'quick when'); tk.setAttribute('role', 'group'); tk.setAttribute('aria-label', T('whenLabel'));
+    [['', T('whenAll')], ['day', T('whenDay')], ['week', T('whenWeek')], ['month', T('whenMonth')]].forEach(function (o) {
+      var c = el('button', 'tchip' + (F.when === o[0] ? ' on' : ''), o[1]); c.type = 'button'; c.setAttribute('aria-pressed', F.when === o[0] ? 'true' : 'false');
+      c.addEventListener('click', function () {
+        F.when = o[0]; shown = 30;
+        tk.querySelectorAll('.tchip').forEach(function (x) { var on = x === c; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        drawList();
+      });
+      tk.append(c);
+    });
+    sb.append(tk);
     countBox = el('p', 'count'); listBox = el('div');
     V.append(sb, countBox, listBox, cta()); drawList();
   }
