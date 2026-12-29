@@ -37,10 +37,12 @@
     return t[L] || ((L === 'zh' || L === 'ru') && t.en) || t[o.lang] || t.en || t.so || {};
   }
   var SO_MONTHS = ['Janaayo', 'Febraayo', 'Maarso', 'Abriil', 'Maajo', 'Juun', 'Luulyo', 'Ogost', 'Sebtembar', 'Oktoobar', 'Nofembar', 'Desembar'];  // as on the news site
+  var SO_DAYS = ['Axad', 'Isniin', 'Talaado', 'Arbaco', 'Khamiis', 'Jimco', 'Sabti'];
   function date(s) {
     var d = new Date(s); if (!s || isNaN(d)) return '';
-    if (L === 'so') return d.getUTCDate() + ' ' + SO_MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
-    try { return new Intl.DateTimeFormat(L === 'so' ? 'so-SO' : L, { day: 'numeric', month: 'short', year: 'numeric' }).format(d); }
+    // weekday, day and month, no year (Mahad, 29 Dec 2026: easier to read)
+    if (L === 'so') return SO_DAYS[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + SO_MONTHS[d.getUTCMonth()];
+    try { return new Intl.DateTimeFormat(L, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(d); }
     catch (e) { return d.toISOString().slice(0, 10); }
   }
   function ago(s) {
