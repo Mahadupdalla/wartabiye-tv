@@ -177,7 +177,7 @@
     if (!isNaN(c) && c - Date.now() < 5 * 864e5) tags.append(el('span', 'tag soon', T('closesSoon', { d: date(j.closingAt) })));
     if (tags.childNodes.length) a.append(tags);
     var ft = el('div', 'cfoot');
-    ft.append(el('span', 'meta', [ago(j.postedAt), !isNaN(c) ? T('closes', { d: date(j.closingAt) }) : ''].filter(Boolean).join(' · ')));
+    ft.append(el('span', 'meta', [j.postedAt && date(j.postedAt) ? T('posted') + ': ' + date(j.postedAt) : '', !isNaN(c) ? T('closes', { d: date(j.closingAt) }) : ''].filter(Boolean).join(' · ')));
     var go = el('span', 'go'); go.append(el('span', null, T('view')), icon(ARROW)); ft.append(go);
     a.append(ft); return a;
   }
