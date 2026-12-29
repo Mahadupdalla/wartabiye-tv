@@ -70,8 +70,12 @@
   var TOPIC_LABEL={so:'Mowduucyada',en:'Topics',ar:'المواضيع',fr:'Sujets',nl:'Onderwerpen',it:'Argomenti',de:'Themen',tr:'Konular',es:'Temas'};
   function topicsNav(){if(!PRE_TOPICS)return null;var t=PRE_TOPICS.cloneNode(true);var b=t.querySelector('b');if(b)b.textContent=TOPIC_LABEL[L]||TOPIC_LABEL.en;
     t.setAttribute('aria-label',TOPIC_LABEL[L]||TOPIC_LABEL.en);t.querySelectorAll('[data-tn]').forEach(tnText);return t}
+  // the photo labels of a prerendered (Somali) topic page, in the reader's language (29 Dec 2026)
+  function illusLang(V){var so=(window.WT_I18N||{}).so||{};V.querySelectorAll('span.illus').forEach(function(sp){if(!sp.dataset.so)sp.dataset.so=sp.textContent;var o=sp.dataset.so;
+    if(L==='so'){sp.textContent=o;return}if(o===so.illus)sp.textContent=tr('illus');else if(o===so.aiIllus)sp.textContent=tr('aiIllus');
+    else if(so.catGraphic&&o.indexOf(so.catGraphic)===0){var c=o.split(' · ')[1]||'';sp.textContent=tr('catGraphic')+(c?' · '+catName(c):'')}})}
   function topicLang(){var V=$('pageView');if(!V.querySelector('.topicpage')&&PRE_TOPICPAGE)V.innerHTML=PRE_TOPICPAGE;
-    V.querySelectorAll('[data-tn]').forEach(tnText);var hp=V.querySelector('.hubhead p');if(hp)hp.hidden=L!=='so';
+    V.querySelectorAll('[data-tn]').forEach(tnText);illusLang(V);var hp=V.querySelector('.hubhead p');if(hp)hp.hidden=L!=='so';
     if(!loaded)return;var by={};ALL.forEach(function(x){by[x._id]=x});
     V.querySelectorAll('a[href^="war/"]').forEach(function(a){var m=/^war\/([\w-]+)\.html$/.exec(a.getAttribute('href')||'');var it=m&&by[m[1]];
       var box=a.classList.contains('card')?a:a.parentNode,h=a.classList.contains('card')?a.querySelector('h3'):a,p=a.classList.contains('card')?a.querySelector('.cb>p'):null;
@@ -910,14 +914,14 @@
   function tpParams(h){var P=hashParams(h);var w=TP_MODES.indexOf(P.w)>=0?P.w:'day';var o=Math.max(0,Math.min(500,parseInt(P.o,10)||0));return {w:w,o:o,k:P.k||''}}
   // the whole list is needed for a month, a year or any earlier period (the first, small list holds only the last 8 days)
   function tpNeedsAll(h){var p=tpParams(h);return p.w==='month'||p.w==='year'||p.o>0}
-  function eat(t){return new Date(t+EAT_MS)}  // read with getUTC*: the date and time in Mogadishu
-  function tpRange(w,o){var now=Date.now(),d0=Math.floor((now+EAT_MS)/864e5)*864e5-EAT_MS,n=eat(now),y=n.getUTCFullYear(),m=n.getUTCMonth(),s;
+  function eatD(t){return new Date(t+EAT_MS)}  // read with getUTC*: the date and time in Mogadishu
+  function tpRange(w,o){var now=Date.now(),d0=Math.floor((now+EAT_MS)/864e5)*864e5-EAT_MS,n=eatD(now),y=n.getUTCFullYear(),m=n.getUTCMonth(),s;
     if(w==='day'){s=d0-o*864e5;return [s,s+864e5]}
-    if(w==='week'){s=d0-((eat(d0).getUTCDay()+6)%7)*864e5-o*7*864e5;return [s,s+7*864e5]}
+    if(w==='week'){s=d0-((eatD(d0).getUTCDay()+6)%7)*864e5-o*7*864e5;return [s,s+7*864e5]}
     if(w==='month')return [Date.UTC(y,m-o,1)-EAT_MS,Date.UTC(y,m-o+1,1)-EAT_MS];
     return [Date.UTC(y-o,0,1)-EAT_MS,Date.UTC(y-o+1,0,1)-EAT_MS]}
   function p2(n){return String(n).padStart(2,'0')}
-  function tpKey(w,t,s){var e=eat(t);if(w==='day')return 'h'+(Math.floor(e.getUTCHours()/2)*2);if(w==='week')return 'd'+Math.floor((t-s)/864e5);if(w==='month')return 'w'+(Math.floor((e.getUTCDate()-1)/7)+1);return 'm'+e.getUTCMonth()}
+  function tpKey(w,t,s){var e=eatD(t);if(w==='day')return 'h'+(Math.floor(e.getUTCHours()/2)*2);if(w==='week')return 'd'+Math.floor((t-s)/864e5);if(w==='month')return 'w'+(Math.floor((e.getUTCDate()-1)/7)+1);return 'm'+e.getUTCMonth()}
   function monthYear(d){if(L!=='so')return fmt(d,{month:'long',year:'numeric'});var p=parts(d);return MONTHS[p.m]+' '+p.y}
   function monthName(d){if(L!=='so')return fmt(d,{month:'long'});return MONTHS[parts(d).m]}
   function dayRange(a,b){var x=new Date(a+12*3600e3),y=new Date(b-12*3600e3);var px=parts(x),py=parts(y);
@@ -1057,8 +1061,16 @@
       field('tel','phone',tr('fPhone'),false,{maxlength:'20',autocomplete:'tel'}),field('select','topic',tr('fSubject'),true,{options:topics}));
     var side=el('div','sidebar');var s1=sideFollow();var s2=box(tr('policies'));var fl=el('div','cats');
     [['#saxitaannada','corrections'],['#anshaxa','editorial'],['#asturnaanta','privacy'],['#xayeysiimaha','advertise']].forEach(function(x){var a=el('a',null,tr(x[1]));a.href=x[0];fl.append(a)});s2.append(fl);side.append(s1,s2);
-    g.append(f,side);hd.append(g);w.append(hd);V.append(w);
+    g.append(f,side);hd.append(g);hd.append(contactInfo());w.append(hd);V.append(w);
   }
+  // contact details under the form: email, city, response time, where corrections and advertising go (29 Dec 2026)
+  var CINFO={"so": ["Sida kale ee nalagu heli karo", "Email", "Xarunta", "Muqdisho, Soomaaliya", "Waqtiga jawaabta", "Badanaa 1 ilaa 2 maalmood oo shaqo gudahood.", "Saxitaan", "Haddii aad aragto khalad war ku jira, dooro \"Saxitaan\" oo noo sheeg cinwaanka warka. Eeg", "Xayeysiis iyo iskaashi", "Eeg"], "en": ["Other ways to reach us", "Email", "Based in", "Mogadishu, Somalia", "Response time", "Usually within 1 to 2 working days.", "Corrections", "If you spot a mistake in a story, choose \"Correction\" and tell us the headline. See", "Advertising and partnerships", "See"], "ar": ["طرق أخرى للتواصل معنا", "البريد الإلكتروني", "المقر", "مقديشو، الصومال", "مدة الرد", "عادةً خلال يوم إلى يومي عمل.", "التصحيحات", "إذا لاحظت خطأً في خبر، اختر \"تصحيح\" واذكر لنا عنوان الخبر. راجع", "الإعلانات والشراكات", "راجع"], "fr": ["Autres moyens de nous joindre", "E-mail", "Basé à", "Mogadiscio, Somalie", "Délai de réponse", "Généralement sous 1 à 2 jours ouvrés.", "Corrections", "Si vous repérez une erreur dans un article, choisissez « Correction » et indiquez-nous le titre. Voir", "Publicité et partenariats", "Voir"], "nl": ["Andere manieren om ons te bereiken", "E-mail", "Gevestigd in", "Mogadishu, Somalië", "Reactietijd", "Meestal binnen 1 tot 2 werkdagen.", "Correcties", "Ziet u een fout in een artikel? Kies \"Correctie\" en noem de kop. Zie", "Adverteren en partnerschappen", "Zie"], "it": ["Altri modi per contattarci", "E-mail", "Sede", "Mogadiscio, Somalia", "Tempi di risposta", "Di solito entro 1-2 giorni lavorativi.", "Correzioni", "Se noti un errore in un articolo, scegli \"Correzione\" e indicaci il titolo. Vedi", "Pubblicità e collaborazioni", "Vedi"], "de": ["Weitere Kontaktmöglichkeiten", "E-Mail", "Sitz", "Mogadischu, Somalia", "Antwortzeit", "In der Regel innerhalb von 1 bis 2 Werktagen.", "Korrekturen", "Wenn Sie einen Fehler in einem Artikel entdecken, wählen Sie „Korrektur“ und nennen Sie uns die Überschrift. Siehe", "Werbung und Partnerschaften", "Siehe"], "tr": ["Bize ulaşmanın diğer yolları", "E-posta", "Merkez", "Mogadişu, Somali", "Yanıt süresi", "Genellikle 1-2 iş günü içinde.", "Düzeltmeler", "Bir haberde hata görürseniz \"Düzeltme\"yi seçin ve bize haberin başlığını yazın. Bkz.", "Reklam ve iş birlikleri", "Bkz."], "es": ["Otras formas de contactarnos", "Correo electrónico", "Sede", "Mogadiscio, Somalia", "Tiempo de respuesta", "Normalmente en 1 o 2 días laborables.", "Correcciones", "Si ves un error en una noticia, elige \"Corrección\" e indícanos el titular. Consulta", "Publicidad y colaboraciones", "Consulta"], "zh": ["其他联系方式", "电子邮件", "所在地", "索马里摩加迪沙", "回复时间", "通常在 1 至 2 个工作日内。", "更正", "如发现报道有误，请选择“更正”并告诉我们标题。参见", "广告与合作", "参见"], "ru": ["Другие способы связи", "Эл. почта", "Местонахождение", "Могадишо, Сомали", "Срок ответа", "Обычно в течение 1–2 рабочих дней.", "Исправления", "Если вы заметили ошибку в материале, выберите «Исправление» и укажите заголовок. См.", "Реклама и партнёрство", "См."]};
+  function contactInfo(){var c=CINFO[L]||CINFO.en,b=el('section','doc contactinfo');b.style.maxWidth='none';b.append(el('h2',null,c[0]));
+    var dl=el('dl');function row(k,v){dl.append(el('dt',null,k));var d=el('dd');if(typeof v==='string')d.textContent=v;else d.append(v);dl.append(d)}
+    var mail=String(SITE&&SITE.contact&&SITE.contact.email||'').trim();if(MAIL_RE.test(mail)){var a=el('a',null,mail);a.href='mailto:'+mail;row(c[1],a)}
+    row(c[2],c[3]);row(c[4],c[5]);
+    function lk(txt,href,key){var s=el('span',null,txt+' ');var a=el('a',null,tr(key));a.href=R(href);s.append(a,document.createTextNode('.'));return s}
+    row(c[6],lk(c[7],'#saxitaannada','corrections'));row(c[8],lk(c[9],'#xayeysiimaha','advertise'));b.append(dl);return b}
 
   // ---------- ADVERTISING PAGE: placement diagrams ----------
   var AD_PV={ // simple original previews of each placement; sample businesses are clearly marked as examples
