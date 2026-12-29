@@ -1762,6 +1762,7 @@ def attach_pick(nid, pick, by='image-rescue'):
     raise last or ValueError('no photo could be attached')
 
 
+GROUP_WORDS = ('with', 'meets', 'meeting', 'met', 'representatives', 'delegation', 'delegates', 'receives', 'received', 'visits', 'talks')
 OFFICE_BEFORE = (r"\b(?:prime minister|president|vice president|deputy prime minister|minister|speaker|governor|mayor|general|"
                  r"chairman|commander|ambassador|ra'iisul wasaare|ra'iisul wasaaraha|ra iisul wasaare|madaxweyne|madaxweynaha|"
                  r"ku xigeenka|wasiir|wasiirka|guddoomiye|guddoomiyaha|gudoomiye|gudoomiyaha|taliye|taliyaha|danjire|danjiraha|"
@@ -1816,7 +1817,10 @@ def _pick_certain(n):
                     any(_head_pos(head, p) < _head_pos(head, who) for p in S['people'] if p != who):
                 continue
         # the person the headline names FIRST wins over a better-scoring photo of a second person in the headline
-        key = (_head_pos(head, who), -c['score'])
+        # a photo of the person at ANOTHER meeting ("SSC representatives with Prime Minister Hamza", 29 Dec 2026, published
+        # on a story about Chinese visas, with that caption printed on the picture) comes after the person's own portrait
+        group = any(w in t for w in GROUP_WORDS)
+        key = (_head_pos(head, who), group, -c['score'])
         goods.append((key, c, who))
         if best is None or key < best[0]:
             best = (key, c, who)

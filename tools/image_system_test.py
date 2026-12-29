@@ -456,6 +456,12 @@ _hz = {'id': 'hz', 'title': "Muqdisho: Ra'iisul Wasaare Xamsa oo soo dhoweeyey f
        'en': {'title': 'Mogadishu: Prime Minister Hamza welcomes Chinese visas'}, 'imageHints': {'people': ['Hamza Abdi Barre'], 'places': ['Mogadishu']}}
 _p = IS._pick_certain(_hz)
 check('first name: "Prime Minister Hamza" names Hamza Abdi Barre', _p and _p[0]['ref'].startswith('File:Hamza Abdi Barre'), str(_p))
+IS.gather = lambda S, qs, prov=None: [
+    {'ref': 'File:Reer Darawiish SSC representatives with Somalia prime minister Hamza Barre.jpg', 'title': 'Reer Darawiish SSC representatives with Somalia prime minister Hamza Barre', 's': 0.95},
+    {'ref': 'File:Hamza Abdi Barre (15-06-2022) (cropped).jpg', 'title': 'Hamza Abdi Barre (15-06-2022) (cropped)', 's': 0.93}]
+_p = IS._pick_certain(_hz)
+check('portrait: the person\'s own photo wins over a photo of him at another meeting', _p and _p[0]['ref'] == 'File:Hamza Abdi Barre (15-06-2022) (cropped).jpg', str(_p and _p[0]['ref']))
+IS.gather = lambda S, qs, prov=None: [{'ref': 'File:Hamza Abdi Barre (15-06-2022) (cropped).jpg', 'title': 'Hamza Abdi Barre (15-06-2022) (cropped)', 's': 0.93}]
 _hz2 = dict(_hz, title='Muqdisho: Xamsa oo soo dhoweeyey fiisaha', en={'title': 'Mogadishu: Hamza welcomes Chinese visas'})
 check('first name: without the office word it is not enough', IS._pick_certain(_hz2) is None)
 _hz3 = dict(_hz, imageHints={'people': ['Hamza Abdi Barre', 'Hamza Yusuf Ali'], 'places': ['Mogadishu']})
