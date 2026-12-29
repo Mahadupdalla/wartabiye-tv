@@ -954,6 +954,9 @@ def commons_candidate(title, wt=None):
             'width': int(m.group(1)) if m else None, 'credit': wt_field(wt, 'Source')[:200]}
 
 
+API_FAILED = [False]   # set when the last Commons API call was refused or answered "too busy"
+
+
 def commons_batch(params, limit=12):
     """ONE Commons API call that returns the files AND their description pages (licence, author), instead of one
     action=raw call per file (13 Dec 2026: 13 calls per search were what made Commons answer HTTP 429)."""
@@ -962,11 +965,40 @@ def commons_batch(params, limit=12):
     # story waited because the template was not recognised)
     p = dict(params, action='query', format='json', formatversion=2, prop='revisions|imageinfo', rvprop='content', rvslots='main',
              iiprop='extmetadata|size', iiextmetadatafilter='LicenseShortName|License|LicenseUrl|Artist', maxlag=5)
-    d = fetch('https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode(p), tries=3, wait=5)
+    url = 'https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode(p)
+    d = None
+    for i in range(3):
+        d = fetch(url, tries=3, wait=5)
+        try:
+            err = ((json.loads(d) if d else {}).get('error') or {}).get('code') or ''
+        except ValueError:
+            err = 'bad json'
+        if not err:
+            break
+        # 29 Dec 2026: Commons answers HTTP 200 with {"error": "cirrussearch-too-busy-error"} (or maxlag / ratelimited)
+        # when it is overloaded; that was read as "no file of this person", so drafts waited for hours instead of minutes
+        d = None
+        if i < 2:
+            time.sleep(retry_wait('503', None, i, 6, cap=30))
+    if d is None:
+        API_FAILED[0] = True
+        if url not in TRANSIENT:
+            TRANSIENT.append(url)
     try:
         pages = (json.loads(d) if d else {}).get('query', {}).get('pages', [])
     except ValueError:
         pages = []
+    if not d and params.get('titles'):
+        # 29 Dec 2026: Commons' API answered HTTP 429 to GitHub's runner all day while its ordinary pages answered 200, so
+        # the Wikipedia / Wikidata photo of the story's person (Hamza Abdi Barre, Fartaag) was never even looked at. Named
+        # files are read from their own pages instead (same licence, size and identity checks, one call per file).
+        out = []
+        for t in str(params['titles']).split('|')[:limit]:
+            if t.lower().endswith(('.jpg', '.jpeg', '.png')):
+                c = commons_candidate(t)
+                if c:
+                    out.append(c)
+        return out
     pages.sort(key=lambda x: x.get('index', 0))
     out = []
     for pg in pages:
@@ -1006,13 +1038,14 @@ def _apply_extmetadata(c, ii, wt):
 
 
 def search_commons(q, limit=12):
+    API_FAILED[0] = False
     if q.startswith('cat:'):
         # newest uploads first: a current photo of the person or place, and photos that no other story has used yet
         out = commons_batch({'generator': 'categorymembers', 'gcmtitle': 'Category:' + q[4:], 'gcmtype': 'file', 'gcmlimit': max(limit, 30),
                              'gcmsort': 'timestamp', 'gcmdir': 'desc'}, max(limit, 30))
     else:
         out = commons_batch({'generator': 'search', 'gsrsearch': q + ' filetype:bitmap', 'gsrnamespace': 6, 'gsrlimit': limit}, limit)
-    if not out and _cooling('https://commons.wikimedia.org/w/api.php'):
+    if not out and (API_FAILED[0] or _cooling('https://commons.wikimedia.org/w/api.php')):
         out = search_commons_pages(q, min(limit, COMMONS_PAGES_MAX))
     return out
 
@@ -1080,6 +1113,63 @@ def search_wikipedia(q, limit=1):
         c['description'] = (str(c.get('description') or '') + ' ' + desc).strip()
         c['wikiLead'] = title
     return out
+
+
+# Wikidata (owner's request of 29 Dec 2026: more free photo sources, so stories stop waiting in "Sugaya sawir"). The
+# person's own Wikidata item names their photo (property P18, chosen by Wikimedia editors as the picture of THAT person),
+# and its description ("Somali politician", "French football referee") says which person of that name it is. Only an item
+# that is a human (P31 = Q5), whose English label or alias is exactly the story's person, and that is the ONLY such human
+# with a photo, is used: two people of the same name give nothing (a wrong photo is worse than a wait).
+WD_HUMAN = 'Q5'
+
+
+def _wd_json(params):
+    d = fetch('https://www.wikidata.org/w/api.php?' + urllib.parse.urlencode(dict(params, format='json')), tries=3, wait=5)
+    try:
+        return json.loads(d) if d else {}
+    except ValueError:
+        return {}
+
+
+def search_wikidata(q, limit=1):
+    name = q.strip()
+    if len(name.split()) < 2:
+        return []   # one word ("Fartaag") is never proof of who a photo shows
+    hits = _wd_json({'action': 'wbsearchentities', 'search': name[:200], 'language': 'en', 'type': 'item', 'limit': 7}).get('search') or []
+    ids = [h['id'] for h in hits if h.get('id')]
+    if not ids:
+        return []
+    ents = (_wd_json({'action': 'wbgetentities', 'ids': '|'.join(ids), 'props': 'labels|aliases|descriptions|claims', 'languages': 'en'}).get('entities') or {})
+    want, found = fold(name), []
+    for e in ents.values():
+        claims = e.get('claims') or {}
+        kinds = {((c.get('mainsnak') or {}).get('datavalue') or {}).get('value', {}).get('id') for c in claims.get('P31') or []}
+        if WD_HUMAN not in kinds:
+            continue
+        en = [((e.get('labels') or {}).get('en') or {}).get('value')] + [a.get('value') for a in (e.get('aliases') or {}).get('en') or []]
+        if want not in {fold(x) for x in en if x}:
+            continue
+        found.append(e)
+    if len(found) != 1:
+        return []   # nobody of that name, or two people of that name
+    e = found[0]
+    files = []
+    for c in (e.get('claims') or {}).get('P18') or []:
+        v = ((c.get('mainsnak') or {}).get('datavalue') or {}).get('value')
+        if isinstance(v, str) and c.get('rank') != 'deprecated':
+            files.append((c.get('rank') == 'preferred', v))
+    files.sort(key=lambda x: not x[0])
+    if not files:
+        return []
+    label = ((e.get('labels') or {}).get('en') or {}).get('value') or name
+    desc = ((e.get('descriptions') or {}).get('en') or {}).get('value') or ''
+    out = commons_batch({'titles': '|'.join('File:' + f.replace('_', ' ') for _, f in files[:2])}, 2)
+    for c in out[:limit]:
+        c['description'] = (str(c.get('description') or '') + ' ' + label + ', ' + desc).strip()
+        c['wdPerson'] = want
+        c['wikidata'] = e.get('id')
+        c['wikiLead'] = label
+    return out[:limit]
 
 
 def openverse_candidate(x):
@@ -1161,7 +1251,7 @@ def search_pixabay(q, limit=10):
              'directUrl': x.get('largeImageURL'), 'width': x.get('imageWidth'), 'height': x.get('imageHeight'), 'date': None} for x in res]
 
 
-PROVIDERS = {'wikipedia': search_wikipedia, 'commons': search_commons, 'openverse': search_openverse, 'unsplash': search_unsplash, 'pexels': search_pexels, 'pixabay': search_pixabay}
+PROVIDERS = {'wikipedia': search_wikipedia, 'wikidata': search_wikidata, 'commons': search_commons, 'openverse': search_openverse, 'unsplash': search_unsplash, 'pexels': search_pexels, 'pixabay': search_pixabay}
 KEYS = {'unsplash': 'UNSPLASH_ACCESS_KEY', 'pexels': 'PEXELS_API_KEY', 'pixabay': 'PIXABAY_API_KEY'}
 
 
@@ -1194,6 +1284,9 @@ def gather(S, queries, providers=None):
     # the Wikipedia lead photo (no key) goes before Commons search whenever Commons is asked (13 Dec 2026)
     if 'commons' in providers and 'wikipedia' not in providers:
         providers.insert(providers.index('commons'), 'wikipedia')
+    # the person's Wikidata photo right after Wikipedia's (29 Dec 2026): another host with its own limits
+    if 'wikipedia' in providers and 'wikidata' not in providers:
+        providers.insert(providers.index('wikipedia') + 1, 'wikidata')
     exact = {x.strip().lower() for x in list(S.get('people') or []) + list(S.get('orgs') or [])}
     seen, out = set(), []
     for q in queries:
@@ -1202,6 +1295,8 @@ def gather(S, queries, providers=None):
                 continue
             if p == 'wikipedia' and q.strip().lower() not in exact:
                 continue  # only an exact person / club / organisation name is a Wikipedia article title
+            if p == 'wikidata' and q.strip().lower() not in {x.strip().lower() for x in S.get('people') or []}:
+                continue  # Wikidata is asked only for the story's own people
             if p in KEYS and S['people'] and not settings.get('stockForPeople'):
                 continue  # stock photos never show the real people of a news story
             try:
@@ -1878,7 +1973,8 @@ def rescue(limit=10, budget=300, state=None, retry_hours=2, cards=False):
         if old and TRANSIENT:
             # no photo only because a host refused (429 / busy / cooling): try again in RETRY_TRANSIENT_MIN, not retry_hours
             st[nid] = now - max(0, retry_hours * 3600 - RETRY_TRANSIENT_MIN * 60)
-            print(f'{nid}: a photo source refused ({len(TRANSIENT)} calls); tried again in {RETRY_TRANSIENT_MIN} minutes')
+            hosts = sorted({urllib.parse.urlsplit(u).hostname + ('/api' if '/api.php' in u or '/v1/' in u else '') for u in TRANSIENT})
+            print(f'{nid}: a photo source refused ({len(TRANSIENT)} calls: {", ".join(hosts)}); tried again in {RETRY_TRANSIENT_MIN} minutes')
         if old and cards:
             try:
                 out = card_publish(nid)
@@ -2229,6 +2325,10 @@ def _sure(S, c, category):
     whole = fold(' '.join(str(c.get(k) or '') for k in ('title', 'description', 'alt', 'categories', 'tags')))
     if S['people']:
         who = [p for p in S['people'] if _has(title, p)]
+        # the photo Wikidata gives for exactly this person (P18 of the only human of that name, search_wikidata) is proof
+        # too, even when its file name is a camera number (29 Dec 2026)
+        if not who and c.get('wdPerson') in S['people']:
+            who = [c['wdPerson']]
         # a file in the person's Commons category whose title does NOT name them is NOT proof (28 Dec 2026: that rule
         # gave Sarkozy a Lebanon photo, Pochettino a Southampton crowd, Malen a Dutch team line-up): the title must name them
         if not who:

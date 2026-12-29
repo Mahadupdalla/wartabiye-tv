@@ -40,5 +40,31 @@ def main():
     sys.stdout.flush()
 
 
+def picks(limit=20):
+    """Dry run of the rescue's choice for the drafts waiting now: what it WOULD attach, nothing is changed."""
+    import time, urllib.parse as up
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import image_system as I
+    w = [n for n in I.articles(include_trash=False) if I._may_autopublish(n) and n.get('imagePending')][:limit]
+    print(f'\n{len(w)} fresh drafts wait for a photo')
+    for n in w:
+        del I.TRANSIENT[:]
+        t = time.time()
+        try:
+            p = I._pick_real(n)
+        except Exception as e:  # noqa: BLE001
+            p, err = None, e
+        hosts = sorted({up.urlsplit(u).hostname for u in I.TRANSIENT})
+        if p:
+            c = p[0]
+            print(f"{n['id'][:70]}: PICK {p[1]!r} <- {c.get('provider')} {c.get('ref')} | {c.get('license')} | {str(c.get('description'))[:120]!r} "
+                  f"| {c.get('pageUrl')} ({time.time() - t:.0f}s, refused: {hosts or '-'})")
+        else:
+            print(f"{n['id'][:70]}: none ({time.time() - t:.0f}s, refused: {hosts or '-'})")
+        sys.stdout.flush()
+
+
 if __name__ == '__main__':
     main()
+    if '--picks' in sys.argv:
+        picks()

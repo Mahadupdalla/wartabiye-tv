@@ -11,10 +11,13 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - run: python3 -m pip install -q pillow
       - name: Probe the photo sources
         env:
+          OPENVERSE_CLIENT_ID: ${{ secrets.OPENVERSE_CLIENT_ID }}
+          OPENVERSE_CLIENT_SECRET: ${{ secrets.OPENVERSE_CLIENT_SECRET }}
           WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
-        run: python3 tools/photo_probe.py | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 tools/photo_probe.py --picks | tee -a "$GITHUB_STEP_SUMMARY"

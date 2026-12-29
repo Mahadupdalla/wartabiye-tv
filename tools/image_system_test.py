@@ -645,6 +645,46 @@ check('sport word: a namesake at a concert is still refused', IS._sure(_Sa, {'ti
 _Sl = IS.subjects(dict(_nc, title='Madaxweyne Lula: Neymar waa xiddiggii ugu dambeeyay', en={'title': 'President Lula: Neymar was the last star', 'summary': ''},
                        imageHints={'people': ['Luiz Inácio Lula da Silva']}))
 check('full name: a president\'s official portrait passes in a sports story', IS._sure(_Sl, {'title': 'Foto oficial de Luiz Inácio Lula da Silva'}, 'Ciyaaraha') == 'luiz inacio lula da silva')
+# 29 Dec 2026: the person's Wikidata photo (P18) is a new source; only the ONE human of exactly that name counts
+_WT = "== {{int:filedesc}} ==\n{{Information|description={{en|1=Official portrait}}|date=2024-05-01|author=Villa Somalia}}\n{{self|cc-by-sa-4.0}}\n[[Category:Hamza Abdi Barre]]"
+def _hum(qid, label, desc, img, human=True, alias=()):
+    c = {'P31': [{'mainsnak': {'datavalue': {'value': {'id': 'Q5' if human else 'Q4167410'}}}}]}
+    if img:
+        c['P18'] = [{'rank': 'normal', 'mainsnak': {'datavalue': {'value': img}}}]
+    return {'id': qid, 'labels': {'en': {'value': label}}, 'aliases': {'en': [{'value': a} for a in alias]}, 'descriptions': {'en': {'value': desc}}, 'claims': c}
+_WD = {}
+_calls = []
+def _wdf(url, *a, **k):
+    _calls.append(url)
+    if 'wbsearchentities' in url:
+        return json.dumps({'search': [{'id': q} for q in _WD]})
+    if 'wbgetentities' in url:
+        return json.dumps({'entities': _WD})
+    if 'commons.wikimedia.org/w/api.php' in url:
+        return json.dumps({'error': {'code': 'cirrussearch-too-busy-error'}})   # Commons API "too busy"
+    if 'action=raw' in url:
+        return _WT
+    return None
+IS.fetch = _wdf
+IS.time.sleep, _sleep = (lambda s: None), IS.time.sleep
+_WD.update({'Q1': _hum('Q1', 'Hamza Abdi Barre', 'Prime Minister of Somalia', 'PM Hamza 2024.jpg'),
+            'Q2': _hum('Q2', 'Hamza Abdi Barre', 'Wikimedia disambiguation page', None, human=False)})
+del IS.TRANSIENT[:]
+_wc = IS.search_wikidata('hamza abdi barre')
+check('wikidata: the only human of that name gives his photo', len(_wc) == 1 and _wc[0]['ref'] == 'File:PM Hamza 2024.jpg' and _wc[0]['wdPerson'] == 'hamza abdi barre', str(_wc))
+check('wikidata: Commons API "too busy" is a refusal, and the file is read from its own page', bool(IS.TRANSIENT) and any('action=raw' in u for u in _calls) and _wc and _wc[0].get('license'), str(IS.TRANSIENT))
+_Sh = IS.subjects({'id': 'hz', 'title': 'Xamsa oo la kulmay danjiraha Shiinaha', 'category': 'Siyaasad', 'en': {'title': 'Hamza Abdi Barre meets the Chinese ambassador', 'summary': ''},
+                   'imageHints': {'people': ['Hamza Abdi Barre']}})
+check('wikidata: its photo proves the person even when the file name does not', bool(_wc) and IS._sure(_Sh, _wc[0], 'Siyaasad') == 'hamza abdi barre')
+check('wikidata: a camera-number file without the Wikidata mark is still refused', IS._sure(_Sh, {'title': 'DSC 1234'}, 'Siyaasad') is None)
+_WD['Q3'] = _hum('Q3', 'Hamza Abdi Barre', 'Somali footballer', 'Hamza footballer.jpg')
+check('wikidata: two people of the same name give nothing', IS.search_wikidata('hamza abdi barre') == [])
+_WD.clear(); _WD['Q4'] = _hum('Q4', 'Hamza Barre Ali', 'Somali singer', 'Singer.jpg')
+check('wikidata: a different name gives nothing', IS.search_wikidata('hamza abdi barre') == [])
+_WD.clear(); _WD['Q5'] = _hum('Q5', 'H. A. Barre', 'Prime Minister of Somalia', 'PM.jpg', alias=['Hamza Abdi Barre'])
+check('wikidata: an exact English alias counts', len(IS.search_wikidata('hamza abdi barre')) == 1)
+check('wikidata: one word is never searched', IS.search_wikidata('fartaag') == [])
+IS.time.sleep = _sleep
 IS.fetch = _f
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
