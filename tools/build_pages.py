@@ -555,6 +555,20 @@ for n in public:
     if langs:
         tr_pages[n['id']] = langs
 
+# (29 Dec 2026, AdSense review) a story with almost no text (a headline and a line or two) is "thin content" for Google:
+# it stays readable on the site and in the archive, but carries noindex, is left out of the sitemaps and loads no ads.
+THIN_WORDS = 80
+
+
+def is_thin(n):
+    if isinstance(n.get('live'), dict) or n.get('sponsored'):
+        return False
+    return len(re.findall(r'\w+', str(n.get('summary') or '') + ' ' + str(n.get('body') or ''))) < THIN_WORDS
+
+
+THIN = {n['id'] for n in public if is_thin(n)}
+NOINDEX = '<meta name="robots" content="noindex, follow">\n'
+
 for n in public:
     nid = n['id']
     langs = tr_pages.get(nid, [])
@@ -626,7 +640,8 @@ for n in public:
                  + (f'<meta property="article:section" content="{esc(cat_name(n.get("category"), lang))}">\n' if n.get('category') else '')
                  + ld(art) + ld(bc) + f'<script>window.WARTABIYE_STORY={json.dumps(nid)}'
                  + (f';window.WARTABIYE_LANG={json.dumps(lang)}' if lang != 'so' else '') + '</script>')
-        seo = head(f'{title} | Wartabiye TV', desc, url, img, 'article', extra, alt if n.get('image') else '', size)
+        thin = nid in THIN
+        seo = head(f'{title} | Wartabiye TV', desc, url, img, 'article', (NOINDEX if thin else '') + extra, alt if n.get('image') else '', size, robots=not thin)
         # the whole article for readers without JavaScript and for search engines
         cr = '<nav class="crumbs" aria-label="breadcrumb">' + '<span>/</span>'.join(
             f'<a href="{c[1].replace(SITE_URL, "") or "./"}">{esc(c[0])}</a>' for c in crumbs[:-1]) + '</nav>'
@@ -717,9 +732,9 @@ for n in public:
                f'<div class="meta">{by_html}{when}</div></div>{fig}{live_html}<div class="body">{text}</div>{doc_html}{top_html}{based}{rel_html}'
                f'<a class="back" href="./">{esc(T("back", lang))}</a>')
         if lang == 'so':
-            write(os.path.join(out_dir, nid + '.html'), subpage(seo, pre), wanted)
+            write(os.path.join(out_dir, nid + '.html'), subpage(seo, pre, kind='info' if thin else 'articles'), wanted)
         else:
-            write(os.path.join(root, lang, 'war', nid + '.html'), subpage(seo, pre, base='../../', lang=lang), tr_wanted)
+            write(os.path.join(root, lang, 'war', nid + '.html'), subpage(seo, pre, kind='info' if thin else 'articles', base='../../', lang=lang), tr_wanted)
 removed = 0
 for f in glob.glob(os.path.join(out_dir, '*.html')):
     if f not in wanted:
@@ -816,6 +831,10 @@ for route, (title, desc, key) in SECTIONS.items():
                + (f'<div class="cards one">{card(items[0], True)}</div><section class="secblock"><div class="cards">'
                   + ''.join(card(x) for x in items[1:]) + '</div></section>' if items else '')
                + '</div><aside class="sidebar"></aside></div>')
+    elif route == 'xiriir':   # the contact details, also for readers and crawlers without JavaScript (29 Dec 2026)
+        pre = (f'<div class="wrap"><h1>{esc(title)}</h1><p>{esc(desc)}</p><ul>'
+               + (f'<li>Email: <a href="mailto:{esc(CONTACT_EMAIL)}">{esc(CONTACT_EMAIL)}</a></li>' if CONTACT_EMAIL else '')
+               + '<li>Xarunta: Muqdisho, Soomaaliya</li><li>Waqtiga jawaabta: badanaa 1 ilaa 2 maalmood oo shaqo gudahood.</li></ul></div>')
     else:
         pre = f'<div class="wrap"><h1>{esc(title)}</h1><p>{esc(desc)}</p></div>'
     crumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
@@ -828,7 +847,7 @@ for route, (title, desc, key) in SECTIONS.items():
              + ld(crumbs) + f'<script>window.WARTABIYE_ROUTE={json.dumps(route)}</script>')
     seo_title = f'{title} | Wartabiye TV'
     write(os.path.join(root, route, 'index.html'), subpage(head(seo_title, desc, url, LOGO, 'website', extra), pre, 'pageView',
-                                                          'info' if route in INFO_ROUTES else 'sections'), sec_wanted, ver=route not in INFO_ROUTES)
+                                                          'info' if route in INFO_ROUTES or route == 'muuqaal' else 'sections'), sec_wanted, ver=route not in INFO_ROUTES)
 
 # category pages: qayb/<category>/ (Siyaasadda, Amniga, Bulshada, Dhaqaalaha …), the home layout with that category's list
 cat_wanted = set()
@@ -1135,7 +1154,7 @@ for v in vids:
     extra = (f'<meta property="og:video:url" content="{esc(obj.get("embedUrl") or obj.get("contentUrl") or url)}">\n' + ld(obj)
              + f'<script>window.WARTABIYE_ROUTE={json.dumps("muuqaal?v=" + v["id"])}</script>')
     pre = f'<div class="wrap"><h1>{esc(title)}</h1><p>{esc(desc)}</p></div>'
-    write(os.path.join(vdir, v['id'] + '.html'), subpage(head(f'{title} | Wartabiye TV', desc, url, thumb, 'video.other', extra), pre, 'pageView', 'sections'), vwanted)
+    write(os.path.join(vdir, v['id'] + '.html'), subpage(head(f'{title} | Wartabiye TV', desc, url, thumb, 'video.other', extra), pre, 'pageView', 'info'), vwanted)
 for f in glob.glob(os.path.join(vdir, '*.html')):
     if f not in vwanted and os.path.basename(f) != 'index.html':
         os.remove(f)
@@ -1157,6 +1176,8 @@ if os.path.exists(os.path.join(root, 'games', 'index.html')):   # the Games Cent
 if os.path.exists(os.path.join(root, 'shaqooyin', 'index.html')):   # the Jobs page (shaqooyin/, tools/jobs_feed.py), a static page of its own
     urls.append(f'<url><loc>{SITE_URL}shaqooyin/</loc></url>')
 for n in public:
+    if n['id'] in THIN:   # noindex pages stay out of the sitemap
+        continue
     langs = tr_pages.get(n['id'], [])
     alt = ''
     if langs:
@@ -1184,6 +1205,8 @@ NEWS_LANG = {'zh': 'zh-cn'}
 NEWS_FILES = ['so'] + list(LANGS)
 nmap = {l: [] for l in NEWS_FILES}
 for n in fresh:
+    if n['id'] in THIN:
+        continue
     for lang in ['so'] + tr_pages.get(n['id'], []):
         x = n if lang == 'so' else n[lang]
         nmap.setdefault(lang, []).append(

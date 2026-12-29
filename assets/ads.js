@@ -13,8 +13,8 @@
   var CFG = window.WARTABIYE_ADS;
   if (!CFG || !/^ca-pub-\d{16}$/.test(CFG.client || '')) return;
   var SRC = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + CFG.client;
-  var INFO = /^(xayeysiimaha|xiriir|nagu-saabsan|anshaxa|saxitaannada|asturnaanta|siyaasadda-xayeysiiska|shuruudaha|raadi|kaydsan|ilaha-xaaladda)$/;
-  var SECTIONS = /^(soomaaliya|caalamka|ciyaaraha|bariga-afrika|wararka-tooska|muuqaal|toos|ciyaaraha-toos|qayb-.+)$/;
+  var INFO = /^(xayeysiimaha|xiriir|nagu-saabsan|anshaxa|saxitaannada|asturnaanta|siyaasadda-xayeysiiska|shuruudaha|raadi|kaydsan|ilaha-xaaladda|muuqaal)$/;   // muuqaal: videos of other channels, no ads beside them (29 Dec 2026)
+  var SECTIONS = /^(soomaaliya|caalamka|ciyaaraha|bariga-afrika|wararka-tooska|toos|ciyaaraha-toos|qayb-.+)$/;
   var TXT = {
     so: ['Xayeysiis', 'Asturnaanta iyo cookies-ka'], en: ['Advertisement', 'Privacy and cookie settings'],
     ar: ['إعلان', 'إعدادات الخصوصية وملفات تعريف الارتباط'], fr: ['Publicité', 'Paramètres de confidentialité et de cookies'],
@@ -23,12 +23,13 @@
     es: ['Publicidad', 'Configuración de privacidad y cookies'],
     zh: ['广告', '隐私和 Cookie 设置'], ru: ['Реклама', 'Настройки конфиденциальности и файлов cookie']
   };
+  var NOINDEX = !!document.querySelector('meta[name="robots"][content*="noindex"]');
   function t(i) { var l = (document.documentElement.lang || 'so').slice(0, 2); return (TXT[l] || TXT.so)[i]; }
 
   function kind() {
     var h = '';
     try { h = decodeURIComponent((location.hash || '').slice(1)); } catch (e) { h = (location.hash || '').slice(1); }
-    if (!h && window.WARTABIYE_STORY) return 'articles';
+    if (!h && window.WARTABIYE_STORY) return NOINDEX ? 'info' : 'articles';   // a very short story (noindex) loads no ads
     if (!h && window.WARTABIYE_ROUTE) h = String(window.WARTABIYE_ROUTE);
     var base = h.split('?')[0];
     if (base.indexOf('war-') === 0) return 'articles';

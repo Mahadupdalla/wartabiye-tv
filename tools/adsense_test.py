@@ -74,7 +74,11 @@ try:
     for p in ('xayeysiimaha/index.html', 'asturnaanta/index.html', 'xiriir/index.html'):
         ok(CODE not in rd(p) and 'google-adsense-account' in rd(p), p + ': info pages should only have the verification tag')
     arts = [f for f in os.listdir(os.path.join(dst, 'war')) if f.endswith('.html')]
-    ok(arts and all(CODE in rd('war/' + f) for f in arts[:50]), 'article pages: Auto ads code missing')
+    # a very short story carries noindex and loads no ads (tools/build_pages.py THIN, 29 Dec 2026)
+    thin = [f for f in arts if 'content="noindex' in rd('war/' + f)]
+    full = [f for f in arts if f not in thin]
+    ok(full and all(CODE in rd('war/' + f) for f in full[:50]), 'article pages: Auto ads code missing')
+    ok(all(CODE not in rd('war/' + f) for f in thin[:50]), 'noindex (very short) article pages must not load the Auto ads code')
     ok(all(rd('war/' + f).count(B.START) == 1 for f in arts[:50]), 'article pages: AdSense block repeated')
     # back to no ID: everything is removed again, ads.txt too
     json.dump({'publisherId': '', 'autoAds': True}, open(os.path.join(dst, 'data', 'adsense.json'), 'w'))
