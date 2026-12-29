@@ -10,13 +10,16 @@ Everything Google needs is in the HTML itself, so search engines do not depend o
   Pages of deleted or unpublished articles are removed.
 - <lang>/war/<id>.html: a translated article page, only for translations allowed by data/seo.json "translatedPages"
   ("reviewed" = only translations the owner wrote or corrected in /admin/ (status "manual"), "all" = every complete
-  translation, "off" = none). Each one has its own language, canonical and hreflang links to the other versions.
+  translation, "off" = none). With "translatedPagesAllSince" (an ISO date), every complete translation of an article
+  published on or after that date gets its own page too, while older articles keep the "reviewed" rule (so Google News
+  can show new stories in all 9 languages without a flood of thousands of old pages at once).
+  Each one has its own language, canonical and hreflang links to the other versions.
   Untranslated or out-of-date translations are never published as their own page.
 - <section>/index.html (Soomaaliya, Bariga Afrika, Caalamka, Ciyaaraha, LIVE …, About, Contact, policies) and
   qayb/<category>/index.html, with the newest stories of that section as real links.
 - kaydka/index.html: the archive, every published article by day (an HTML sitemap for readers and crawlers).
 - sitemap.xml (every public page, real modification times, photos, language alternates), news-sitemap.xml (Google
-  News: only articles published in the last 48 hours) and rss.xml (newest 30 articles).
+  News: only articles published in the last 48 hours; Somali, plus news-sitemap-<lang>.xml for each translation) and rss.xml (newest 30 articles).
 Dates are never invented: every date comes from the article's own publishedAt / updatedAt."""
 import json, os, glob, html, datetime, re, sys, subprocess
 from email.utils import format_datetime
@@ -71,6 +74,7 @@ try:
 except Exception:
     SEO = {}
 TR_MODE = SEO.get('translatedPages', 'reviewed')
+TR_ALL_SINCE = str(SEO.get('translatedPagesAllSince') or '')
 NEWS_HOURS = int(SEO.get('newsSitemapHours') or 48)
 try:
     SITE = json.load(open(os.path.join(root, 'data', 'site.json'), encoding='utf-8'))
@@ -492,7 +496,11 @@ def tr_ok(n, lang):
         return False  # only the summary was translated: not a real translated article
     if lang in (n.get('translationsBehind') or []):
         return False  # the Somali text changed after this translation was made
-    return TR_MODE == 'all' or x.get('status') == 'manual'
+    if TR_MODE == 'all' or x.get('status') == 'manual':
+        return True
+    pub = parse(n.get('publishedAt'))
+    since = parse(TR_ALL_SINCE) if TR_ALL_SINCE else None
+    return bool(pub and since and pub >= since)
 
 
 def page_url(n, lang='so'):
@@ -1169,17 +1177,27 @@ fresh = [n for n in public if parse(n.get('publishedAt')) and cutoff <= parse(n[
          and not n.get('sponsored')]
 # Google News wants zh-cn / zh-tw for Chinese (not plain zh); hreflang links keep zh
 NEWS_LANG = {'zh': 'zh-cn'}
-nurls = []
+# (29 Dec 2026) one Google News sitemap per language: news-sitemap.xml = Somali, news-sitemap-<lang>.xml = each translation
+# (all listed in robots.txt). Google reads at most 1000 URLs per news sitemap, and 48 hours of stories in 11 languages is
+# more than that, so one shared file would silently drop most translated stories. Every file is always written (an empty
+# list when a language has no fresh story), so robots.txt never points at a missing file.
+NEWS_FILES = ['so'] + list(LANGS)
+nmap = {l: [] for l in NEWS_FILES}
 for n in fresh:
     for lang in ['so'] + tr_pages.get(n['id'], []):
         x = n if lang == 'so' else n[lang]
-        nurls.append(f'<url><loc>{page_url(n, lang)}</loc><news:news><news:publication><news:name>Wartabiye TV</news:name>'
-                     f'<news:language>{NEWS_LANG.get(lang, lang)}</news:language></news:publication><news:publication_date>{w3c(n["publishedAt"])}</news:publication_date>'
-                     f'<news:title>{xesc(x.get("title"))}</news:title></news:news></url>')
-nurls = nurls[:1000]
-nsm = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
-       'xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n' + '\n'.join(nurls) + ('\n' if nurls else '') + '</urlset>\n')
-open(os.path.join(root, 'news-sitemap.xml'), 'w', encoding='utf-8').write(nsm)
+        nmap.setdefault(lang, []).append(
+            f'<url><loc>{page_url(n, lang)}</loc><news:news><news:publication><news:name>Wartabiye TV</news:name>'
+            f'<news:language>{NEWS_LANG.get(lang, lang)}</news:language></news:publication><news:publication_date>{w3c(n["publishedAt"])}</news:publication_date>'
+            f'<news:title>{xesc(x.get("title"))}</news:title></news:news></url>')
+nurls = []
+for lang, rows in nmap.items():
+    rows = rows[:1000]
+    nurls += rows
+    nsm = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+           'xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n' + '\n'.join(rows) + ('\n' if rows else '') + '</urlset>\n')
+    fn = 'news-sitemap.xml' if lang == 'so' else f'news-sitemap-{lang}.xml'
+    open(os.path.join(root, fn), 'w', encoding='utf-8').write(nsm)
 
 
 def rfc822(s):
@@ -1201,4 +1219,4 @@ rss = ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><tit
 open(os.path.join(root, 'rss.xml'), 'w', encoding='utf-8').write(rss)
 ntr = sum(len(v) for v in tr_pages.values())
 print(f'{len(public)} article pages in war/ + {ntr} translated pages ({TR_MODE}; {removed} old removed), {len(SECTIONS)} section pages, '
-      f'{len(cat_wanted)} category pages, {len(vids)} video pages, sitemap.xml ({len(urls)} URLs), news-sitemap.xml ({len(nurls)} URLs), rss.xml')
+      f'{len(cat_wanted)} category pages, {len(vids)} video pages, sitemap.xml ({len(urls)} URLs), news sitemaps ({len(nurls)} URLs in {len(nmap)} languages), rss.xml')
