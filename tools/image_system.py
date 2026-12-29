@@ -1677,7 +1677,12 @@ def _pick_certain(n):
         # headlines usually give only the family name ("McTominay answers Pulisic's goal", 14 Dec 2026: 9 drafts with a
         # correct photo of their main person waited because the headline did not repeat the first name)
         last = who.split()[-1] if len(who.split()) > 1 else ''
-        if not (_has(head, who) or (len(last) >= 4 and re.search(r'\b' + re.escape(last) + r'\b', head))):
+        # a person known by a middle name ("Lula" of Luiz Inacio Lula da Silva, 29 Dec 2026) is named by that part in the
+        # headline: any later part of four letters or more counts like the family name (never the first name alone)
+        known = [t for t in who.split()[1:] if len(t) >= 4 and t not in COMMON_NAME_PARTS
+                 and not any(t in p.split() for p in S['people'] if p != who)] if len(who.split()) >= 3 else []
+        if not (_has(head, who) or (len(last) >= 4 and re.search(r'\b' + re.escape(last) + r'\b', head))
+                or any(re.search(r'\b' + re.escape(t) + r'\b', head) for t in known)):
             continue
         # a "person" whose photo title shows an animal, a ship, a building... is a nickname or another subject
         # (8 Dec 2026: 'White Tiger' gave a tiger, 'Sam Male' a sailing ship)
@@ -2211,6 +2216,11 @@ def _sports_in(text):
 
 
 AUTO_MIN = 0.7
+# name parts shared by too many people to prove on their own who a headline is about
+COMMON_NAME_PARTS = set('mohamed mohammed muhammad mohamud mahamud ahmed axmed abdullahi cabdullaahi hassan xasan hussein xuseen '
+                        'ibrahim omar cumar yusuf yuusuf ismail ismaaciil sheikh sheekh abdi cabdi abdirahman abdulkadir osman '
+                        'cismaan farah faarax aden aadan jama jaamac nur nuur haji xaaji ali cali hasan maria jose juan john '
+                        'david luis carlos santos silva'.split())
 PREVIEWS = os.environ.get('WTV_PREVIEWS', '/tmp/wtv-previews')
 
 
@@ -2223,7 +2233,13 @@ def _sure(S, c, category):
         # gave Sarkozy a Lebanon photo, Pochettino a Southampton crowd, Malen a Dutch team line-up): the title must name them
         if not who:
             return None
-        if category == 'Ciyaaraha' and not any(w in ' ' + whole + ' ' for w in SPORT_WORDS) and not any(_has(whole, o) for o in S['orgs']):
+        # "C.F." / "F.C." fold to "c f" / "f c": read them as "cf" / "fc" too (29 Dec 2026: "Arda Guler with Real Madrid C.F"
+        # was refused as "no sport word", so the Arda Güler story waited in Sugaya sawir)
+        whole2 = ' ' + whole + ' ' + re.sub(r'\b([a-z]) ([a-z])\b', r'\1\2', whole) + ' '
+        # a full name of three or more parts written out in the photo's own title ("Luiz Inacio Lula da Silva") is not a
+        # namesake: a politician speaking in a sports story keeps his official portrait (29 Dec 2026, President Lula on Neymar)
+        full = any(len(p.split()) >= 3 and re.search(r'\b' + re.escape(p) + r'\b', title) for p in who)
+        if category == 'Ciyaaraha' and not full and not any(w in whole2 for w in SPORT_WORDS) and not any(_has(whole, o) for o in S['orgs']):
             return None   # same name, other person (e.g. a footballer and a politician called Joao Pedro)
         if category == 'Ciyaaraha':
             # same name, another sport (15 Dec 2026: the darts player Ryan Searle got a baseball pitcher called Ryan Searle)

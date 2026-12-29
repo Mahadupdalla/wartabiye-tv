@@ -636,6 +636,15 @@ _, _rk = IS.rank(_nc, [dict(_named)])
 check('category: it scores as a certain photo of the person', _rk[0]['score'] is not None and _rk[0]['score'] >= IS.AUTO_MIN, str(_rk[0].get('score')) + ' ' + str(_rk[0].get('rejected')))
 _other = dict(_in_cat, query='cat:Antoine Griezmann')
 check('category: another person\'s category is not', IS._sure(_Sc, _other, 'Ciyaaraha') is None)
+# 29 Dec 2026: "Real Madrid C.F" counts as a sport word; a politician's full official name passes in a sports story;
+# "Lula" in the headline names Luiz Inacio Lula da Silva; a namesake with no sport word is still refused
+_Sa = IS.subjects(dict(_nc, title='Arda Guler oo ku guuleystay abaalmarinta Maradona', en={'title': 'Arda Guler wins the Maradona award', 'summary': ''},
+                       imageHints={'people': ['Arda Güler']}))
+check('sport word: "Real Madrid C.F" is read as a football club', IS._sure(_Sa, {'title': 'Arda Guler with Real Madrid C.F'}, 'Ciyaaraha') == 'arda guler')
+check('sport word: a namesake at a concert is still refused', IS._sure(_Sa, {'title': 'Arda Guler at a concert'}, 'Ciyaaraha') is None)
+_Sl = IS.subjects(dict(_nc, title='Madaxweyne Lula: Neymar waa xiddiggii ugu dambeeyay', en={'title': 'President Lula: Neymar was the last star', 'summary': ''},
+                       imageHints={'people': ['Luiz Inácio Lula da Silva']}))
+check('full name: a president\'s official portrait passes in a sports story', IS._sure(_Sl, {'title': 'Foto oficial de Luiz Inácio Lula da Silva'}, 'Ciyaaraha') == 'luiz inacio lula da silva')
 IS.fetch = _f
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
