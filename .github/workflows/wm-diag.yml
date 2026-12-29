@@ -6,21 +6,44 @@ on:
 jobs:
   d:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - run: python3 -m pip install -q pillow
       - env:
-          T: ${{ secrets.WIKIMEDIA_API_TOKEN }}
+          WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
+          OPENVERSE_CLIENT_ID: ${{ secrets.OPENVERSE_CLIENT_ID }}
+          OPENVERSE_CLIENT_SECRET: ${{ secrets.OPENVERSE_CLIENT_SECRET }}
         run: |
-          echo "token length: ${#T}"
-          UA='WartabiyeTV-ImageBot/1.3 (https://www.wartabiyetv.com/xiriir/; news photo bot)'
-          A='https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=Rigathi%20Gachagua&srnamespace=6&format=json&srlimit=5'
-          W='https://en.wikipedia.org/w/api.php?action=query&titles=Rigathi_Gachagua&prop=pageimages&format=json&piprop=original'
-          for i in 1 2 3 4 5 6; do
-            a=$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" "$A")
-            b=$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" -H "Authorization: Bearer $T" "$A")
-            c=$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" -H "Authorization: Bearer $T" "$W")
-            d=$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" "https://commons.wikimedia.org/w/index.php?search=Rigathi+Gachagua&ns6=1&fulltext=1")
-            echo "anon-api=$a bearer-api=$b bearer-enwiki=$c search-page=$d"; sleep 2
-          done
-          curl -s -A "$UA" -H "Authorization: Bearer $T" 'https://commons.wikimedia.org/w/api.php?action=query&meta=userinfo&format=json'; echo
-          curl -s -A "$UA" -H "Authorization: Bearer $T" "$A" | head -c 300; echo
-          curl -s -A "$UA" -H "Authorization: Bearer $T" 'https://api.wikimedia.org/core/v1/commons/search/page?q=Gachagua&limit=3' | head -c 300; echo
+          cat > /tmp/d.py <<'P'
+          import sys, json, collections, urllib.parse
+          sys.path.insert(0, 'tools')
+          import image_system as IS
+          calls = collections.Counter(); bad = collections.Counter()
+          orig = IS.fetch
+          def f(url, *a, **k):
+              h = urllib.parse.urlsplit(url).hostname + ('/api' if '/w/api.php' in url else '')
+              calls[h] += 1
+              r = orig(url, *a, **k)
+              if r is None: bad[h] += 1
+              return r
+          IS.fetch = f
+          ids = sys.argv[1:]
+          for nid in ids:
+              p, n = IS.load(nid)
+              del IS.TRANSIENT[:]
+              S = IS.subjects(n)
+              cands = IS.gather(S, IS.queries_for(S))
+              S2, ranked = IS.rank(n, cands)
+              print('==', nid, 'cands', len(cands))
+              for c in ranked[:6]:
+                  print('   ', c.get('score'), c.get('ref'), '|', (c.get('title') or '')[:70], '|', c.get('width'), c.get('rejected'))
+              print('   certain:', (IS._pick_certain(n) or [None])[0] and IS._pick_certain(n)[0].get('ref'))
+              s = IS._pick_subject(n); print('   subject:', s and (s[0].get('ref'), s[1]))
+              print('   transient hosts:', collections.Counter(urllib.parse.urlsplit(u).hostname for u in IS.TRANSIENT))
+          print('calls', dict(calls)); print('failed', dict(bad))
+          P
+          python3 /tmp/d.py 2026-12-29-kenya-gachagua-diiday-wada-hadallada-ie* 2>&1 | head -5 || true
+          ls data/news | grep -E 'gachagua-diiday|fartaag-beeniyay|arda-guler-abaal|mamadou-sarr|lula-neymar' | sed 's/.json$//' > /tmp/ids
+          python3 /tmp/d.py $(cat /tmp/ids)
