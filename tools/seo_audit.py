@@ -270,29 +270,40 @@ def main(report_only=False):
     for i in sorted(listed - pub_ids)[:20]:
         err('sitemap.xml', f'lists an article that is not published: {i}')
     ns_info = {'valid': False, 'urls': 0, 'oldest': None, 'newest': None}
+    dates = []
+    fn = 'news-sitemap.xml'
+    ns_files = sorted(os.path.basename(f) for f in glob.glob(os.path.join(root, 'news-sitemap*.xml')))
+    ns_info['files'] = ns_files
+    if 'news-sitemap.xml' not in ns_files:
+        err('news-sitemap.xml', 'missing')
+    for fn in ns_files:
+        if fn != 'news-sitemap.xml' and SITE + fn not in robots['sitemaps']:
+            err('robots.txt', f'does not list {SITE + fn}')
     try:
-        t = ET.parse(os.path.join(root, 'news-sitemap.xml')).getroot()
+      for fn in ns_files:
+        t = ET.parse(os.path.join(root, fn)).getroot()
         ns_info['valid'] = True
-        dates = []
+        if len(t.findall('s:url', NS)) > 1000:
+            err(fn, 'more than 1000 URLs (Google News reads only the first 1000)')
         for u in t.findall('s:url', NS):
             loc = u.findtext('s:loc', '', NS)
             d = iso(u.findtext('n:news/n:publication_date', '', NS))
             name = u.findtext('n:news/n:publication/n:name', '', NS)
             if not d:
-                err('news-sitemap.xml', f'publication date missing or invalid: {loc}')
+                err(fn, f'publication date missing or invalid: {loc}')
                 continue
             dates.append(d)
             if now - d > datetime.timedelta(hours=hours, minutes=30):
-                err('news-sitemap.xml', f'older than {hours} hours: {loc}')
+                err(fn, f'older than {hours} hours: {loc}')
             if name != 'Wartabiye TV' or not u.findtext('n:news/n:title', '', NS):
-                err('news-sitemap.xml', f'publication name or title missing: {loc}')
+                err(fn, f'publication name or title missing: {loc}')
             if loc not in sm_urls:
-                err('news-sitemap.xml', f'not in sitemap.xml: {loc}')
+                err(fn, f'not in sitemap.xml: {loc}')
         ns_info['urls'] = len(dates)
         if dates:
             ns_info['oldest'], ns_info['newest'] = min(dates).isoformat(), max(dates).isoformat()
     except Exception as e:
-        err('news-sitemap.xml', f'not valid XML ({e})')
+        err(fn if ns_files else 'news-sitemap.xml', f'not valid XML ({e})')
     # article pages (Somali and translated)
     seen_t, seen_d, alt_map = {}, {}, {}
     checked = links_bad = 0
