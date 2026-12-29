@@ -519,6 +519,8 @@ check('venue: caption "Garoonka <stadium>" in Somali and "<stadium>, file photo"
       _seen == [('Garoonka Celtic Park, sawir hore', 'Celtic Park, file photo')], str(_seen))
 IS.attach = _att2
 _nh = dict(_ce, imageHints={'people': ['Camilo Durán']})
+check('venue: a view of the streets of the stadium\'s district is not the stadium',
+      any(w in IS.fold('The (rapidly disappearing) streets of Anfield - geograph').split() for w in IS.NOT_PHOTO + IS.NOT_VENUE))
 check('venue: no club and no stadium named: nothing is taken', IS._pick_subject(_nh) is None)
 # 21 Dec 2026: a place the news run named but the built-in lists do not know (Burao) is searched in its own category
 def _wd2(url, *a, **k):

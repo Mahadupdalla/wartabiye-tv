@@ -2400,7 +2400,10 @@ CITIES = set('sydney melbourne manchester liverpool barcelona milan turin naples
              'durban casablanca chicago boston miami dallas houston atlanta denver seattle phoenix toronto vancouver montreal '
              'shanghai hong kong mumbai karachi lahore dhaka singapore gaza jerusalem tel aviv kharkiv odesa lviv'.split()) | \
          {'cape town', 'hong kong', 'tel aviv', 'new york', 'los angeles', 'san francisco', 'abu dhabi', 'dar es salaam', 'addis ababa'}
-NOT_VENUE = ('seat', 'seats', 'toilet', 'urinal', 'ticket', 'tickets', 'turnstile', 'turnstiles', 'construction', 'demolition', 'plan')
+# 29 Dec 2026: "The (rapidly disappearing) streets of Anfield" was published as "Garoonka Anfield": Anfield is also the
+# district around the stadium, so a view of its streets or houses is not the ground
+NOT_VENUE = ('seat', 'seats', 'toilet', 'urinal', 'ticket', 'tickets', 'turnstile', 'turnstiles', 'construction', 'demolition', 'plan',
+             'street', 'streets', 'houses', 'housing', 'terrace houses', 'disappearing', 'church', 'cemetery', 'pub')
 NOT_PHOTO = ('map', 'svg', 'vector', 'art', 'painting', 'drawing', 'illustration', 'logo', 'flag', 'poster', 'coat', 'emblem',
              'diagram', 'chart', 'stamp', 'banknote', 'sketch', 'cartoon', 'render', 'rendering', 'model', 'icon', 'seal',
              'funeral', 'memorial', 'state', 'protest', 'crash', 'fire', 'concert', 'festival', 'wedding', 'interior', 'rotunda')
