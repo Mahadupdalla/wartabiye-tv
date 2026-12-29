@@ -85,11 +85,11 @@ main{padding:20px 0 40px;min-height:50vh}
 .filters input,.filters select{width:100%;border:1.5px solid var(--line);background:var(--soft);border-radius:14px;padding:13px 14px;font-size:15.5px;text-transform:none;letter-spacing:0;font-weight:600;color:var(--fg);transition:border-color .15s,background .15s}
 .filters input:focus,.filters select:focus{border-color:var(--blue);background:var(--surface);outline:none;box-shadow:0 0 0 4px rgba(3,123,220,.15)}
 .quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.qchip{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;cursor:pointer;transition:all .15s}
-.qchip:hover{border-color:var(--blue);color:var(--blue)}
-.qchip.on{background:var(--navy);border-color:var(--navy);color:#fff}
-:root[data-theme="dark"] .qchip.on{background:var(--blue);border-color:var(--blue)}
-@media (max-width:760px){.quick{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.quick::-webkit-scrollbar{display:none}.qchip{flex:none}}
+.qchip,.tchip{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;cursor:pointer;transition:all .15s}
+.qchip:hover,.tchip:hover{border-color:var(--blue);color:var(--blue)}
+.qchip.on,.tchip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+:root[data-theme="dark"] .qchip.on,:root[data-theme="dark"] .tchip.on{background:var(--blue);border-color:var(--blue)}
+@media (max-width:760px){.quick{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.quick::-webkit-scrollbar{display:none}.qchip,.tchip{flex:none}}
 .compact .hero .wrap{padding-top:22px}.compact .hero h1{font-size:clamp(26px,3.6vw,36px);margin-bottom:14px}
 .compact .hero .lead,.compact .pulse,.compact .stats{display:none}
 .count{font-weight:800;color:var(--muted);margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
@@ -278,3 +278,6 @@ details.orig .txt{white-space:pre-line;margin-top:10px;font-size:15px;color:var(
   .jctl{width:100%;justify-content:flex-end;border-top:1px solid var(--line);padding-top:10px}
 }
 @media (max-width:380px){.mlive span{display:none}.mlive{padding:8px 10px}}
+
+.quick.when{margin-top:8px}
+.tchip{padding:5px 12px;font-size:13px}
