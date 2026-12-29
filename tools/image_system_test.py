@@ -450,6 +450,16 @@ _sp = dict(_au, section='sports', category='Ciyaaraha')
 check('org + place: never for a sports story', IS._pick_certain(_sp) is None)
 IS.gather = lambda S, qs, prov=None: [{'ref': 'File:Baidoa view.jpg', 'title': 'Baidoa city view', 's': 0.9}]
 check('org + place: a place alone is never enough', IS._pick_certain(_au) is None)
+# 29 Dec 2026: Somali headlines name officials by their first name after their office ("Ra'iisul Wasaare Xamsa")
+IS.gather = lambda S, qs, prov=None: [{'ref': 'File:Hamza Abdi Barre (15-06-2022) (cropped).jpg', 'title': 'Hamza Abdi Barre (15-06-2022) (cropped)', 's': 0.93}]
+_hz = {'id': 'hz', 'title': "Muqdisho: Ra'iisul Wasaare Xamsa oo soo dhoweeyey fiisaha Shiinaha", 'category': 'Siyaasadda', 'section': 'somalia', 'country': 'so',
+       'en': {'title': 'Mogadishu: Prime Minister Hamza welcomes Chinese visas'}, 'imageHints': {'people': ['Hamza Abdi Barre'], 'places': ['Mogadishu']}}
+_p = IS._pick_certain(_hz)
+check('first name: "Prime Minister Hamza" names Hamza Abdi Barre', _p and _p[0]['ref'].startswith('File:Hamza Abdi Barre'), str(_p))
+_hz2 = dict(_hz, title='Muqdisho: Xamsa oo soo dhoweeyey fiisaha', en={'title': 'Mogadishu: Hamza welcomes Chinese visas'})
+check('first name: without the office word it is not enough', IS._pick_certain(_hz2) is None)
+_hz3 = dict(_hz, imageHints={'people': ['Hamza Abdi Barre', 'Hamza Yusuf Ali'], 'places': ['Mogadishu']})
+check('first name: not when another person of the story has the same first name', IS._pick_certain(_hz3) is None)
 check('names: the parts of a name must come in order ("Thomas Frank" is not "Frank Thomas")',
       not IS._has(IS.fold('Frank Thomas, assistant Georgia Bulldogs coach, 1924'), 'thomas frank') and IS._has(IS.fold('Thomas Frank, Brentford head coach'), 'thomas frank'))
 IS.gather = lambda S, qs, prov=None: [{'ref': 'File:Max Verstappen 2026.jpg', 'title': 'Max Verstappen Red Bull Formula One driver', 's': 0.9}]
@@ -685,6 +695,14 @@ _WD.clear(); _WD['Q5'] = _hum('Q5', 'H. A. Barre', 'Prime Minister of Somalia', 
 check('wikidata: an exact English alias counts', len(IS.search_wikidata('hamza abdi barre')) == 1)
 check('wikidata: one word is never searched', IS.search_wikidata('fartaag') == [])
 IS.time.sleep = _sleep
+# 29 Dec 2026: a Commons photo stored by its original link is the same photo as its 1280 px thumbnail and its File: page
+check('reuse: the thumbnail and the original of a Commons file are one photo',
+      IS.commons_file_key('https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Mogadishu_Skyline_11th_picture.jpg/1280px-Mogadishu_Skyline_11th_picture.jpg')
+      == IS.commons_file_key('https://upload.wikimedia.org/wikipedia/commons/d/d8/mogadishu_skyline_11th_picture.jpg')
+      == IS.commons_file_key('https://commons.wikimedia.org/wiki/File:Mogadishu_Skyline_11th_picture.jpg') is not None)
+_reg = {'images': {'x': {'sources': ['https://upload.wikimedia.org/wikipedia/commons/d/d8/mogadishu_skyline_11th_picture.jpg'], 'uses': [{'article': 'old-story', 'current': True}]}}}
+check('reuse: a search result is refused before its download when another story uses its original',
+      [c['article'] for c in IS.reuse_conflicts('new', None, ('https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Mogadishu_Skyline_11th_picture.jpg/1280px-Mogadishu_Skyline_11th_picture.jpg',), (), _reg)] == ['old-story'])
 IS.fetch = _f
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)

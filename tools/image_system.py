@@ -462,12 +462,24 @@ def build_registry(save=True):
     return reg
 
 
+def commons_file_key(u):
+    """One name for a Commons file however its link is written: the original on upload.wikimedia.org, any of its
+    thumbnails (".../thumb/d/d8/X.jpg/1280px-X.jpg") or its File: page. 29 Dec 2026: the Mogadishu skyline photos were
+    stored with their original link but searched with their 1280 px link, so the search did not see that other stories
+    already used them; each was downloaded, refused as "same file" and the story waited, while unused photos of the
+    same place were never reached."""
+    u = urllib.parse.unquote(str(u or '')).strip().lower().replace(' ', '_')
+    m = re.search(r'upload\.wikimedia\.org/wikipedia/commons/(?:thumb/)?[0-9a-f]/[0-9a-f]{2}/([^/?#]+)', u) or \
+        re.search(r'commons\.wikimedia\.org/wiki/file:([^/?#]+)', u)
+    return 'commons-file:' + m.group(1) if m else None
+
+
 def reuse_conflicts(nid, path=None, urls=(), continuing=(), reg=None):
     """Other articles that used this photo (same file content, near-identical picture or same source link)."""
     reg = reg or build_registry(save=False)
     sh = sha256(path) if path and os.path.isfile(path) else None
     dh = dhash(path) if path and os.path.isfile(path) else None
-    nurls = {norm_url(u) for u in urls if u}
+    nurls = {norm_url(u) for u in urls if u} | {commons_file_key(u) for u in urls if u}
     nurls.discard(None)
     out = []
     for key, e in reg.get('images', {}).items():
@@ -476,7 +488,7 @@ def reuse_conflicts(nid, path=None, urls=(), continuing=(), reg=None):
             why = 'same file'
         elif dh and any(e.get(k) and hamming(dh, e[k]) <= NEAR for k in ('dhash', 'originalDhash')):
             why = 'near-identical picture'
-        elif nurls & set(e.get('sources', [])):
+        elif nurls & (set(e.get('sources', [])) | {commons_file_key(x) for x in e.get('sources', [])}):
             why = 'same source image'
         if not why:
             continue
@@ -493,7 +505,7 @@ STOP = set('the a an of in on at to for and or with by from as is are was were b
 # Somali spelling -> the spelling image archives use (names, places, institutions)
 ALIASES = {
     'xasan sheekh maxamuud': 'hassan sheikh mohamud', 'xasan sheekh': 'hassan sheikh mohamud', 'xamse cabdi barre': 'hamza abdi barre',
-    'xamse': 'hamza abdi barre', 'muqdisho': 'mogadishu', 'xamar': 'mogadishu', 'soomaaliya': 'somalia', 'itoobiya': 'ethiopia',
+    'xamse': 'hamza abdi barre', 'xamsa cabdi barre': 'hamza abdi barre', 'muqdisho': 'mogadishu', 'xamar': 'mogadishu', 'soomaaliya': 'somalia', 'itoobiya': 'ethiopia',
     'kenya': 'kenya', 'jabuuti': 'djibouti', 'ereteriya': 'eritrea', 'suudaan': 'sudan', 'koonfur suudaan': 'south sudan',
     'yugaandha': 'uganda', 'tansaaniya': 'tanzania', 'masar': 'egypt', 'turkiga': 'turkey', 'imaaraadka': 'united arab emirates',
     'sacuudiga': 'saudi arabia', 'qadar': 'qatar', 'mareykanka': 'united states', 'ameerika': 'united states', 'ruushka': 'russia',
@@ -1750,6 +1762,12 @@ def attach_pick(nid, pick, by='image-rescue'):
     raise last or ValueError('no photo could be attached')
 
 
+OFFICE_BEFORE = (r"\b(?:prime minister|president|vice president|deputy prime minister|minister|speaker|governor|mayor|general|"
+                 r"chairman|commander|ambassador|ra'iisul wasaare|ra'iisul wasaaraha|ra iisul wasaare|madaxweyne|madaxweynaha|"
+                 r"ku xigeenka|wasiir|wasiirka|guddoomiye|guddoomiyaha|gudoomiye|gudoomiyaha|taliye|taliyaha|danjire|danjiraha|"
+                 r"duqa|jeneraal|sheekh) ")
+
+
 def _pick_certain(n):
     """A photo for an article that is already written: only a candidate that scores well AND whose own title names the
     story's person (or two of its subjects) is taken automatically (same certainty rule as `candidates`)."""
@@ -1776,8 +1794,14 @@ def _pick_certain(n):
         # headline: any later part of four letters or more counts like the family name (never the first name alone)
         known = [t for t in who.split()[1:] if len(t) >= 4 and t not in COMMON_NAME_PARTS
                  and not any(t in p.split() for p in S['people'] if p != who)] if len(who.split()) >= 3 else []
+        # Somali headlines name officials by their FIRST name after their office ("Ra'iisul Wasaare Xamsa", "Prime Minister
+        # Hamza", "Madaxweyne Xasan", 29 Dec 2026: the Prime Minister's photo was found but the story waited all day). The
+        # first name counts only right after an office word and only when no other person of the story shares it.
+        first = who.split()[0] if len(who.split()) >= 2 else ''
+        titled = len(first) >= 4 and re.search(OFFICE_BEFORE + re.escape(first) + r'\b', head) and \
+            not any(p != who and first in p.split() for p in S['people'])
         if not (_has(head, who) or (len(last) >= 4 and re.search(r'\b' + re.escape(last) + r'\b', head))
-                or any(re.search(r'\b' + re.escape(t) + r'\b', head) for t in known)):
+                or any(re.search(r'\b' + re.escape(t) + r'\b', head) for t in known) or titled):
             continue
         # a "person" whose photo title shows an animal, a ship, a building... is a nickname or another subject
         # (8 Dec 2026: 'White Tiger' gave a tiger, 'Sam Male' a sailing ship)
