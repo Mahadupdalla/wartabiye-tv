@@ -2596,6 +2596,8 @@ def _pick_subject(n, budget_s=90):
                 continue
             if name == 'washington' and not re.search(r'\bd\s*c\b|capitol|white house|district of columbia', title):
                 continue   # never Washington state
+            if kind == 'place' and not _recent(c):
+                continue
             goods.append(c)
         if goods:
             # the next good photos of the same subject are kept too: the first one is often a copy of a photo another
@@ -2605,6 +2607,17 @@ def _pick_subject(n, budget_s=90):
             ALTERNATES[n.get('id')] = [(g, label) for g in goods[1:6]]
             return goods[0], label
     return None
+
+
+PLACE_MAX_YEARS = 6
+
+
+def _recent(c, now=None):
+    """A photo of a PLACE must be a current view (owner's rule of 13 Dec 2026: "a correct, current photo"). A city
+    changes: 29 Dec 2026 the rescue, once it skipped the Mogadishu photos other stories had used, reached a Mogadishu
+    photo of 2011 for a story of 2026. Only a photo with a known date in the last PLACE_MAX_YEARS years is taken."""
+    m = re.search(r'\b(19|20)\d\d\b', str(c.get('date') or ''))
+    return bool(m) and int(m.group(0)) >= (now or datetime.now(EAT)).year - PLACE_MAX_YEARS
 
 
 def _pick_real(n):

@@ -530,7 +530,7 @@ _qs.clear()
 IS.gather = lambda S, qs, prov=None: _qs.extend(qs) or [
     {'ref': 'File:Flag of Burao.png', 'title': 'Flag of Burao', 'query': 'cat:Burao', 's': 0.9},
     {'ref': 'File:Ahmed Ali.jpg', 'title': 'Ahmed Ali portrait', 'query': 'cat:Burao', 's': 0.9},
-    {'ref': 'File:Burco city, Somaliland.jpg', 'title': 'Burco city, Somaliland', 'query': 'cat:Burao', 's': 0.9}]
+    {'ref': 'File:Burco city, Somaliland.jpg', 'title': 'Burco city, Somaliland', 'query': 'cat:Burao', 's': 0.9, 'date': '2024-03-01'}]
 _bu = {'id': 'bu', 'title': 'Imaaraadka oo isbitaal ka dhisaya Burco', 'category': 'Caafimaad', 'section': 'somalia',
        'en': {'title': 'UAE to build a hospital in Burco'}, 'imageHints': {'places': ['Burao'], 'orgs': ['Khalifa Foundation']}}
 _pk = IS._pick_subject(_bu)
@@ -553,8 +553,8 @@ check('went live: an already published story keeps its date',
 check('place: the next place photos are kept for when the first is already used',
       [c['ref'] for c, _ in IS.ALTERNATES.get('bu') or []] == [], str(IS.ALTERNATES.get('bu')))
 IS.gather = lambda S, qs, prov=None: [
-    {'ref': 'File:Burco city, Somaliland.jpg', 'title': 'Burco city, Somaliland', 'query': 'cat:Burao', 's': 0.9},
-    {'ref': 'File:Burco market street.jpg', 'title': 'Burco city market street', 'query': 'cat:Burao', 's': 0.9}]
+    {'ref': 'File:Burco city, Somaliland.jpg', 'title': 'Burco city, Somaliland', 'query': 'cat:Burao', 's': 0.9, 'date': '2024-03-01'},
+    {'ref': 'File:Burco market street.jpg', 'title': 'Burco city market street', 'query': 'cat:Burao', 's': 0.9, 'date': '2023'}]
 _pk = IS._pick_subject(_bu)
 check('place: a second good place photo is kept as an alternate',
       _pk and [c['ref'] for c, _ in IS.ALTERNATES.get('bu') or []] == ['File:Burco market street.jpg'], str(IS.ALTERNATES.get('bu')))
@@ -695,6 +695,8 @@ _WD.clear(); _WD['Q5'] = _hum('Q5', 'H. A. Barre', 'Prime Minister of Somalia', 
 check('wikidata: an exact English alias counts', len(IS.search_wikidata('hamza abdi barre')) == 1)
 check('wikidata: one word is never searched', IS.search_wikidata('fartaag') == [])
 IS.time.sleep = _sleep
+check('place: a view of a city must be recent; 2011 or no date is refused',
+      IS._recent({'date': '2025-01-10'}) and not IS._recent({'date': '2011-09-12'}) and not IS._recent({}))
 # 29 Dec 2026: a Commons photo stored by its original link is the same photo as its 1280 px thumbnail and its File: page
 check('reuse: the thumbnail and the original of a Commons file are one photo',
       IS.commons_file_key('https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Mogadishu_Skyline_11th_picture.jpg/1280px-Mogadishu_Skyline_11th_picture.jpg')
