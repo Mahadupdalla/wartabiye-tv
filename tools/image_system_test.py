@@ -450,6 +450,16 @@ _sp = dict(_au, section='sports', category='Ciyaaraha')
 check('org + place: never for a sports story', IS._pick_certain(_sp) is None)
 IS.gather = lambda S, qs, prov=None: [{'ref': 'File:Baidoa view.jpg', 'title': 'Baidoa city view', 's': 0.9}]
 check('org + place: a place alone is never enough', IS._pick_certain(_au) is None)
+# 29 Dec 2026: Somali headlines name officials by their first name after their office ("Ra'iisul Wasaare Xamsa")
+IS.gather = lambda S, qs, prov=None: [{'ref': 'File:Hamza Abdi Barre (15-06-2022) (cropped).jpg', 'title': 'Hamza Abdi Barre (15-06-2022) (cropped)', 's': 0.93}]
+_hz = {'id': 'hz', 'title': "Muqdisho: Ra'iisul Wasaare Xamsa oo soo dhoweeyey fiisaha Shiinaha", 'category': 'Siyaasadda', 'section': 'somalia', 'country': 'so',
+       'en': {'title': 'Mogadishu: Prime Minister Hamza welcomes Chinese visas'}, 'imageHints': {'people': ['Hamza Abdi Barre'], 'places': ['Mogadishu']}}
+_p = IS._pick_certain(_hz)
+check('first name: "Prime Minister Hamza" names Hamza Abdi Barre', _p and _p[0]['ref'].startswith('File:Hamza Abdi Barre'), str(_p))
+_hz2 = dict(_hz, title='Muqdisho: Xamsa oo soo dhoweeyey fiisaha', en={'title': 'Mogadishu: Hamza welcomes Chinese visas'})
+check('first name: without the office word it is not enough', IS._pick_certain(_hz2) is None)
+_hz3 = dict(_hz, imageHints={'people': ['Hamza Abdi Barre', 'Hamza Yusuf Ali'], 'places': ['Mogadishu']})
+check('first name: not when another person of the story has the same first name', IS._pick_certain(_hz3) is None)
 check('names: the parts of a name must come in order ("Thomas Frank" is not "Frank Thomas")',
       not IS._has(IS.fold('Frank Thomas, assistant Georgia Bulldogs coach, 1924'), 'thomas frank') and IS._has(IS.fold('Thomas Frank, Brentford head coach'), 'thomas frank'))
 IS.gather = lambda S, qs, prov=None: [{'ref': 'File:Max Verstappen 2026.jpg', 'title': 'Max Verstappen Red Bull Formula One driver', 's': 0.9}]
@@ -520,7 +530,7 @@ _qs.clear()
 IS.gather = lambda S, qs, prov=None: _qs.extend(qs) or [
     {'ref': 'File:Flag of Burao.png', 'title': 'Flag of Burao', 'query': 'cat:Burao', 's': 0.9},
     {'ref': 'File:Ahmed Ali.jpg', 'title': 'Ahmed Ali portrait', 'query': 'cat:Burao', 's': 0.9},
-    {'ref': 'File:Burco city, Somaliland.jpg', 'title': 'Burco city, Somaliland', 'query': 'cat:Burao', 's': 0.9}]
+    {'ref': 'File:Burco city, Somaliland.jpg', 'title': 'Burco city, Somaliland', 'query': 'cat:Burao', 's': 0.9, 'date': '2024-03-01'}]
 _bu = {'id': 'bu', 'title': 'Imaaraadka oo isbitaal ka dhisaya Burco', 'category': 'Caafimaad', 'section': 'somalia',
        'en': {'title': 'UAE to build a hospital in Burco'}, 'imageHints': {'places': ['Burao'], 'orgs': ['Khalifa Foundation']}}
 _pk = IS._pick_subject(_bu)
@@ -543,8 +553,8 @@ check('went live: an already published story keeps its date',
 check('place: the next place photos are kept for when the first is already used',
       [c['ref'] for c, _ in IS.ALTERNATES.get('bu') or []] == [], str(IS.ALTERNATES.get('bu')))
 IS.gather = lambda S, qs, prov=None: [
-    {'ref': 'File:Burco city, Somaliland.jpg', 'title': 'Burco city, Somaliland', 'query': 'cat:Burao', 's': 0.9},
-    {'ref': 'File:Burco market street.jpg', 'title': 'Burco city market street', 'query': 'cat:Burao', 's': 0.9}]
+    {'ref': 'File:Burco city, Somaliland.jpg', 'title': 'Burco city, Somaliland', 'query': 'cat:Burao', 's': 0.9, 'date': '2024-03-01'},
+    {'ref': 'File:Burco market street.jpg', 'title': 'Burco city market street', 'query': 'cat:Burao', 's': 0.9, 'date': '2023'}]
 _pk = IS._pick_subject(_bu)
 check('place: a second good place photo is kept as an alternate',
       _pk and [c['ref'] for c, _ in IS.ALTERNATES.get('bu') or []] == ['File:Burco market street.jpg'], str(IS.ALTERNATES.get('bu')))
@@ -645,6 +655,56 @@ check('sport word: a namesake at a concert is still refused', IS._sure(_Sa, {'ti
 _Sl = IS.subjects(dict(_nc, title='Madaxweyne Lula: Neymar waa xiddiggii ugu dambeeyay', en={'title': 'President Lula: Neymar was the last star', 'summary': ''},
                        imageHints={'people': ['Luiz Inácio Lula da Silva']}))
 check('full name: a president\'s official portrait passes in a sports story', IS._sure(_Sl, {'title': 'Foto oficial de Luiz Inácio Lula da Silva'}, 'Ciyaaraha') == 'luiz inacio lula da silva')
+# 29 Dec 2026: the person's Wikidata photo (P18) is a new source; only the ONE human of exactly that name counts
+_WT = "== {{int:filedesc}} ==\n{{Information|description={{en|1=Official portrait}}|date=2024-05-01|author=Villa Somalia}}\n{{self|cc-by-sa-4.0}}\n[[Category:Hamza Abdi Barre]]"
+def _hum(qid, label, desc, img, human=True, alias=()):
+    c = {'P31': [{'mainsnak': {'datavalue': {'value': {'id': 'Q5' if human else 'Q4167410'}}}}]}
+    if img:
+        c['P18'] = [{'rank': 'normal', 'mainsnak': {'datavalue': {'value': img}}}]
+    return {'id': qid, 'labels': {'en': {'value': label}}, 'aliases': {'en': [{'value': a} for a in alias]}, 'descriptions': {'en': {'value': desc}}, 'claims': c}
+_WD = {}
+_calls = []
+def _wdf(url, *a, **k):
+    _calls.append(url)
+    if 'wbsearchentities' in url:
+        return json.dumps({'search': [{'id': q} for q in _WD]})
+    if 'wbgetentities' in url:
+        return json.dumps({'entities': _WD})
+    if 'commons.wikimedia.org/w/api.php' in url:
+        return json.dumps({'error': {'code': 'cirrussearch-too-busy-error'}})   # Commons API "too busy"
+    if 'action=raw' in url:
+        return _WT
+    return None
+IS.fetch = _wdf
+IS.time.sleep, _sleep = (lambda s: None), IS.time.sleep
+_WD.update({'Q1': _hum('Q1', 'Hamza Abdi Barre', 'Prime Minister of Somalia', 'PM Hamza 2024.jpg'),
+            'Q2': _hum('Q2', 'Hamza Abdi Barre', 'Wikimedia disambiguation page', None, human=False)})
+del IS.TRANSIENT[:]
+_wc = IS.search_wikidata('hamza abdi barre')
+check('wikidata: the only human of that name gives his photo', len(_wc) == 1 and _wc[0]['ref'] == 'File:PM Hamza 2024.jpg' and _wc[0]['wdPerson'] == 'hamza abdi barre', str(_wc))
+check('wikidata: Commons API "too busy" is a refusal, and the file is read from its own page', bool(IS.TRANSIENT) and any('action=raw' in u for u in _calls) and _wc and _wc[0].get('license'), str(IS.TRANSIENT))
+_Sh = IS.subjects({'id': 'hz', 'title': 'Xamsa oo la kulmay danjiraha Shiinaha', 'category': 'Siyaasad', 'en': {'title': 'Hamza Abdi Barre meets the Chinese ambassador', 'summary': ''},
+                   'imageHints': {'people': ['Hamza Abdi Barre']}})
+check('wikidata: its photo proves the person even when the file name does not', bool(_wc) and IS._sure(_Sh, _wc[0], 'Siyaasad') == 'hamza abdi barre')
+check('wikidata: a camera-number file without the Wikidata mark is still refused', IS._sure(_Sh, {'title': 'DSC 1234'}, 'Siyaasad') is None)
+_WD['Q3'] = _hum('Q3', 'Hamza Abdi Barre', 'Somali footballer', 'Hamza footballer.jpg')
+check('wikidata: two people of the same name give nothing', IS.search_wikidata('hamza abdi barre') == [])
+_WD.clear(); _WD['Q4'] = _hum('Q4', 'Hamza Barre Ali', 'Somali singer', 'Singer.jpg')
+check('wikidata: a different name gives nothing', IS.search_wikidata('hamza abdi barre') == [])
+_WD.clear(); _WD['Q5'] = _hum('Q5', 'H. A. Barre', 'Prime Minister of Somalia', 'PM.jpg', alias=['Hamza Abdi Barre'])
+check('wikidata: an exact English alias counts', len(IS.search_wikidata('hamza abdi barre')) == 1)
+check('wikidata: one word is never searched', IS.search_wikidata('fartaag') == [])
+IS.time.sleep = _sleep
+check('place: a view of a city must be recent; 2011 or no date is refused',
+      IS._recent({'date': '2025-01-10'}) and not IS._recent({'date': '2011-09-12'}) and not IS._recent({}))
+# 29 Dec 2026: a Commons photo stored by its original link is the same photo as its 1280 px thumbnail and its File: page
+check('reuse: the thumbnail and the original of a Commons file are one photo',
+      IS.commons_file_key('https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Mogadishu_Skyline_11th_picture.jpg/1280px-Mogadishu_Skyline_11th_picture.jpg')
+      == IS.commons_file_key('https://upload.wikimedia.org/wikipedia/commons/d/d8/mogadishu_skyline_11th_picture.jpg')
+      == IS.commons_file_key('https://commons.wikimedia.org/wiki/File:Mogadishu_Skyline_11th_picture.jpg') is not None)
+_reg = {'images': {'x': {'sources': ['https://upload.wikimedia.org/wikipedia/commons/d/d8/mogadishu_skyline_11th_picture.jpg'], 'uses': [{'article': 'old-story', 'current': True}]}}}
+check('reuse: a search result is refused before its download when another story uses its original',
+      [c['article'] for c in IS.reuse_conflicts('new', None, ('https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Mogadishu_Skyline_11th_picture.jpg/1280px-Mogadishu_Skyline_11th_picture.jpg',), (), _reg)] == ['old-story'])
 IS.fetch = _f
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)
