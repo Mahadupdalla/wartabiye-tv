@@ -55,6 +55,14 @@ def picks(limit=20):
         except Exception as e:  # noqa: BLE001
             p, err = None, e
         hosts = sorted({up.urlsplit(u).hostname for u in I.TRANSIENT})
+        if '--why' in sys.argv:
+            S = I.subjects(n)
+            print(f"  people={S['people'][:3]} orgs={S['orgs'][:2]} places={S['places'][:2]} head={str(S.get('head'))[:140]!r}")
+            cands = I.gather(S, I.queries_for(S))
+            S2, ranked = I.rank(n, cands)
+            print(f"  queries={I.queries_for(S)} candidates={len(cands)}")
+            for c in ranked[:8]:
+                print(f"    {c.get('provider'):9} {str(c.get('ref'))[:70]:70} score={c['score']} sure={I._sure(S2, c, n.get('category'))} why={c.get('rejected')}")
         if p:
             c = p[0]
             print(f"{n['id'][:70]}: PICK {p[1]!r} <- {c.get('provider')} {c.get('ref')} | {c.get('license')} | {str(c.get('description'))[:120]!r} "
@@ -66,5 +74,5 @@ def picks(limit=20):
 
 if __name__ == '__main__':
     main()
-    if '--picks' in sys.argv:
+    if '--picks' in sys.argv or '--why' in sys.argv:
         picks()

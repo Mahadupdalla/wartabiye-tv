@@ -20,4 +20,4 @@ jobs:
           OPENVERSE_CLIENT_ID: ${{ secrets.OPENVERSE_CLIENT_ID }}
           OPENVERSE_CLIENT_SECRET: ${{ secrets.OPENVERSE_CLIENT_SECRET }}
           WIKIMEDIA_API_TOKEN: ${{ secrets.WIKIMEDIA_API_TOKEN }}
-        run: python3 tools/photo_probe.py --picks | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 tools/photo_probe.py --picks --why | tee -a "$GITHUB_STEP_SUMMARY"
