@@ -33,6 +33,25 @@ def call(url, token):
 
 def main():
     print(f'token set: {bool(TOK)} (length {len(TOK)})')
+    # 30 Dec 2026: does the owner's registered Openverse app get an access token? (prints only yes / the error code)
+    cid, sec = (os.environ.get('OPENVERSE_CLIENT_ID') or '').strip(), (os.environ.get('OPENVERSE_CLIENT_SECRET') or '').strip()
+    if cid and sec:
+        import json
+        r = subprocess.run(['curl', '-s', '-m', '30', '-A', UA, '-X', 'POST', 'https://api.openverse.org/v1/auth_tokens/token/',
+                            '--data-urlencode', 'grant_type=client_credentials', '--data-urlencode', 'client_id=' + cid,
+                            '--data-urlencode', 'client_secret=' + sec], capture_output=True).stdout
+        try:
+            d = json.loads(r or b'{}')
+        except ValueError:
+            d = {}
+        tok = d.get('access_token')
+        print('openverse registered token: ' + ('ISSUED' if tok else 'NOT issued (' + str(d.get('error') or d.get('detail') or 'no answer')[:80] + ')'))
+        if tok:
+            code = subprocess.run(['curl', '-s', '-m', '30', '-A', UA, '-o', '/dev/null', '-w', '%{http_code}', '-H', 'Authorization: Bearer ' + tok,
+                                   'https://api.openverse.org/v1/rate_limit/'], capture_output=True).stdout.decode()
+            print('openverse rate_limit with token: HTTP ' + code)
+    else:
+        print('openverse registered token: secrets not set')
     for name, url in CALLS:
         for token in ((False, True) if urllib.parse.urlsplit(url).hostname != 'api.openverse.org' else (False,)):
             code, ra, body = call(url, token)
