@@ -89,5 +89,44 @@ def main(spec_path, out_dir):
     json.dump(allc, open(os.path.join(out_dir, 'candidates.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 
+
+
+def diagnose(ids, out_dir):
+    """Why the automatic rescue finds no photo for these drafts (30 Dec 2026): every step of _pick_certain / _pick_subject,
+    run on GitHub's runner. Spec: {"__diag__": [ids]}. Written to OUT_DIR/diag.txt."""
+    import io
+    import contextlib
+    os.makedirs(out_dir, exist_ok=True)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+        for nid in ids:
+            try:
+                _, n = I.load(nid)
+                S = I.subjects(n)
+                qs = I.queries_for(S)
+                print(f'### {nid}\n people={S["people"]} places={S["places"]} orgs={S["orgs"]}\n queries={qs}')
+                del I.TRANSIENT[:]
+                cands = I.gather(S, qs)
+                print(f' gathered {len(cands)}: ' + ', '.join(sorted({str(c.get("provider")) for c in cands})))
+                S2, ranked = I.rank(n, cands)
+                for c in ranked[:10]:
+                    print(f'  {c.get("score")} sure={I._sure(S2, c, n.get("category"))} {c.get("ref")} | {c.get("rejected")}')
+                print(' transient hosts:', sorted({u.split("/")[2] for u in I.TRANSIENT}))
+                pc = I._pick_certain(n)
+                print(' pick_certain:', pc and (pc[0].get('ref'), pc[1]), 'alternates:', len(I.ALTERNATES.get(nid) or []))
+                ps = I._pick_subject(n)
+                print(' pick_subject:', ps and (ps[0].get('ref'), ps[1]))
+            except Exception as e:  # noqa: BLE001
+                print(f' error: {e!r}')
+    open(os.path.join(out_dir, 'diag.txt'), 'w', encoding='utf-8').write(buf.getvalue())
+
+
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    _spec = json.load(open(sys.argv[1], encoding='utf-8'))
+    if '__diag__' in _spec:
+        diagnose(_spec.pop('__diag__'), sys.argv[2])
+        json.dump(_spec, open('/tmp/spec-rest.json', 'w'))
+        if _spec:
+            main('/tmp/spec-rest.json', sys.argv[2])
+    else:
+        main(sys.argv[1], sys.argv[2])
