@@ -87,7 +87,9 @@
   var ROUTES=['soomaaliya','bariga-afrika','caalamka','ciyaaraha','wararka-tooska','muuqaal','toos','ciyaaraha-toos','xayeysiimaha','nala-shaqee','xiriir','nagu-saabsan','anshaxa','saxitaannada','asturnaanta','siyaasadda-xayeysiiska','shuruudaha'];
   function R(h){h=String(h||'');if(h==='#hoyga')return './';var m=/^#war-([\w-]+)$/.exec(h);if(m)return 'war/'+m[1]+'.html';m=/^#qayb-([\w-]+)$/.exec(h);if(m)return 'qayb/'+m[1]+'/';if(h.charAt(0)==='#'&&ROUTES.indexOf(h.slice(1))>=0)return h.slice(1)+'/';return h}
   function href(it){return 'war/'+encodeURIComponent(it._id)+'.html'}
-  function articleUrl(it){try{return new URL('war/'+encodeURIComponent(it._id)+'.html',document.baseURI).href}catch(e){return location.href}}
+  // the link that is shared: the article in the language the reader is reading it in (<lang>/war/<id>.html), so the
+  // person who gets it on WhatsApp reads the same language (owner's report, 30 Dec 2026); Somali: war/<id>.html
+  function articleUrl(it){try{return new URL((L!=='so'&&trOf(it)?L+'/':'')+'war/'+encodeURIComponent(it._id)+'.html',document.baseURI).href}catch(e){return location.href}}
 
   // ---------- dates (Mogadishu time) ----------
   function parts(d){
@@ -690,6 +692,14 @@
     cp.addEventListener('click',function(){var done=function(){cp.lastChild.textContent=tr('copied')};try{navigator.clipboard.writeText(url).then(done,function(){})}catch(e){}});sh.append(cp);
     if(navigator.share){var ns=el('button','ns');ns.type='button';ns.innerHTML=svg('M18 8a3 3 0 1 0-2.8-4M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4');ns.append(tr('shareMore'));ns.addEventListener('click',function(){navigator.share({title:title,url:url}).catch(function(){})});sh.append(ns)}
     A.append(waTop,sh);
+    // a translated article has its own page (<lang>/war/<id>.html) only once the site has built it: until then (or when
+    // the site does not build one for an older story) the share links point to the article's main page in this language,
+    // so a link shared on WhatsApp never opens "Page not found" (owner's report, 30 Dec 2026)
+    if(L!=='so'&&trOf(it)&&!it._preview&&window.fetch){fetch(url,{method:'HEAD',cache:'no-store'}).then(function(r){if(r.ok)return;
+      var u2;try{u2=new URL('/war/'+encodeURIComponent(it._id)+'.html?lang='+L,location.origin).href}catch(e){return}
+      var e2=encodeURIComponent(u2);url=u2;waHref='https://wa.me/?text='+encodeURIComponent('*'+title+'*\n'+u2);
+      A.querySelectorAll('a[data-share=whatsapp]').forEach(function(x){x.href=waHref});
+      sh.querySelectorAll('a').forEach(function(x){x.href=x.href.split(enc).join(e2)});enc=e2}).catch(function(){})}
     // imageSize 'small' (set per article in data/news/<id>.json): a smaller portrait photo, centred under the title
     var fig=el('figure','figure'+(it.imageSize==='small'?' small':''));fig.append(ph(it,'hero',true));
     if(imgUrl(it.image)){var fc=photoCaption(it);if(fc.childNodes.length)fig.append(fc)}

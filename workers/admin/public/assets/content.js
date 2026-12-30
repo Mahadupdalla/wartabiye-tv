@@ -8,6 +8,34 @@
   var VIEWS = window.WTV_VIEWS = {};
   var GH = '/api/github/api/v3', GQL = '/api/github/api/graphql';
   var LANGS = [['en', 'English'], ['ar', 'Arabic'], ['fr', 'French'], ['nl', 'Dutch'], ['it', 'Italian'], ['de', 'German'], ['tr', 'Turkish'], ['es', 'Spanish'], ['zh', 'Chinese'], ['ru', 'Russian']];
+  // the languages an article can be written in (the editor's "Written in"): it is published in that language and
+  // translated into Somali and the others (owner's request, 30 Dec 2026: an English article must not come out as Somali)
+  var WRITE_LANGS = [['so', 'Somali'], ['en', 'English'], ['ar', 'Arabic'], ['fr', 'French'], ['nl', 'Dutch'], ['it', 'Italian'], ['de', 'German'], ['tr', 'Turkish'], ['es', 'Spanish']];
+  // a rough guess of the language a text is written in, from its most common small words (Arabic from its letters)
+  var STOP = {
+    so: ['iyo', 'ayaa', 'oo', 'ka', 'ku', 'u', 'waxaa', 'ee', 'uu', 'ay', 'in', 'la', 'soo', 'kale', 'waa', 'ugu', 'kadib', 'sidoo', 'ah', 'inuu', 'dowladda', 'magaalada'],
+    en: ['the', 'and', 'of', 'to', 'is', 'was', 'for', 'that', 'with', 'on', 'are', 'said', 'by', 'has', 'have', 'from', 'this', 'will', 'were', 'it', 'his', 'their'],
+    fr: ['le', 'la', 'les', 'des', 'et', 'est', 'une', 'du', 'que', 'dans', 'pour', 'qui', 'sur', 'pas', 'au', 'avec', 'sont', 'ont', 'ce', 'il'],
+    nl: ['de', 'het', 'een', 'van', 'en', 'is', 'dat', 'op', 'te', 'zijn', 'met', 'voor', 'niet', 'aan', 'ook', 'werd', 'bij', 'heeft', 'door', 'naar'],
+    it: ['il', 'di', 'che', 'e', 'la', 'per', 'un', 'una', 'del', 'della', 'sono', 'non', 'con', 'nel', 'gli', 'alla', 'ha', 'anche', 'dei', 'come'],
+    de: ['der', 'die', 'und', 'das', 'ist', 'nicht', 'mit', 'den', 'von', 'zu', 'ein', 'eine', 'auf', 'sich', 'auch', 'dem', 'wird', 'für', 'hat', 'wurde'],
+    tr: ['ve', 'bir', 'bu', 'için', 'ile', 'da', 'de', 'olarak', 'olan', 'çok', 'daha', 'ama', 'gibi', 'en', 'sonra', 'kadar', 'göre', 'değil', 'oldu', 'ise'],
+    es: ['el', 'la', 'de', 'que', 'y', 'los', 'las', 'en', 'del', 'un', 'una', 'por', 'con', 'para', 'es', 'se', 'su', 'al', 'como', 'fue']
+  };
+  function detectLang(text) {
+    var t = String(text || '');
+    var ar = (t.match(/[\u0600-\u06FF]/g) || []).length, lat = (t.match(/[A-Za-z\u00C0-\u024F]/g) || []).length;
+    if (ar > 20 && ar > lat) return 'ar';
+    var words = t.toLowerCase().match(/[a-z\u00C0-\u024F']+/g) || [];
+    if (words.length < 8) return '';
+    var best = '', top = 0, second = 0;
+    Object.keys(STOP).forEach(function (l) {
+      var set = {}; STOP[l].forEach(function (w) { set[w] = 1; });
+      var n = 0; words.forEach(function (w) { if (set[w]) n++; });
+      if (n > top) { second = top; top = n; best = l; } else if (n > second) second = n;
+    });
+    return top >= 3 && top >= second * 1.3 ? best : '';
+  }
   var SECTIONS = [['somalia', 'Somalia & East Africa'], ['world', 'World'], ['sports', 'Sports']];
   var W = function () { return window.WTV; };
   var h = function () { return W().h.apply(null, arguments); };
@@ -192,17 +220,26 @@
     var s = ['title', 'summary', 'body'].map(function (k) { return String(t[k] || '').trim(); }).join('\n');
     return crypto.subtle.digest('SHA-1', utf8(s)).then(function (d) { return Array.from(new Uint8Array(d)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('').slice(0, 12); });
   }
-  function hasLang(n, l) { var t = n[l]; return !!(t && typeof t === 'object' && typeof t.title === 'string' && t.title.trim()); }
-  // languages to (re)translate: missing ones, plus machine translations when the Somali text changed; a translation
-  // written or corrected by the owner ("manual") is never replaced
-  function langsToDo(n, somaliChanged) { return LANGS.map(function (l) { return l[0]; }).filter(function (l) { return !hasLang(n, l) || (somaliChanged && n[l].status === 'auto'); }); }
+  function hasLang(n, l) { if (l === 'so') return !!String(n.title || '').trim(); var t = n[l]; return !!(t && typeof t === 'object' && typeof t.title === 'string' && t.title.trim()); }
+  // the language the article was written in ("origLang"; Somali when absent) and its text in that language
+  function origOf(n) { var o = n && n.origLang; return o && o !== 'so' && hasLang(n, o) ? o : 'so'; }
+  function srcText(n) { var o = origOf(n), x = o === 'so' ? n : n[o]; return { title: x.title || '', summary: x.summary || '', body: x.body || '', imageAlt: x.imageAlt || '' }; }
+  // languages to (re)translate: missing ones, plus machine translations when the original text changed; a translation
+  // written or corrected by the owner ("manual") is never replaced. An article written in another language also needs
+  // its Somali text (n.title, n.summary, n.body), marked "soStatus": "auto" while it is a machine translation.
+  function langsToDo(n, srcChanged) {
+    var o = origOf(n), out = [];
+    if (o !== 'so' && (!hasLang(n, 'so') || (srcChanged && n.soStatus === 'auto'))) out.push('so');
+    return out.concat(LANGS.map(function (l) { return l[0]; }).filter(function (l) { return l !== o && (!hasLang(n, l) || (srcChanged && n[l].status === 'auto')); }));
+  }
   function translateArticle(n, langs, onStep) {
-    var src = { title: n.title || '', summary: n.summary || '', body: n.body || '', imageAlt: n.imageAlt || '' }, q = langs.slice(), done = [], failed = [];
+    var from = origOf(n), src = Object.assign(srcText(n), { from: from }), q = langs.slice(), done = [], failed = [];
     function next() {
       var l = q.shift(); if (!l) return Promise.resolve();
       return fetch('/api/translate', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ lang: l }, src)) })
         .then(function (r) { if (r.status === 401) { location.href = '/login?e=expired'; throw new Error('signed out'); } return r.json().then(function (j) { if (!r.ok) throw new Error((j && (j.message || j.error)) || 'failed'); return j; }); })
         .then(function (j) {
+          if (l === 'so') { ['title', 'summary', 'body', 'imageAlt'].forEach(function (k) { if (j[k]) n[k] = j[k]; else if (k !== 'title') delete n[k]; }); n.soStatus = 'auto'; done.push(l); return; }
           var t = {}; ['title', 'summary', 'body', 'imageAlt'].forEach(function (k) { if (j[k]) t[k] = j[k]; }); t.status = 'auto';
           return trHash(t).then(function (hh) { t.hash = hh; n[l] = t; done.push(l); });
         }).catch(function () { failed.push(l); })
@@ -229,7 +266,7 @@
     }
     return Promise.all([next(), next(), next()]).then(function () { return { done: done, failed: failed, total: total }; });
   }
-  function langNames(ls) { return ls.map(function (c) { var f = LANGS.find(function (l) { return l[0] === c; }); return f ? f[1] : c; }).join(', '); }
+  function langNames(ls) { return ls.map(function (c) { var f = WRITE_LANGS.concat(LANGS).find(function (l) { return l[0] === c; }); return f ? f[1] : c; }).join(', '); }
   // articles saved in the Full editor: while the dashboard is open, the owner's recent published articles that are
   // still missing a language are translated here, one at a time, and saved (one commit per article)
   function autoQueue() {
@@ -502,7 +539,8 @@
     el.append(h('div', { class: 'ed-top' }, back, h('h2', { text: isNew ? 'New article' : 'Edit article' }), !isNew ? chip(status(a).k, status(a).t) : null,
       !isNew && STORE.live[a.id] ? h('a', { class: 'btn small', href: articleUrl(a.id), target: '_blank', rel: 'noopener', html: W().ic('ext') + '<span>View on website</span>' }) : null), form);
 
-    var title = inp(art.title, { maxlength: 160 }), summary = area(art.summary, 3), body = area(art.body, 14), meter = h('div', { class: 'meter', 'aria-live': 'polite' });
+    var origLang = origOf(art), langTouched = !isNew, P0 = srcText(art), syncTabs = null;
+    var title = inp(P0.title, { maxlength: 160 }), summary = area(P0.summary, 3), body = area(P0.body, 14), meter = h('div', { class: 'meter', 'aria-live': 'polite' });
     var section = sel(art.section || 'somalia', SECTIONS);
     var cats = ((STORE.site && STORE.site.categories) || []).map(function (c) { return [c, c]; }); if (art.category && !cats.some(function (c) { return c[0] === art.category; })) cats.push([art.category, art.category]);
     var category = sel(art.category, cats);
@@ -512,11 +550,14 @@
     trStatus().then(function (on) { if (!on) trNote.textContent = 'Automatic translation is not switched on yet for this dashboard: the article is published in Somali now and the news task adds the other languages later.'; });
     var breaking = check(art.breaking, 'Breaking (red label for 12 hours)'), important = check(art.important, 'Important (in “Muhiim hadda” for 72 hours)');
     var source = inp(art.source), sourceUrl = inp(art.sourceUrl, { type: 'url', placeholder: 'https://…' });
-    var alt = inp(art.imageAlt), credit = inp(art.imageCredit), license = inp(art.imageLicense), srcUrl = inp(art.imageSourceUrl, { type: 'url' });
+    var alt = inp(P0.imageAlt), credit = inp(art.imageCredit), license = inp(art.imageLicense), srcUrl = inp(art.imageSourceUrl, { type: 'url' });
     var focus = sel(art.imageFocus || 'center', [['center', 'Centre'], ['top', 'Top (faces)'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']]);
     var kind = sel(art.imageKind || '', [['', '—'], ['actual', 'Photo of the event'], ['illustrative', 'Illustration / file photo']]);
 
-    var main = h('div', { class: 'card ed-main' }, h('h3', { text: 'Somali (main text)' }),
+    var writtenIn = sel(origLang, WRITE_LANGS), mainHead = h('h3');
+    writtenIn.setAttribute('aria-label', 'Language of the text');
+    var langHint = h('small', { class: 'hint' });
+    var main = h('div', { class: 'card ed-main' }, h('div', { class: 'card-h' }, mainHead, field('Written in', writtenIn)), langHint,
       field('Headline', title, 'Under 120 characters works best.'), field('Summary (optional)', summary, 'Leave empty: the first sentence of the text is used. Or write 1–2 sentences with the main fact: who, what, where, when. Shown on the cards and above the article.'),
       field('Full text', body, 'The complete report in your own words (never copy another outlet\'s text). Leave an empty line between paragraphs. A line that starts with "## " is a subheading, e.g. "## Waxa xiga". Cover what happened, who, where, when, background, verified statements, what happens next, and end with a conclusion. The automatic news task never changes an article you saved here.'), meter);
     function drawMeter() {
@@ -525,19 +566,47 @@
       c.warn.forEach(function (w) { meter.append(h('small', { class: 'hint', text: '• ' + w })); });
     }
     body.addEventListener('input', drawMeter); drawMeter();
+    function langName(c) { return (WRITE_LANGS.find(function (l) { return l[0] === c; }) || [c, c])[1]; }
+    function drawLang() {
+      origLang = writtenIn.value;
+      mainHead.textContent = langName(origLang) + ' (main text)';
+      [title, summary, body, alt].forEach(function (e) { if (origLang === 'ar') e.dir = 'rtl'; else e.removeAttribute('dir'); });
+      langHint.textContent = origLang === 'so' ? 'Write in Somali, or choose the language you write in: the article is published in that language and translated into the others.'
+        : 'Published in ' + langName(origLang) + ' exactly as you write it here. Somali and the other languages are translated from it when you press Publish or Update.';
+      if (syncTabs) syncTabs();
+    }
+    writtenIn.addEventListener('change', function () {
+      var was = origLang; langTouched = true; drawLang();
+      // the photo description follows the language too
+      var prevAlt = was === 'so' ? art.imageAlt : (art[was] || {}).imageAlt;
+      if (alt.value.trim() === String(prevAlt || '').trim()) alt.value = (origLang === 'so' ? art.imageAlt : (art[origLang] || {}).imageAlt) || '';
+    });
+    // a new article: the language follows what is typed until the owner chooses one
+    function guessLang() { if (langTouched) return; var g = detectLang(title.value + '\n' + summary.value + '\n' + body.value); if (g && g !== writtenIn.value) { writtenIn.value = g; drawLang(); } }
+    [title, summary, body].forEach(function (e) { e.addEventListener('input', guessLang); });
     // translations
     var trBox = h('div', { class: 'card' }, h('h3', { text: 'Translations' }), h('p', { class: 'sub', text: 'The photo, category and links are shared by all nine languages. Edited translations are marked as checked by you.' }));
     var trTabs = h('div', { class: 'seg' }), trPane = h('div'), trInputs = {};
-    LANGS.forEach(function (l, i) {
-      var t = art[l[0]] || {};
+    var TABS = [['so', 'Somali']].concat(LANGS);
+    TABS.forEach(function (l, i) {
+      var t = l[0] === 'so' ? { title: art.title, summary: art.summary, body: art.body, imageAlt: art.imageAlt, status: art.soStatus === 'auto' ? 'auto' : 'manual' } : (art[l[0]] || {});
       trInputs[l[0]] = { title: inp(t.title), summary: area(t.summary, 3), body: area(t.body, 6), imageAlt: inp(t.imageAlt), orig: JSON.stringify([t.title || '', t.summary || '', t.body || '', t.imageAlt || '']) };
       var p = h('div', { class: 'trp', hidden: i > 0 }, field('Headline (' + l[1] + ')', trInputs[l[0]].title), field('Summary (' + l[1] + ')', trInputs[l[0]].summary), field('Full text (' + l[1] + ')', trInputs[l[0]].body), field('Photo description (' + l[1] + ')', trInputs[l[0]].imageAlt),
         h('small', { class: 'hint', text: t.status === 'auto' ? 'Machine translation. Saving a change marks it as checked by you.' : t.title ? 'Checked by you.' : 'No translation yet: the automatic translator adds one, or write it here.' }));
       if (l[0] === 'ar') p.dir = 'rtl';
       trPane.append(p);
-      trTabs.append(h('button', { type: 'button', 'aria-pressed': String(i === 0), text: l[1], onclick: function () { [].forEach.call(trPane.children, function (c, j) { c.hidden = j !== i; }); [].forEach.call(trTabs.children, function (b, j) { b.setAttribute('aria-pressed', String(j === i)); }); } }));
+      trTabs.append(h('button', { type: 'button', 'aria-pressed': String(i === 0), text: l[1], onclick: function () { showTab(i); } }));
     });
+    function showTab(i) { [].forEach.call(trPane.children, function (c, j) { c.hidden = j !== i; }); [].forEach.call(trTabs.children, function (b, j) { b.setAttribute('aria-pressed', String(j === i)); }); }
+    // the tab of the language the article is written in is the main text: hidden; Somali is a tab only then
+    syncTabs = function () {
+      var first = -1;
+      TABS.forEach(function (l, i) { var off = l[0] === origLang; trTabs.children[i].hidden = off; if (!off && first < 0) first = i; });
+      var cur = [].findIndex.call(trTabs.children, function (b) { return b.getAttribute('aria-pressed') === 'true' && !b.hidden; });
+      showTab(cur >= 0 ? cur : first);
+    };
     trBox.append(trTabs, trPane);
+    drawLang();
     // photo
     var ph = h('div', { class: 'ed-photo' });
     function drawPhoto() {
@@ -643,16 +712,20 @@
     form.addEventListener('input', function () { dirty = true; }); form.addEventListener('change', function () { dirty = true; });
 
     function collect(publish) {
-      var n = JSON.parse(JSON.stringify(art));
-      n.title = title.value.trim(); n.summary = summary.value.trim();
-      if (body.value.trim()) n.body = body.value.trim(); else delete n.body;
+      var n = JSON.parse(JSON.stringify(art)), ol = writtenIn.value;
+      // the main text goes to the language it is written in: Somali fields, or n[<lang>] with "origLang"
+      var M = { title: title.value.trim(), summary: summary.value.trim(), body: body.value.trim(), imageAlt: alt.value.trim() };
+      var T = ol === 'so' ? n : (n[ol] = Object.assign({}, art[ol] || {}));
+      ['title', 'summary', 'body'].forEach(function (k) { if (M[k] || k !== 'body') T[k] = M[k]; else delete T[k]; });
+      if (ol === 'so') { delete n.origLang; delete n.soStatus; }
+      else { n.origLang = ol; T.status = 'manual'; delete T.hash; }
       // fields the article did not have are only added when they say something (a correction keeps the file as it was)
       function put(k, v, dflt) { if (k in art || v !== dflt) n[k] = v; }
       put('section', section.value, 'somalia'); n.category = category.value;
       if (dt.value) { var old = String(art.publishedAt || ''); n.publishedAt = toLocal(old) === dt.value ? old : dt.value + ':00+03:00'; }
       put('breaking', breaking.firstChild.checked, false); put('important', important.firstChild.checked, false);
       put('source', source.value.trim(), ''); if (sourceUrl.value.trim()) n.sourceUrl = sourceUrl.value.trim(); else delete n.sourceUrl;
-      ['imageAlt', 'imageCredit', 'imageLicense', 'imageSourceUrl', 'imageKind', 'imageFocus'].forEach(function (k, i) { var v = [alt, credit, license, srcUrl, kind, focus][i].value.trim(); if (k === 'imageFocus' && v === 'center' && !(k in art)) v = ''; if (v) n[k] = v; else delete n[k]; });
+      ['imageAlt', 'imageCredit', 'imageLicense', 'imageSourceUrl', 'imageKind', 'imageFocus'].forEach(function (k, i) { var v = [alt, credit, license, srcUrl, kind, focus][i].value.trim(); if (k === 'imageFocus' && v === 'center' && !(k in art)) v = ''; var o = k === 'imageAlt' ? T : n; if (v) o[k] = v; else delete o[k]; });
       if (newPhoto) n.image = newPhoto.path;
       if (!n.image) delete n.image;
       // the image record follows the photo: a photo from the search keeps the provider's facts; an upload is an EDITOR
@@ -670,7 +743,18 @@
         R.status = window.WTV_IMG.statusOf(R);
       }
       if (!n.image) delete n.imageRights;
+      // the Somali tab (an article written in another language): an edit there is the owner's own Somali text
+      if (ol !== 'so') {
+        var S = trInputs.so, sv = [S.title.value.trim(), S.summary.value.trim(), S.body.value.trim(), S.imageAlt.value.trim()];
+        if (JSON.stringify(sv) !== S.orig) { ['title', 'summary', 'body', 'imageAlt'].forEach(function (k, i) { if (sv[i]) n[k] = sv[i]; else delete n[k]; }); n.soStatus = 'manual'; }
+        // the language was just changed: the Somali text is made again from the new main text
+        else if (origOf(art) !== ol) n.soStatus = 'auto';
+        // the Somali fields still hold the text of the other language (an article saved before "Written in" existed,
+        // or the language was just changed): they are translated again
+        if (!String(n.title || '').trim() || (String(n.title || '').trim() === M.title && n.soStatus !== 'manual')) { n.title = ''; delete n.summary; delete n.body; delete n.imageAlt; delete n.soStatus; }
+      }
       LANGS.forEach(function (l) {
+        if (l[0] === ol) return;
         var I = trInputs[l[0]], vals = [I.title.value.trim(), I.summary.value.trim(), I.body.value.trim(), I.imageAlt.value.trim()];
         if (JSON.stringify(vals) === I.orig) return;
         var t = Object.assign({}, n[l[0]] || {});
@@ -680,23 +764,24 @@
       });
       // only headline, text, photo and category are needed: an empty summary is the text's opening sentence(s), an
       // empty photo description is the headline
-      if (!n.summary && n.body) n.summary = leadOf(n.body);
-      if (n.image && !n.imageAlt && n.title) n.imageAlt = n.title;
+      if (!T.summary && T.body) T.summary = leadOf(T.body);
+      if (n.image && !T.imageAlt && T.title) T.imageAlt = T.title;
+      if (T !== n && n.title) { if (!n.summary && n.body) n.summary = leadOf(n.body); if (n.image && !n.imageAlt) n.imageAlt = n.title; }
       if (autoTr.firstChild.checked) delete n.autoTranslate; else n.autoTranslate = false;
       if (publish === true) { n.published = true; delete n.imagePending; delete n.heldBy; delete n.publishAt; }
       if (publish === false) n.published = false;
       if (typeof publish === 'string' && publish.indexOf('schedule:') === 0) { n.published = false; n.publishAt = publish.slice(9); n.publishedAt = n.publishAt; delete n.imagePending; delete n.heldBy; }
-      if (isNew) { n.by = 'admin'; n.id = (n.publishedAt || nowMogadishu()).slice(0, 10) + '-' + slug(n.title); var base = n.id, k = 2; while (STORE.articles.some(function (x) { return x.id === n.id; }) || STORE.trash.some(function (x) { return x.id === n.id; })) n.id = base + '-' + k++; }
+      if (isNew) { n.by = 'admin'; n.id = (n.publishedAt || nowMogadishu()).slice(0, 10) + '-' + slug(T.title); var base = n.id, k = 2; while (STORE.articles.some(function (x) { return x.id === n.id; }) || STORE.trash.some(function (x) { return x.id === n.id; })) n.id = base + '-' + k++; }
       return n;
     }
     function validate(n) {
-      var e = [];
-      if (!n.title) e.push('Write a headline.');
+      var e = [], P = srcText(n);
+      if (!P.title) e.push('Write a headline.');
       if (!n.category) e.push('Choose a category.');
       if (isNaN(Date.parse(n.publishedAt))) e.push('The date is not valid.');
       if (n.sourceUrl && !/^https?:\/\//.test(n.sourceUrl)) e.push('The source link must start with https://');
       if (n.published !== false || n.publishAt) {
-        if (!n.summary) e.push('Write the article text.');
+        if (!P.summary) e.push('Write the article text.');
         if (!n.image) e.push('A published article needs its own photo (upload one or save as draft).');
         else {
           var others = newPhoto ? [] : usedBy(n.image, n.id);
@@ -717,13 +802,20 @@
       if (newPhoto) changes.push({ path: newPhoto.path, bytes: newPhoto.bytes, expect: null });
       extraFiles.forEach(function (f) { if (n.live && (n.live.updates || []).some(function (u) { return u.image === f.path; })) changes.push(f); });
       busy(true);
-      var somaliChanged = isNew || ['title', 'summary', 'body', 'imageAlt'].some(function (k) { return String(n[k] || '') !== String((a || {})[k] || ''); });
-      var todo = n.autoTranslate !== false && (n.published !== false || n.publishAt) ? langsToDo(n, somaliChanged) : [];
+      var Pn = srcText(n), Pa = a ? srcText(a) : null;
+      var somaliChanged = isNew || origOf(n) !== origOf(a) || ['title', 'summary', 'body', 'imageAlt'].some(function (k) { return String(Pn[k] || '') !== String(Pa[k] || ''); });
+      var missingSo = origOf(n) !== 'so' && !hasLang(n, 'so');
+      var todo = n.autoTranslate !== false && (n.published !== false || n.publishAt) ? langsToDo(n, somaliChanged) : missingSo ? ['so'] : [];
+      var needSo = todo.indexOf('so') >= 0;   // the Somali version must be (re)made from the text written in another language
       var trRes = null;
       var ready = !todo.length ? Promise.resolve() : trStatus().then(function (on) {
-        if (!on) return;
+        if (!on) { if (needSo) throw notSaved('Automatic translation is not switched on for this dashboard, so the Somali version of this ' + langNames([origOf(n)]) + ' article cannot be written. Write the Somali text in the Somali tab, or try again later.'); return; }
         progress('Translating 0 of ' + todo.length + ' languages…');
-        return translateArticle(n, todo, function (k, t) { progress('Translating ' + k + ' of ' + t + ' languages…'); }).then(function (r) { trRes = r; progress('Saving…'); });
+        return translateArticle(n, todo, function (k, t) { progress('Translating ' + k + ' of ' + t + ' languages…'); }).then(function (r) {
+          trRes = r; progress('Saving…');
+          // never save an English (or other) text as the Somali version: without its Somali translation nothing is saved
+          if (needSo && r.done.indexOf('so') < 0) throw notSaved('The Somali translation did not work this time, so nothing was saved yet. Press the button again in a minute, or write the Somali text in the Somali tab.');
+        });
       }).then(function () {
         if (n.autoTranslate === false || !(n.published !== false || n.publishAt) || !liveTodo(n).length) return;
         return trStatus().then(function (on) { if (!on) return; progress('Translating the live updates…');
@@ -738,8 +830,13 @@
         track(label + ': ' + n.title, c, n.published !== false ? { id: n.id, expect: 'present', title: n.title, image: n.image } : { id: n.id, expect: 'absent' }, n.published !== false ? articleUrl(n.id) : null);
         toast(n.published !== false ? 'Saved. Publishing to the website now.' : n.publishAt ? 'Scheduled. It goes on the website at ' + fmtDate(n.publishAt) + '.' : 'Saved as draft (not on the website).');
         return load(true).then(function () { var fresh = STORE.articles.find(function (x) { return x.id === n.id; }); if (fresh) openEditor(el, fresh); else drawList(el); });
-      }).catch(function (er) { busy(false); errs.innerHTML = ''; errs.append(W().errBox(er)); }).finally(function () { busy(false); });
+      }).catch(function (er) {
+        busy(false); errs.innerHTML = '';
+        if (!er || !er.notSaved) return errs.append(W().errBox(er));
+        errs.append(h('div', { class: 'banner bad', html: W().ic('warn') + '<div><b>Not saved yet</b><span></span></div>' })); errs.querySelector('span').textContent = er.message;
+      }).finally(function () { busy(false); });
     }
+    function notSaved(msg) { var e = new Error(msg); e.notSaved = true; return e; }
     var prog = h('span', { class: 'ed-prog', 'aria-live': 'polite' });
     function progress(t) { prog.textContent = t || ''; }
     function busy(on) { [].forEach.call(bar.querySelectorAll('button'), function (b) { b.disabled = on; }); bar.classList.toggle('busy', on); if (!on) progress(''); }
@@ -748,7 +845,7 @@
       var src = newPhoto ? newPhoto.url : n.image ? full(n.image) : '';
       prev.append(h('div', { class: 'card-h' }, h('h3', { text: 'Preview' }), h('button', { class: 'toggle', type: 'button', text: 'Close preview', onclick: function () { prev.hidden = true; } })),
         h('div', { class: 'pv' }, src ? h('div', { class: 'pv-img', style: 'background-image:url("' + src.replace(/"/g, '') + '");background-position:' + (n.imageFocus || 'center') }) : null,
-          h('span', { class: 'pv-cat', text: n.category }), h('h1', { text: n.title }), h('p', { class: 'pv-sum', text: n.summary }), n.body ? h('div', { class: 'pv-body' }, bodyNodes(n.body)) : null, h('small', { text: fmtDate(n.publishedAt) + (n.imageCredit ? ' · Photo: ' + n.imageCredit : '') })));
+          h('span', { class: 'pv-cat', text: n.category }), h('h1', { text: srcText(n).title }), h('p', { class: 'pv-sum', text: srcText(n).summary }), srcText(n).body ? h('div', { class: 'pv-body' }, bodyNodes(srcText(n).body)) : null, h('small', { text: fmtDate(n.publishedAt) + (n.imageCredit ? ' · Photo: ' + n.imageCredit : '') })));
       prev.scrollIntoView({ behavior: 'smooth' });
     }
     var pub = !isNew && a.published !== false;
