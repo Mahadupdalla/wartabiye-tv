@@ -42,3 +42,18 @@ test('a long article is translated in parts, and a failing model hands over to t
   assert.match(r.body, /Paragraph 29/);
   assert.ok(seen.filter(m => m.includes('llama')).length >= 4, 'body sent in several parts');
 });
+
+test('an article written in English (or another site language) is translated into Somali and the rest', async () => {
+  const seen = [];
+  const env = { AI: { run: async (m, i) => { seen.push(i.messages[0].content); return /translation only/.test(i.messages[0].content) ? { response: 'Qoraal.' } : { response: JSON.stringify({ title: 'Muqdisho: 3 xarumood', summary: 'Dowladda 3 xarumood 2026.', body: 'Qoraal.' }) }; } } };
+  const en = { from: 'en', title: 'Mogadishu: 3 centres', summary: 'The government opened 3 centres in 2026.', body: 'Text.' };
+  const r = await translate(post({ lang: 'so', ...en }), env);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).title, 'Muqdisho: 3 xarumood');
+  assert.match(seen[0], /Translate the English text you receive into Somali/);
+  assert.equal((await translate(post({ lang: 'fr', ...en, from: 'ar' }), env)).status, 200);
+  assert.match(seen[seen.length - 2], /Translate the Arabic text you receive into French/);
+  // never into the language it is written in; Somali needs a source in another language
+  assert.equal((await translate(post({ lang: 'en', ...en }), env)).status, 400);
+  assert.equal((await translate(post({ lang: 'so', ...art }), env)).status, 400);
+});

@@ -135,6 +135,12 @@ def translate(w, lang, src, tries=2):
 
 
 def source(n):
+    """The text the translations are made from: the language the owner wrote the article in ("origLang", set by the
+    dashboard's "Written in", 30 Dec 2026), else the Somali text."""
+    o = n.get('origLang')
+    x = n.get(o) if o and o != 'so' else None
+    if isinstance(x, dict) and clean(x.get('title')):
+        return {**{k: clean(x.get(k)) for k in FIELDS}, 'from': o}
     return {k: clean(n.get(k)) for k in FIELDS}
 
 

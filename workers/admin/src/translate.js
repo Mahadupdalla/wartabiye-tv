@@ -6,12 +6,13 @@ import { json } from './util.js';
 
 export const LANGS = { en: 'English', ar: 'Arabic', fr: 'French', nl: 'Dutch', it: 'Italian', de: 'German', tr: 'Turkish', es: 'Spanish', zh: 'Simplified Chinese', ru: 'Russian' };
 const FIELDS = ['title', 'summary', 'body', 'imageAlt'];
-// source languages: Somali (the owner's articles) or English (job adverts of the Jobs page, shaqooyin/, which are
-// translated into Somali and the other languages: tools/jobs_feed.py)
-export const FROM = { so: 'Somali', en: 'English' };
+// source languages: Somali (most of the owner's articles), or any of the site's other languages: an article the owner
+// writes in English, Arabic, French... (the editor's "Written in", 30 Dec 2026) is published in that language and
+// translated into Somali and the rest; job adverts of the Jobs page (shaqooyin/, tools/jobs_feed.py) are in English
+export const FROM = { so: 'Somali', en: 'English', ar: 'Arabic', fr: 'French', nl: 'Dutch', it: 'Italian', de: 'German', tr: 'Turkish', es: 'Spanish' };
 const TARGETS = { so: 'Somali', ...LANGS };
 const fromOf = f => (FROM[f] ? f : 'so');
-export const okLang = (lang, from) => !!(lang !== fromOf(from) && (fromOf(from) === 'en' ? TARGETS[lang] : LANGS[lang]));
+export const okLang = (lang, from) => !!(lang !== fromOf(from) && (fromOf(from) === 'so' ? LANGS[lang] : TARGETS[lang]));
 // Gemma 3 is not open to this Cloudflare account (error 5018, found 18 Dec 2026). Llama 4 Scout translates Somali well
 // and costs about a third of Llama 3.3 70B in the free daily allowance (10 000 neurons).
 export const MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
@@ -31,7 +32,7 @@ const digits = s => (String(s).match(/\d+/g) || []).sort().join(',');
 
 function prompt(lang, src, from = 'so') {
   return [
-    { role: 'system', content: `You are the professional translator of Wartabiye TV, a Somali news website. Translate the ${FROM[from]} ${from === 'en' ? 'text' : 'news article'} you receive into ${TARGETS[lang]}. Rules: translate faithfully and completely, in clear news style; keep every name, number, date and quotation exactly; keep the paragraph breaks (empty lines) and any line starting with "## " as a subheading starting with "## "; keep "Wartabiye TV" unchanged; ${GLOSSARY} Do not add notes, comments, explanations, sources or any text that is not in the article. Answer with JSON only: {"title": "...", "summary": "...", "body": "...", "imageAlt": "..."} (an empty field stays empty).` },
+    { role: 'system', content: `You are the professional translator of Wartabiye TV, a Somali news website. Translate the ${FROM[from]} ${from === 'so' ? 'news article' : 'text'} you receive into ${TARGETS[lang]}. Rules: translate faithfully and completely, in clear news style; keep every name, number, date and quotation exactly; keep the paragraph breaks (empty lines) and any line starting with "## " as a subheading starting with "## "; keep "Wartabiye TV" unchanged; ${GLOSSARY} Do not add notes, comments, explanations, sources or any text that is not in the article. Answer with JSON only: {"title": "...", "summary": "...", "body": "...", "imageAlt": "..."} (an empty field stays empty).` },
     { role: 'user', content: JSON.stringify(src) },
   ];
 }
@@ -139,14 +140,14 @@ export async function translateOne(env, lang, input) {
   return { ...res, engine, warn };
 }
 
-// POST /api/translate {lang, title, summary, body, imageAlt}  ->  {title, summary, body, imageAlt}
+// POST /api/translate {lang, title, summary, body, imageAlt, from?}  ->  {title, summary, body, imageAlt}
 // GET  /api/translate                                         ->  {enabled, langs}
 export async function translate(req, env) {
   if (req.method === 'GET') return json({ enabled: !!(env.AI && env.AI.run), langs: Object.keys(LANGS), model: MODEL });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   if (!env.AI || !env.AI.run) return json({ error: 'not_enabled', message: 'Automatic translation is not switched on for this dashboard yet.' }, 503);
   let b; try { b = await req.json(); } catch (e) { return json({ error: 'bad_json' }, 400); }
-  if (!LANGS[b.lang]) return json({ error: 'bad_lang' }, 400);
+  if (!okLang(b.lang, b.from)) return json({ error: 'bad_lang' }, 400);
   if (!clean(b.title)) return json({ error: 'empty' }, 400);
   if (FIELDS.reduce((n, k) => n + clean(b[k]).length, 0) > 40000) return json({ error: 'too_long' }, 413);
   try { return json(await translateOne(env, b.lang, b)); }
