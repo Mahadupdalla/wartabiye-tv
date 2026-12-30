@@ -1223,7 +1223,9 @@ def openverse_headers():
     https://api.openverse.org/v1/#tag/auth) every call carries an access token and gets the registered limits."""
     cid, sec = (os.environ.get('OPENVERSE_CLIENT_ID') or '').strip(), (os.environ.get('OPENVERSE_CLIENT_SECRET') or '').strip()
     if not (cid and sec):
-        return {}
+        # an access token made by hand (older secret OPENVERSE_TOKEN) still works until it expires
+        tok = (os.environ.get('OPENVERSE_TOKEN') or '').strip()
+        return {'Authorization': 'Bearer ' + tok} if tok else {}
     if _OV_TOKEN.get('until', 0) < time.time() + 60:
         r = subprocess.run(['curl', '-s', '-m', '30', '-A', UA, '-X', 'POST', 'https://api.openverse.org/v1/auth_tokens/token/',
                             '--data-urlencode', 'grant_type=client_credentials', '--data-urlencode', 'client_id=' + cid,
@@ -1234,7 +1236,8 @@ def openverse_headers():
         except (ValueError, KeyError):
             print('  openverse: token not issued, searching anonymously', file=sys.stderr)
             _OV_TOKEN.update(token=None, until=time.time() + 600)
-    return {'Authorization': 'Bearer ' + _OV_TOKEN['token']} if _OV_TOKEN.get('token') else {}
+    tok = _OV_TOKEN.get('token') or (os.environ.get('OPENVERSE_TOKEN') or '').strip()
+    return {'Authorization': 'Bearer ' + tok} if tok else {}
 
 
 def search_openverse(q, limit=20):
@@ -1287,7 +1290,11 @@ KEYS = {'unsplash': 'UNSPLASH_ACCESS_KEY', 'pexels': 'PEXELS_API_KEY', 'pixabay'
 
 
 def providers_status():
-    return {p: ('ready' if p not in KEYS or os.environ.get(KEYS[p]) else 'needs ' + KEYS[p]) for p in PROVIDERS}
+    st = {p: ('ready' if p not in KEYS or os.environ.get(KEYS[p]) else 'needs ' + KEYS[p]) for p in PROVIDERS}
+    # 30 Dec 2026: Openverse works without a key but throttles anonymous clients (HTTP 429); say which one is in use
+    registered = (os.environ.get('OPENVERSE_CLIENT_ID') and os.environ.get('OPENVERSE_CLIENT_SECRET')) or os.environ.get('OPENVERSE_TOKEN')
+    st['openverse'] = 'ready (registered)' if registered else 'ready (anonymous: add OPENVERSE_CLIENT_ID and OPENVERSE_CLIENT_SECRET)'
+    return st
 
 
 def queries_for(S, extra=()):
