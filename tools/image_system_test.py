@@ -722,6 +722,19 @@ _reg2['images']['y']['uses'].append({'article': '2026-12-27-recent', 'current': 
 check('reuse: one recent use is enough to refuse', len(IS.reuse_conflicts('2026-12-30-new', None, _u, (), _reg2, gap=True)) == 2)
 IS.fetch = _f
 IS.gather, IS.rank = _g, _r
+# Wikimedia token (30 Dec 2026): every api.php gets it (Wikidata's too), ordinary wiki pages never do
+_old_tok = os.environ.get('WIKIMEDIA_API_TOKEN')
+os.environ['WIKIMEDIA_API_TOKEN'] = 'test-token'
+check('wikimedia token: Commons api.php', bool(IS._wikimedia_auth('https://commons.wikimedia.org/w/api.php?action=query')))
+check('wikimedia token: Wikidata api.php', bool(IS._wikimedia_auth('https://www.wikidata.org/w/api.php?action=wbgetentities')))
+check('wikimedia token: Wikipedia api.php', bool(IS._wikimedia_auth('https://en.wikipedia.org/w/api.php?action=query')))
+check('wikimedia token: not on Commons pages', not IS._wikimedia_auth('https://commons.wikimedia.org/w/index.php?title=File:X.jpg&action=raw'))
+check('wikimedia token: not on Wikidata EntityData', not IS._wikimedia_auth('https://www.wikidata.org/wiki/Special:EntityData/Q42.json'))
+check('wikimedia token: never sent to other hosts', not IS._wikimedia_auth('https://api.openverse.org/v1/images/?q=x'))
+if _old_tok is None:
+    os.environ.pop('WIKIMEDIA_API_TOKEN', None)
+else:
+    os.environ['WIKIMEDIA_API_TOKEN'] = _old_tok
 shutil.rmtree(tmp, ignore_errors=True)
 if fails:
     print(f'\n{len(fails)} image test(s) failed')

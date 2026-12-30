@@ -839,14 +839,18 @@ def _cool(url, seconds):
 # Owner's free Wikimedia personal API token (secret WIKIMEDIA_API_TOKEN, made at https://api.wikimedia.org/ ->
 # "Create key" -> "Personal API token"). Signed-in requests get their own, much higher limit instead of the shared one
 # that answers HTTP 429 to cloud machines (8 Dec 2026: 95 drafts waited in "Sugaya sawir", nearly all for that reason).
-WIKIMEDIA_HOSTS = ('commons.wikimedia.org', 'upload.wikimedia.org', 'api.wikimedia.org', 'en.wikipedia.org')
+WIKIMEDIA_HOSTS = ('commons.wikimedia.org', 'upload.wikimedia.org', 'api.wikimedia.org', 'en.wikipedia.org', 'www.wikidata.org')
+# wikis whose ordinary pages refuse a Bearer token with HTTP 400 (Commons 14 Dec 2026; Wikidata's Special:EntityData,
+# photo probe of 30 Dec 2026): there only api.php gets the token. Wikidata's api.php was asked WITHOUT the token until
+# 30 Dec 2026, so it shared the anonymous limit with every other cloud machine.
+WIKI_PAGE_HOSTS = ('commons.wikimedia.org', 'en.wikipedia.org', 'www.wikidata.org')
 
 
 def _wikimedia_auth(url):
     tok = (os.environ.get('WIKIMEDIA_API_TOKEN') or '').strip()
     u = urllib.parse.urlsplit(url)
-    if u.hostname == 'commons.wikimedia.org' and not u.path.endswith('/api.php'):
-        return {}   # ordinary pages (search, action=raw) refuse a Bearer token with HTTP 400 (14 Dec 2026)
+    if u.hostname in WIKI_PAGE_HOSTS and not u.path.endswith('/api.php'):
+        return {}
     return {'Authorization': 'Bearer ' + tok} if tok and u.hostname in WIKIMEDIA_HOSTS else {}
 
 
@@ -878,11 +882,12 @@ RETRY_TRANSIENT_MIN = 15
 _BUSY = ('Search is currently too busy', 'An error has occurred while searching')
 
 
-def fetch(url, out=None, tries=6, headers=None, wait=8):
+def fetch(url, out=None, tries=6, headers=None, wait=8, _anon=False):
     if _cooling(url):
         TRANSIENT.append(url)
         return None
-    headers = dict(_wikimedia_auth(url), **(headers or {}))
+    given = headers
+    headers = dict({} if _anon else _wikimedia_auth(url), **(headers or {}))
     code, ra = '', None
     hfile = tempfile.NamedTemporaryFile(prefix='wtv-h-', delete=False).name
     try:
@@ -897,6 +902,11 @@ def fetch(url, out=None, tries=6, headers=None, wait=8):
             if code == '200':
                 time.sleep(1.0)
                 return True if out else r.stdout[:-3].decode('utf-8', 'replace')
+            if code in ('400', '401', '403') and not _anon and _wikimedia_auth(url) and not (given or {}).get('Authorization'):
+                # the owner's Wikimedia token was refused (expired or revoked): ask once more without it, so a bad token
+                # never makes the photo search find less than an anonymous one would
+                print(f'  wikimedia: token refused (HTTP {code}), asking without it', file=sys.stderr)
+                return fetch(url, out, tries=max(2, tries), headers=given, wait=wait, _anon=True)
             if code in ('400', '401', '403', '404'):
                 return None
             try:
