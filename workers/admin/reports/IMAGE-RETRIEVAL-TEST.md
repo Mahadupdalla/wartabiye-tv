@@ -1,23 +1,23 @@
 # Real image retrieval test
 
-Run: 2026-12-28T10:14:48.715Z
+Run: 2026-12-30T18:32:38.237Z
 
 | Provider | Result | Results | Usable licence | Downloaded | Photo (page · creator · licence) | Time |
 |---|---|---|---|---|---|---|
-| commons | WORKS | 15 | 15 | jpeg 411 KB | [A man carries a huge hammerhead through the street](https://commons.wikimedia.org/wiki/File:A_man_carries_a_huge_hammerhead_through_the_streets_of_Mogadishu.jpg) · Marco Gualazzini · CC BY-SA 4.0 | 960 ms |
-| openverse | WORKS | 20 | 20 | webp 213 KB | [doctor Madina Hospital Mogadishu, Somalia](https://www.rawpixel.com/image/3373738/free-photo-image-africa-apparel-ist) · The African Union Mission in Somalia · CC0 | 1745 ms |
+| commons | WORKS | 15 | 15 | jpeg 411 KB | [A man carries a huge hammerhead through the street](https://commons.wikimedia.org/wiki/File:A_man_carries_a_huge_hammerhead_through_the_streets_of_Mogadishu.jpg) · Marco Gualazzini · CC BY-SA 4.0 | 774 ms |
+| openverse | WORKS | 20 | 20 | webp 213 KB | [doctor Madina Hospital Mogadishu, Somalia](https://www.rawpixel.com/image/3373738/free-photo-image-africa-apparel-ist) · The African Union Mission in Somalia · CC0 | 1982 ms |
 | flickr | needs key FLICKR_API_KEY |  |  |  |  |  |
-| nasa | no photo downloaded (no result with a usable licence) | 0 | 0 |  |  | 198 ms |
-| loc | no photo downloaded (no result with a usable licence) | 20 | 0 |  |  | 1622 ms |
+| nasa | no photo downloaded (no result with a usable licence) | 0 | 0 |  |  | 207 ms |
+| loc | no photo downloaded (no result with a usable licence) | 20 | 0 |  |  | 11691 ms |
 | smithsonian | needs key SMITHSONIAN_API_KEY |  |  |  |  |  |
 | europeana | needs key EUROPEANA_API_KEY |  |  |  |  |  |
 | met | switched off: answered HTTP 410 (Gone) in the live check of 5 Dec 2026 |  |  |  |  |  |
-| wikipedia | WORKS | 1 | 1 | jpeg 240 KB | [His Excellency President Hassan Sheikh Mohamud (3x](https://commons.wikimedia.org/wiki/File:His_Excellency_President_Hassan_Sheikh_Mohamud_(3x4_cropped).jpg) · Villa Somalia · Public domain | 760 ms |
+| wikipedia | WORKS | 1 | 1 | jpeg 240 KB | [His Excellency President Hassan Sheikh Mohamud (3x](https://commons.wikimedia.org/wiki/File:His_Excellency_President_Hassan_Sheikh_Mohamud_(3x4_cropped).jpg) · Villa Somalia · Public domain | 430 ms |
 | dvids | needs key DVIDS_API_KEY |  |  |  |  |  |
-| iarchive | WORKS | 5 | 5 | jpeg 3830 KB | [Scabbard](https://archive.org/details/clevelandart-1929.334.b-scabbard) · — · CC0 | 10029 ms |
-| wellcome | WORKS | 1 | 1 | jpeg 328 KB | [Monoemugi, Somalia (?): people of Gingyra crossing](https://wellcomecollection.org/works/fgq7mbns/images?id=x2q7y93x) · Gallo Gallina · Public domain | 1505 ms |
-| cleveland | WORKS | 2 | 2 | jpeg 4133 KB | [Black Horseman in Front of a Doorway](https://clevelandart.org/art/1999.22) · — · CC0 | 4123 ms |
-| aic | no photo downloaded (download HTTP 403) | 15 | 15 |  |  | 730 ms |
+| iarchive | WORKS | 5 | 5 | jpeg 3635 KB | [Egyptian Soldiers in Mogadishu](https://archive.org/details/egyptian-soldiers-in-mogadishu) · Peter Rimar · Public domain | 5302 ms |
+| wellcome | WORKS | 1 | 1 | jpeg 328 KB | [Monoemugi, Somalia (?): people of Gingyra crossing](https://wellcomecollection.org/works/fgq7mbns/images?id=x2q7y93x) · Gallo Gallina · Public domain | 780 ms |
+| cleveland | WORKS | 2 | 2 | jpeg 4133 KB | [Black Horseman in Front of a Doorway](https://clevelandart.org/art/1999.22) · — · CC0 | 5343 ms |
+| aic | no photo downloaded (download HTTP 403) | 15 | 15 |  |  | 608 ms |
 | unsplash | needs key UNSPLASH_ACCESS_KEY |  |  |  |  |  |
 | pexels | needs key PEXELS_API_KEY |  |  |  |  |  |
 | pixabay | needs key PIXABAY_API_KEY |  |  |  |  |  |
