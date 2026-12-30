@@ -299,8 +299,13 @@ def merge(feed, new, t):
         if not close and posted < t - datetime.timedelta(days=KEEP_DAYS):
             continue
         keep.append(j)
+    # when there are too many, keep the translated (published) adverts first: they were being pushed out
+    # by newer, untranslated ones and the Jobs page shrank (29-30 Dec 2026)
+    done = lambda j: complete(j, 'en')
+    keep.sort(key=lambda j: (done(j), j.get('postedAt') or ''), reverse=True)
+    keep = keep[:MAX_JOBS]
     keep.sort(key=lambda j: j.get('postedAt') or '', reverse=True)
-    feed['jobs'] = keep[:MAX_JOBS]
+    feed['jobs'] = keep
     return added
 
 
@@ -657,6 +662,16 @@ def test():
     closed = dict(reliefweb_rss(rss)[0], id='rw-2', closingAt='2026-12-01T00:00:00Z')
     merge(feed, [old, closed], t)
     check({x['id'] for x in feed['jobs']} == {'rw-4123456', 'jy-991'}, 'merge: closed and old adverts removed')
+    global MAX_JOBS
+    keep_max, MAX_JOBS = MAX_JOBS, 1
+    tr = {'id': 'jy-1', 'title': 'Old', 'summary': 's', 'url': 'https://x/1', 'postedAt': iso(t - datetime.timedelta(days=3))}
+    nw = {'id': 'jy-2', 'title': 'New', 'summary': 's', 'url': 'https://x/2', 'postedAt': iso(t)}
+    f2 = {'jobs': []}; merge(f2, [dict(tr)], t)
+    for l in LANGS:
+        if l != 'en': f2['jobs'][0][l] = {'title': 'T', 'summary': 'S'}
+    merge(f2, [dict(tr), dict(nw)], t)
+    MAX_JOBS = keep_max
+    check([x['id'] for x in f2['jobs']] == ['jy-1'], 'merge: a translated advert is kept before a newer untranslated one')
     src = {'title': 'Programme Officer', 'summary': 'Lead work in 3 districts.'}
     check(ok(src, {'title': 'Sarkaal', 'summary': '3 degmo.'}) == '', 'check: a good translation is used')
     check(ok(src, {'title': 'Sarkaal', 'summary': '4 degmo.'}).startswith('numbers'), 'check: a translation with a new number is refused')
