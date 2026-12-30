@@ -735,6 +735,52 @@ for n in public:
             write(os.path.join(out_dir, nid + '.html'), subpage(seo, pre, kind='info' if thin else 'articles'), wanted)
         else:
             write(os.path.join(root, lang, 'war', nid + '.html'), subpage(seo, pre, kind='info' if thin else 'articles', base='../../', lang=lang), tr_wanted)
+# ---------- 1b. share pages for the other translations ----------
+# (owner's request, 30 Dec 2026) a story shared on WhatsApp/Facebook in Arabic, English... must show its preview (title,
+# description, photo) in that language, also for older stories that have no full translated page (the "reviewed" /
+# "translatedPagesAllSince" rule above). Those get a small share page at the same address, <lang>/war/<id>.html: only
+# the link-preview tags in that language, noindex with the canonical on the Somali page (so search engines index
+# nothing new), and an immediate redirect to the article in that language (war/<id>.html?lang=<lang>).
+SHARE_LANGS = ('en', 'ar', 'fr', 'nl', 'it', 'de', 'tr', 'es')
+
+
+def share_page(n, lang):
+    x = n[lang]
+    title = str(x.get('title') or '').strip()
+    desc = describe(str(x.get('summary') or '') or str(x.get('body') or '') or title)
+    img = img_url(n.get('image')) or LOGO
+    size = img_size(n.get('image')) if n.get('image') else None
+    alt = str(x.get('imageAlt') or title)
+    to = f'../../war/{n["id"]}.html?lang={lang}'
+    tags = head(f'{title} | Wartabiye TV', desc, page_url(n, lang), img, 'article', '', alt if n.get('image') else '', size, robots=False)
+    # the canonical is the Somali article page (this page is only for the preview)
+    tags = tags.replace(f'<link rel="canonical" href="{page_url(n, lang)}">', f'<link rel="canonical" href="{page_url(n)}">')
+    d = 'rtl' if lang == 'ar' else 'ltr'
+    return (f'<!doctype html>\n<html lang="{lang}" dir="{d}">\n<head>\n<meta charset="utf-8">\n'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex, follow">\n'
+            + tags + f'<meta http-equiv="refresh" content="0; url={esc(to)}">\n'
+            f'<script>location.replace({json.dumps(to)}+location.hash)</script>\n</head>\n'
+            f'<body><p><a href="{esc(to)}">{esc(title)}</a></p></body>\n</html>\n')
+
+
+n_share = 0
+for n in public:
+    if n.get('sponsored'):
+        continue
+    for lang in SHARE_LANGS:
+        x = n.get(lang)
+        if lang in tr_pages.get(n['id'], []) or not isinstance(x, dict):
+            continue
+        if not str(x.get('title') or '').strip() or lang in (n.get('translationsBehind') or []):
+            continue
+        path = os.path.join(root, lang, 'war', n['id'] + '.html')
+        tr_wanted.add(path)
+        page = share_page(n, lang)
+        if not os.path.exists(path) or open(path, encoding='utf-8').read() != page:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            open(path, 'w', encoding='utf-8').write(page)
+        n_share += 1
+
 removed = 0
 for f in glob.glob(os.path.join(out_dir, '*.html')):
     if f not in wanted:
@@ -1241,5 +1287,5 @@ rss = ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><tit
        + '\n'.join(items) + '\n</channel></rss>\n')
 open(os.path.join(root, 'rss.xml'), 'w', encoding='utf-8').write(rss)
 ntr = sum(len(v) for v in tr_pages.values())
-print(f'{len(public)} article pages in war/ + {ntr} translated pages ({TR_MODE}; {removed} old removed), {len(SECTIONS)} section pages, '
+print(f'{len(public)} article pages in war/ + {ntr} translated pages ({TR_MODE}; {removed} old removed) + {n_share} share pages, {len(SECTIONS)} section pages, '
       f'{len(cat_wanted)} category pages, {len(vids)} video pages, sitemap.xml ({len(urls)} URLs), news sitemaps ({len(nurls)} URLs in {len(nmap)} languages), rss.xml')
