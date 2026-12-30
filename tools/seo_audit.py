@@ -306,6 +306,7 @@ def main(report_only=False):
         err(fn if ns_files else 'news-sitemap.xml', f'not valid XML ({e})')
     # article pages (Somali and translated)
     seen_t, seen_d, alt_map = {}, {}, {}
+    SHARE_MARK = '<meta http-equiv="refresh" content="0; url=../../war/'
     checked = links_bad = 0
     for path in sorted(glob.glob(os.path.join(root, 'war', '*.html')) + glob.glob(os.path.join(root, '[a-z][a-z]', 'war', '*.html'))):
         rel = os.path.relpath(path, root).replace(os.sep, '/')
@@ -314,6 +315,8 @@ def main(report_only=False):
         if nid not in by_id:
             err(rel, 'page of an article that is not published')
             continue
+        if lang != 'so' and SHARE_MARK in open(path, encoding='utf-8').read():
+            continue  # a share page (tools/build_pages.py 1b): only the link preview and a redirect, noindex
         p, url, alts = check_article(path, by_id[nid], lang, seen_t, seen_d)
         alt_map[url] = alts
         links_bad += check_links(path, p)
