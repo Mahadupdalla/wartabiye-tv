@@ -35,8 +35,25 @@ async function commons(q, env, byTitle) {
 }
 
 // ---- Openverse (Flickr, Wikimedia and other CC collections; no key)
+// The free registered app (secrets OPENVERSE_CLIENT_ID / OPENVERSE_CLIENT_SECRET) gets a fresh access token, which lasts
+// about 12 hours; anonymous calls are throttled hard (HTTP 429). A hand-made OPENVERSE_TOKEN still works until it expires.
+let ovToken = null, ovUntil = 0;
+async function openverseAuth(env) {
+  if (env.OPENVERSE_CLIENT_ID && env.OPENVERSE_CLIENT_SECRET) {
+    if (!ovToken || ovUntil < Date.now() + 60000) {
+      try {
+        const r = await fetch('https://api.openverse.org/v1/auth_tokens/token/', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ grant_type: 'client_credentials', client_id: env.OPENVERSE_CLIENT_ID, client_secret: env.OPENVERSE_CLIENT_SECRET }) });
+        const d = r.ok ? await r.json() : {};
+        ovToken = d.access_token || null; ovUntil = Date.now() + (d.access_token ? (Number(d.expires_in) || 3600) * 1000 : 600000);
+      } catch { ovToken = null; ovUntil = Date.now() + 600000; }
+    }
+    if (ovToken) return { authorization: 'Bearer ' + ovToken };
+  }
+  return env.OPENVERSE_TOKEN ? { authorization: 'Bearer ' + env.OPENVERSE_TOKEN } : {};
+}
 async function openverse(q, env) {
-  const h = env.OPENVERSE_TOKEN ? { authorization: 'Bearer ' + env.OPENVERSE_TOKEN } : {};
+  const h = await openverseAuth(env);
   const d = await getJSON('https://api.openverse.org/v1/images/?' + new URLSearchParams({ q, page_size: '20', license_type: 'commercial,modification', mature: 'false', category: 'photograph' }), h);
   return (d.results || []).filter(x => x.url && x.foreign_landing_url).map(x => {
     const l = String(x.license || '').toLowerCase();
@@ -229,7 +246,7 @@ async function dvids(q, env) {
 // (history/culture only), gov = government/space agencies. ttl = seconds a search answer may be cached.
 export const PROVIDERS = {
   commons: { name: 'Wikimedia Commons', kind: 'archive', keys: [], trust: 0.9, perMinute: 30, ttl: 3600, store: 'download', search: commons },
-  openverse: { name: 'Openverse', kind: 'archive', keys: [], optionalKeys: ['OPENVERSE_TOKEN'], trust: 0.8, perMinute: 5, ttl: 3600, store: 'download', search: openverse },
+  openverse: { name: 'Openverse', kind: 'archive', keys: [], optionalKeys: ['OPENVERSE_CLIENT_ID', 'OPENVERSE_CLIENT_SECRET', 'OPENVERSE_TOKEN'], trust: 0.8, perMinute: 5, ttl: 3600, store: 'download', search: openverse },
   flickr: { name: 'Flickr (CC / public domain)', kind: 'archive', keys: ['FLICKR_API_KEY'], trust: 0.8, perMinute: 60, ttl: 3600, store: 'download', search: flickr, keyHelp: 'Only Flickr Pro accounts can request an API key; ask for a commercial key (the site carries adverts).' },
   nasa: { name: 'NASA Image Library', kind: 'gov', keys: [], trust: 0.95, perMinute: 60, ttl: 86400, store: 'download', search: nasa },
   loc: { name: 'Library of Congress', kind: 'archive', keys: [], trust: 0.95, perMinute: 20, ttl: 86400, store: 'download', search: loc },
