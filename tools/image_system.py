@@ -300,9 +300,14 @@ def _json(p, default):
 
 
 def load_settings():
-    s = {'noPhoto': 'hold', 'providers': ['wikipedia', 'commons', 'openverse', 'unsplash', 'pexels', 'pixabay'],
+    s = {'noPhoto': 'hold', 'providers': ['wikipedia', 'commons', 'openverse', 'flickr', 'pexels', 'pixabay'],
          'minWidth': 800, 'minScore': 0.6, 'stockForPeople': False, 'aiIllustrations': False}
     s.update(_json(SETTINGS, {}))
+    # Flickr (30 Dec 2026) right after Openverse even when the saved list is older; Unsplash never (hotlinking, see above)
+    pr = [x for x in s['providers'] if x != 'unsplash']
+    if 'flickr' not in pr:
+        pr.insert(pr.index('openverse') + 1 if 'openverse' in pr else len(pr), 'flickr')
+    s['providers'] = pr
     s['noPhoto'] = 'hold'   # owner's rule of 21 Nov 2026: no image, no publication (the category graphic is never used)
     return s
 
@@ -1284,18 +1289,113 @@ def search_pexels(q, limit=10):
              'width': x.get('width'), 'height': x.get('height'), 'date': None} for x in res]
 
 
+_PIXABAY_CACHE = os.path.join(tempfile.gettempdir(), 'wtv-pixabay-cache.json')
+
+
 def search_pixabay(q, limit=10):
     key = os.environ.get('PIXABAY_API_KEY')
     if not key:
         return []
-    d = fetch('https://pixabay.com/api/?' + urllib.parse.urlencode({'key': key, 'q': q[:100], 'per_page': max(3, limit), 'image_type': 'photo', 'safesearch': 'true'}), tries=2)
+    # Pixabay's API terms: cache each search for 24 hours, and download the photo to our own server (attach() does)
+    cache = _json(_PIXABAY_CACHE, {})
+    ck = f'{q[:100]}|{limit}'
+    hit = cache.get(ck)
+    if hit and time.time() - hit.get('at', 0) < 86400:
+        d = hit.get('body')
+    else:
+        d = fetch('https://pixabay.com/api/?' + urllib.parse.urlencode({'key': key, 'q': q[:100], 'per_page': max(3, limit), 'image_type': 'photo', 'safesearch': 'true'}), tries=2)
+        if d:
+            cache = {k: v for k, v in cache.items() if time.time() - v.get('at', 0) < 86400}
+            cache[ck] = {'at': time.time(), 'body': d}
+            try:
+                with open(_PIXABAY_CACHE, 'w', encoding='utf-8') as f:
+                    json.dump(cache, f)
+            except OSError:
+                pass
     res = json.loads(d).get('hits', []) if d else []
     return [{'provider': 'pixabay', 'sourceType': 'stock', 'source': 'Pixabay', 'ref': 'pixabay:' + str(x['id']), 'title': x.get('tags') or '',
              'tags': x.get('tags'), 'author': x.get('user'), 'license': 'Pixabay Content License', 'pageUrl': x.get('pageURL'),
              'directUrl': x.get('largeImageURL'), 'width': x.get('imageWidth'), 'height': x.get('imageHeight'), 'date': None} for x in res]
 
 
-PROVIDERS = {'wikipedia': search_wikipedia, 'wikidata': search_wikidata, 'commons': search_commons, 'openverse': search_openverse, 'unsplash': search_unsplash, 'pexels': search_pexels, 'pixabay': search_pixabay}
+# ------------------------------------------------------------------------------------------------ Flickr (owner, 30 Dec 2026)
+# "hada kuwee dooranaa sawir kasta aan kaheleeno": a second big source of free news photos besides Wikimedia and Openverse,
+# on its own host and limits (api.flickr.com, 3,600 calls an hour per key). Only with the secret FLICKR_API_KEY; without it
+# this source is skipped and the others work as before. Rules from the Flickr API terms (flickr.com/services/api/tos):
+#  - Wartabiye TV carries adverts, so it uses a COMMERCIAL key, and only photos whose licence allows commercial use;
+#  - every photo keeps its owner's licence and credit (photographer / Flickr, licence and a link to the photo page);
+#  - the site shows "This product uses the Flickr API but is not endorsed or certified by SmugMug, Inc." (terms page).
+# Licence ids of flickr.photos.licenses.getInfo that allow commercial use AND changes (cropping). NC and ND are never asked.
+FLICKR_LICENSES = {'4': ('CC BY 2.0', 'https://creativecommons.org/licenses/by/2.0/'),
+                   '5': ('CC BY-SA 2.0', 'https://creativecommons.org/licenses/by-sa/2.0/'),
+                   '7': ('No known copyright restrictions', 'https://www.flickr.com/commons/usage/'),
+                   '8': ('U.S. Government Work', 'https://www.usa.gov/government-copyright'),
+                   '9': ('CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'),
+                   '10': ('Public Domain Mark 1.0', 'https://creativecommons.org/publicdomain/mark/1.0/'),
+                   '11': ('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'),
+                   '12': ('CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/')}
+# official accounts searched FIRST for Somalia / Horn of Africa stories (their own photos of the people and events):
+# AU mission in Somalia (AMISOM, ATMIS, AUSSOM), US AFRICOM, US State Department, the White House
+FLICKR_OFFICIAL = {'61765479@N08': 'AMISOM / ATMIS / AUSSOM Public Information', '44606090@N06': 'United States Africa Command',
+                   '9364837@N06': 'U.S. Department of State', '202101414@N05': 'The White House'}
+SOMALIA_WORDS = ('somalia', 'somali', 'mogadishu', 'muqdisho', 'soomaali', 'puntland', 'jubaland', 'kismayo', 'baidoa', 'galmudug',
+                 'hirshabelle', 'somaliland', 'hargeisa', 'beledweyne', 'garowe', 'al-shabaab', 'shabaab', 'amisom', 'atmis', 'aussom')
+
+
+def flickr_candidate(x):
+    lic = FLICKR_LICENSES.get(str(x.get('license')))
+    if not lic:
+        return None
+    # the largest copy the account shares: k (2048), h (1600), l (1024), c (800); the original only if nothing else
+    size = next((z for z in ('k', 'h', 'l', 'c', 'o') if x.get('url_' + z)), None)
+    if not size:
+        return None
+    owner = str(x.get('owner') or '')
+    official = owner in FLICKR_OFFICIAL or any(fold(x.get('ownername')) == fold(a) for o in load_sources().get('official', [])
+                                               for a in [o.get('name')] + list(o.get('accounts', [])))
+    taken = str(x.get('datetaken') or '')[:10]
+    if not re.match(r'(19|20)\d\d-\d\d-\d\d$', taken) or str(x.get('datetakenunknown') or '0') == '1':
+        up = str(x.get('dateupload') or '')
+        taken = datetime.fromtimestamp(int(up), timezone.utc).strftime('%Y-%m-%d') if up.isdigit() else None
+    desc = x.get('description')
+    desc = desc.get('_content') if isinstance(desc, dict) else desc
+    return {'provider': 'flickr', 'sourceType': 'official' if official else 'openverse', 'official': official, 'source': 'Flickr',
+            'ref': 'flickr:' + str(x['id']), 'title': x.get('title') or '', 'description': re.sub(r'<[^>]+>', ' ', str(desc or ''))[:600],
+            'tags': x.get('tags') or '', 'author': x.get('ownername') or FLICKR_OFFICIAL.get(owner) or owner, 'owner': x.get('ownername') or None,
+            'license': lic[0], 'licenseUrl': lic[1], 'pageUrl': f"https://www.flickr.com/photos/{x.get('pathalias') or owner}/{x['id']}",
+            'directUrl': x['url_' + size], 'width': int(x.get('width_' + size) or 0) or None, 'height': int(x.get('height_' + size) or 0) or None,
+            'date': taken, 'thumb': x.get('url_q') or x.get('url_c')}
+
+
+def search_flickr(q, limit=20, somalia=None):
+    key = (os.environ.get('FLICKR_API_KEY') or '').strip()
+    if not key or str(q).startswith('cat:'):
+        return []
+    if somalia is None:
+        somalia = any(w in fold(q) for w in SOMALIA_WORDS)
+    base = {'method': 'flickr.photos.search', 'api_key': key, 'text': q, 'license': ','.join(FLICKR_LICENSES), 'sort': 'relevance',
+            'content_types': '0', 'media': 'photos', 'safe_search': '1', 'per_page': str(min(limit, 30)), 'format': 'json',
+            'nojsoncallback': '1', 'extras': 'description,license,date_taken,date_upload,owner_name,path_alias,tags,url_q,url_c,url_l,url_h,url_k,url_o'}
+    out, seen = [], set()
+    for user in (list(FLICKR_OFFICIAL) if somalia else []) + [None]:
+        args = dict(base, **({'user_id': user, 'per_page': '10'} if user else {}))
+        d = fetch('https://api.flickr.com/services/rest/?' + urllib.parse.urlencode(args), tries=2, wait=3)
+        try:
+            d = json.loads(d) if d else {}
+        except ValueError:
+            d = {}
+        if d.get('stat') == 'fail':
+            print(f"  flickr: {d.get('message')} (code {d.get('code')})", file=sys.stderr)
+            break   # a wrong or blocked key: the other sources keep working
+        for x in (d.get('photos') or {}).get('photo') or []:
+            c = flickr_candidate(x) if x.get('id') not in seen else None
+            if c:
+                seen.add(x['id'])
+                out.append(c)
+    return out
+
+
+PROVIDERS = {'wikipedia': search_wikipedia, 'wikidata': search_wikidata, 'commons': search_commons, 'openverse': search_openverse, 'flickr': search_flickr, 'unsplash': search_unsplash, 'pexels': search_pexels, 'pixabay': search_pixabay}
 KEYS = {'unsplash': 'UNSPLASH_ACCESS_KEY', 'pexels': 'PEXELS_API_KEY', 'pixabay': 'PIXABAY_API_KEY'}
 
 
@@ -1304,6 +1404,10 @@ def providers_status():
     # 30 Dec 2026: Openverse works without a key but throttles anonymous clients (HTTP 429); say which one is in use
     registered = (os.environ.get('OPENVERSE_CLIENT_ID') and os.environ.get('OPENVERSE_CLIENT_SECRET')) or os.environ.get('OPENVERSE_TOKEN')
     st['openverse'] = 'ready (registered)' if registered else 'ready (anonymous: add OPENVERSE_CLIENT_ID and OPENVERSE_CLIENT_SECRET)'
+    st['flickr'] = 'ready' if (os.environ.get('FLICKR_API_KEY') or '').strip() else 'skipped (add the secret FLICKR_API_KEY)'
+    # Unsplash's API terms ask that its photos be shown from Unsplash's own servers (hotlinking); the site keeps its own copy
+    # of every photo, so Unsplash is not searched automatically (30 Dec 2026)
+    st['unsplash'] = 'off (Unsplash requires hotlinking; the site keeps its own copy of each photo)'
     return st
 
 
@@ -1336,6 +1440,8 @@ def gather(S, queries, providers=None):
     if 'wikipedia' in providers and 'wikidata' not in providers:
         providers.insert(providers.index('wikipedia') + 1, 'wikidata')
     exact = {x.strip().lower() for x in list(S.get('people') or []) + list(S.get('orgs') or [])}
+    # a Somalia story asks the official Flickr accounts (AU mission, AFRICOM, State Department) first
+    somalia = any(w in fold(' '.join(str(x) for x in list(S.get('places') or []) + list(S.get('orgs') or []))) for w in SOMALIA_WORDS)
     seen, out = set(), []
     for q in queries:
         for p in providers:
@@ -1348,7 +1454,7 @@ def gather(S, queries, providers=None):
             if p in KEYS and S['people'] and not settings.get('stockForPeople'):
                 continue  # stock photos never show the real people of a news story
             try:
-                res = PROVIDERS[p](q)
+                res = search_flickr(q, somalia=somalia) if p == 'flickr' else PROVIDERS[p](q)
             except Exception as e:
                 print(f'  {p}: search failed ({e})', file=sys.stderr)
                 res = []
@@ -2606,7 +2712,7 @@ def _pick_subject(n, budget_s=90):
         if time.time() - t0 > budget_s:
             break
         words = CLUB_WORDS if kind == 'club' else SCENE_WORDS
-        cands = gather(S, qs, ['commons', 'openverse'])
+        cands = gather(S, qs, ['commons', 'openverse', 'flickr'])
         _, ranked = rank(n, cands)
         if kind == 'venue':
             goods = []

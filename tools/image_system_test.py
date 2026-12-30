@@ -735,6 +735,57 @@ if _old_tok is None:
     os.environ.pop('WIKIMEDIA_API_TOKEN', None)
 else:
     os.environ['WIKIMEDIA_API_TOKEN'] = _old_tok
+# Flickr (30 Dec 2026): skipped without a key; only commercial-use licences; official Somalia accounts first; a usable record
+_old_fk = os.environ.pop('FLICKR_API_KEY', None)
+_calls = []
+check('flickr: no key -> skipped, no call', IS.search_flickr('Hamza Abdi Barre') == [] and not _calls)
+os.environ['FLICKR_API_KEY'] = 'test-key'
+_fl_photo = lambda i, lic, owner='12345@N00', name='Jane Doe': {
+    'id': str(i), 'owner': owner, 'ownername': name, 'title': 'Hamza Abdi Barre in Mogadishu', 'license': lic,
+    'description': {'_content': 'Prime Minister <b>Hamza Abdi Barre</b>'}, 'datetaken': '2026-12-20 10:00:00', 'datetakenunknown': '0',
+    'dateupload': '1766300000', 'pathalias': None, 'tags': 'somalia', 'url_l': f'https://live.staticflickr.com/1/{i}_b.jpg',
+    'width_l': '1024', 'height_l': '683', 'url_k': f'https://live.staticflickr.com/1/{i}_k.jpg', 'width_k': '2048', 'height_k': '1365'}
+
+
+def _ff(url, out=None, **kw):
+    _calls.append(url)
+    q = dict(IS.urllib.parse.parse_qsl(IS.urllib.parse.urlsplit(url).query))
+    if q.get('user_id') == '61765479@N08':
+        return json.dumps({'stat': 'ok', 'photos': {'photo': [_fl_photo(1, '9', '61765479@N08', 'AMISOM Public Information')]}})
+    if q.get('user_id'):
+        return json.dumps({'stat': 'ok', 'photos': {'photo': []}})
+    # a non-commercial photo slipped in is dropped by the adapter too
+    return json.dumps({'stat': 'ok', 'photos': {'photo': [_fl_photo(1, '9'), _fl_photo(2, '4'), _fl_photo(3, '2')]}})
+
+
+IS.fetch = _ff
+res = IS.search_flickr('Hamza Abdi Barre Mogadishu')
+lic_ok = all(set(dict(IS.urllib.parse.parse_qsl(IS.urllib.parse.urlsplit(u).query))['license'].split(',')) <= {'4', '5', '7', '8', '9', '10', '11', '12'} for u in _calls)
+check('flickr: asks only commercial-use licences', lic_ok)
+check('flickr: Somalia story asks the official accounts first', len(_calls) == len(IS.FLICKR_OFFICIAL) + 1 and 'user_id' in _calls[0] and 'user_id' not in _calls[-1])
+check('flickr: drops NC photos and duplicates', [c['ref'] for c in res] == ['flickr:1', 'flickr:2'])
+c0 = res[0] if res else {}
+check('flickr: official account marked official', c0.get('official') is True and c0.get('sourceType') == 'official')
+check('flickr: largest size, page and licence', c0.get('width') == 2048 and c0.get('pageUrl') == 'https://www.flickr.com/photos/61765479@N08/1'
+      and c0.get('license') == 'CC0 1.0' and c0.get('date') == '2026-12-20')
+c1 = res[1] if len(res) > 1 else {}
+r1 = {'sourceType': c1.get('sourceType'), 'pageUrl': c1.get('pageUrl'), 'photographer': c1.get('author'), 'source': 'Flickr', 'license': c1.get('license'), 'licenseUrl': c1.get('licenseUrl')}
+check('flickr: CC BY photo gets ATTRIBUTION_REQUIRED with its photographer', IS.status_of(r1) == 'ATTRIBUTION_REQUIRED' and c1.get('author') == 'Jane Doe')
+for i, (k, (nm, u)) in enumerate(IS.FLICKR_LICENSES.items()):
+    li = IS.licence_info(nm, u)
+    check(f'flickr licence {k} ({nm}) is free for commercial use', bool(li and li['free'] and li['commercial'] and li['modify']))
+_calls.clear()
+IS.search_flickr('Arsenal Emirates Stadium')
+check('flickr: other stories make one search only', len(_calls) == 1)
+IS.fetch = lambda url, out=None, **kw: json.dumps({'stat': 'fail', 'code': 100, 'message': 'Invalid API Key (Key has invalid format)'})
+check('flickr: bad key -> nothing, no crash', IS.search_flickr('Somalia') == [])
+check('flickr: in the provider order after Openverse', IS.load_settings()['providers'].index('flickr') == IS.load_settings()['providers'].index('openverse') + 1)
+check('unsplash: not searched automatically (hotlinking terms)', 'unsplash' not in IS.load_settings()['providers'])
+IS.fetch = _f
+if _old_fk is None:
+    os.environ.pop('FLICKR_API_KEY', None)
+else:
+    os.environ['FLICKR_API_KEY'] = _old_fk
 shutil.rmtree(tmp, ignore_errors=True)
 if fails:
     print(f'\n{len(fails)} image test(s) failed')
