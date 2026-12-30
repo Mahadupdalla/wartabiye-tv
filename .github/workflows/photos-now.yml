@@ -57,7 +57,7 @@ jobs:
             fi
             git commit -q -m "Sawirro: $new war oo sugayay sawir ayaa la helay sawir, waana la daabacay" || continue
             git reset -q --hard HEAD; git clean -qf data/lite data/story 2>/dev/null || true
-            ok=0; for d in 2 4 8 16; do git pull -q --rebase origin main && { sh tools/recheck_push.sh || { git reset -q --hard origin/main; break; }; } && git push -q origin HEAD:main && { ok=1; break; }; git rebase --abort >/dev/null 2>&1 || true; sleep $d; done
+            ok=0; sh tools/push_main.sh && ok=1
             [ "$ok" = 1 ] || { echo "::warning::push failed"; continue; }
             total=$((total + new))
             gh workflow run publish.yml --repo "${{ github.repository }}" --ref main || true
