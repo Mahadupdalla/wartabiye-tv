@@ -713,6 +713,13 @@ check('reuse: the thumbnail and the original of a Commons file are one photo',
 _reg = {'images': {'x': {'sources': ['https://upload.wikimedia.org/wikipedia/commons/d/d8/mogadishu_skyline_11th_picture.jpg'], 'uses': [{'article': 'old-story', 'current': True}]}}}
 check('reuse: a search result is refused before its download when another story uses its original',
       [c['article'] for c in IS.reuse_conflicts('new', None, ('https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Mogadishu_Skyline_11th_picture.jpg/1280px-Mogadishu_Skyline_11th_picture.jpg',), (), _reg)] == ['old-story'])
+_reg2 = {'images': {'y': {'sources': ['https://commons.wikimedia.org/wiki/File:PM.jpg'], 'uses': [{'article': '2026-12-01-old', 'current': True}]}}}
+_u = ('https://commons.wikimedia.org/wiki/File:PM.jpg',)
+check('reuse: a file photo used 7+ days earlier may be used again (30 Dec 2026)', IS.reuse_conflicts('2026-12-30-new', None, _u, (), _reg2, gap=True) == [])
+check('reuse: a photo used less than 7 days earlier is still refused', len(IS.reuse_conflicts('2026-12-05-new', None, _u, (), _reg2, gap=True)) == 1)
+check('reuse: without gap every earlier use counts', len(IS.reuse_conflicts('2026-12-30-new', None, _u, (), _reg2)) == 1)
+_reg2['images']['y']['uses'].append({'article': '2026-12-27-recent', 'current': True})
+check('reuse: one recent use is enough to refuse', len(IS.reuse_conflicts('2026-12-30-new', None, _u, (), _reg2, gap=True)) == 2)
 IS.fetch = _f
 IS.gather, IS.rank = _g, _r
 shutil.rmtree(tmp, ignore_errors=True)

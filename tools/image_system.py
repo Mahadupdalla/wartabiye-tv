@@ -474,7 +474,7 @@ def commons_file_key(u):
     return 'commons-file:' + m.group(1) if m else None
 
 
-def reuse_conflicts(nid, path=None, urls=(), continuing=(), reg=None):
+def reuse_conflicts(nid, path=None, urls=(), continuing=(), reg=None, gap=False):
     """Other articles that used this photo (same file content, near-identical picture or same source link)."""
     reg = reg or build_registry(save=False)
     sh = sha256(path) if path and os.path.isfile(path) else None
@@ -495,7 +495,26 @@ def reuse_conflicts(nid, path=None, urls=(), continuing=(), reg=None):
         for u in e.get('uses', []):
             if u.get('article') != nid and u.get('article') not in continuing:
                 out.append({'article': u.get('article'), 'why': why, 'current': u.get('current', False), 'title': u.get('title')})
+    if gap:
+        # 30 Dec 2026 (owner: "sawiro dambe masugayan", no story may wait for a photo again): 631 drafts waited, most of
+        # them because every free photo of their person (the Prime Minister, Fartaag, Pochettino...) was already used by
+        # another story. A file photo of the right person may be used again once REUSE_GAP_DAYS have passed since every
+        # other story that shows it, so the same picture is never on the site twice in the same days.
+        if any(_days_apart(nid, c['article']) < REUSE_GAP_DAYS for c in out):
+            return out
+        return []
     return out
+
+
+REUSE_GAP_DAYS = 7
+
+
+def _days_apart(a, b):
+    """Days between two stories, read from their ids (YYYY-MM-DD-...); 0 when a date cannot be read (= too close)."""
+    try:
+        return abs((datetime.fromisoformat(str(a)[:10]) - datetime.fromisoformat(str(b)[:10])).days)
+    except ValueError:
+        return 0
 
 
 # ------------------------------------------------------------------------------------------------ matching
@@ -765,7 +784,7 @@ def score(S, c, nid=None, reg=None, continuing=(), kind='illustrative', min_widt
         why.append(f'too small ({w} px wide, at least {min_width} px)')
     parts['quality'] = 1.0 if w >= 1600 else 0.9 if w >= 1200 else 0.7 if w >= min_width else 0.5 if not w else 0.0
     # earlier use on Wartabiye TV
-    conf = reuse_conflicts(nid, None, (c.get('pageUrl'), c.get('directUrl')), continuing, reg) if reg is not None else []
+    conf = reuse_conflicts(nid, None, (c.get('pageUrl'), c.get('directUrl')), continuing, reg, gap=True) if reg is not None else []
     parts['reuse'] = 0.0 if conf else 1.0
     if conf:
         why.append('already used by ' + conf[0]['article'] + (' (earlier story)' if not conf[0]['current'] else ''))
@@ -1635,7 +1654,7 @@ def attach(nid, cand, alt, alts=None, kind='illustrative', continuing=(), by='im
     try:
         if w < settings['minWidth']:
             raise ValueError(f'too small ({w} px wide)')
-        conf = [c for c in reuse_conflicts(nid, tmp, (cand.get('pageUrl'), cand.get('directUrl')), continuing) if c['article'] != nid]
+        conf = [c for c in reuse_conflicts(nid, tmp, (cand.get('pageUrl'), cand.get('directUrl')), continuing, gap=True) if c['article'] != nid]
         if conf:
             raise ValueError(f"this picture is already used by {conf[0]['article']} ({conf[0]['why']}); every story needs its own photo "
                              '(use --continuing <id> only for the same continuing story)')
