@@ -7,6 +7,9 @@ The minute is counted from the slot time (Africa/Nairobi, +03:00).
 """
 import argparse
 import datetime as dt
+import os
+import subprocess
+import sys
 
 LIMIT = 40          # hourly schedule limit (minute 40 from the slot, 25 Dec 2026)
 NEED_TRIED = 20
@@ -21,6 +24,7 @@ ap.add_argument("--tried", type=int, required=True, help="sportsFootballTried")
 ap.add_argument("--wide", type=int, required=True, help="wide searches done")
 ap.add_argument("--second", type=int, required=True, help="second-round candidates looked at")
 ap.add_argument("--other", type=int, required=True, help="other-sports (not football) stories among --sports")
+ap.add_argument("--not-dup", action="append", default=[], help="a new sports file checked by hand: real new facts, not a repeat")
 ap.add_argument("--pool-done", action="store_true", help="every real-news football item in the pool was tried")
 a = ap.parse_args()
 
@@ -30,6 +34,18 @@ slot = now.replace(hour=h, minute=m, second=0, microsecond=0)
 if slot > now:
     slot -= dt.timedelta(days=1)
 minute = int((now - slot).total_seconds() // 60)
+
+# Same-event check (14:18 run of 30 Dec 2026 wrote Benfica 3-1 Sporting a second time).
+dup_cmd = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "sports_dupes.py")]
+for f in a.not_dup:
+    dup_cmd += ["--not-dup", f]
+dup = subprocess.run(dup_cmd, capture_output=True, text=True)
+if dup.stdout.strip() and dup.stdout.strip() != "no duplicates":
+    print(dup.stdout.strip())
+if dup.returncode == 1:
+    print("GATE FAIL (duplicate): a sports story of this run repeats a result already in today's or yesterday's stories (see DUPLICATE? above). "
+          "Delete the new file and lower --sports by one; only if it has real new facts, say so in its first sentence and add --not-dup <file>. Then run this check again.")
+    raise SystemExit(0)
 
 football = a.sports - a.other
 limit = min(3, football // 4)
