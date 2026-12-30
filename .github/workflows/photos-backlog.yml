@@ -1,4 +1,5 @@
 # Photos for the drafts already waiting in "Sugaya sawir" (owner's decision of 8 Dec 2026: all of them, about 925).
+# 30 Dec 2026: state key v3 so every waiting draft is searched again once a file photo may be reused after 7 days.
 # Every 2 hours, for up to 100 minutes: each draft gets a real photo of its person, then of its club / city / capital
 # (tools/image_system.py photos-backlog). No card (owner, 8 Dec 2026 15:16): a draft without a real photo keeps waiting. Published in groups of ~10,
 # with the same site checks as every other publish. Stops by itself once no draft waits only for a photo.
@@ -25,8 +26,8 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: /tmp/backlog-state.json
-          key: backlog-state-v2-${{ github.run_id }}
-          restore-keys: backlog-state-v2-
+          key: backlog-state-v3-${{ github.run_id }}
+          restore-keys: backlog-state-v3-
       - name: Photos for waiting drafts, published in small groups
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,7 +65,7 @@ jobs:
         continue-on-error: true
         with:
           path: /tmp/backlog-state.json
-          key: backlog-state-v2-${{ github.run_id }}
+          key: backlog-state-v3-${{ github.run_id }}
       - name: Start the next run (GitHub did not start the 2-hour schedule on 8 Dec 2026)
         if: ${{ !cancelled() }}
         env:
