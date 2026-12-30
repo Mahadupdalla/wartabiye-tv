@@ -128,7 +128,9 @@ for n in items:
     d = _dh.get(nid) if n.get('imageKind') != 'story-card' else None   # cards share one layout; each has its own headline
     cont = set(((json.load(open(os.path.join(root, 'data', 'news', nid + '.json'), encoding='utf-8')).get('imageRights') or {}).get('continuing') or [])) if d and os.path.exists(os.path.join(root, 'data', 'news', nid + '.json')) else set()
     for other, d2 in _dh.items():
-        if d and other != nid and other not in cont and other not in _cards and _IS.hamming(d, d2) <= _IS.NEAR:
+        # a file photo may be used again 7+ days apart (tools/image_system.py REUSE_GAP_DAYS, 30 Dec 2026)
+        if d and other != nid and other not in cont and other not in _cards and _IS.hamming(d, d2) <= _IS.NEAR \
+                and _IS._days_apart(nid, other) < _IS.REUSE_GAP_DAYS:
             errors.append(f'{nid}: photo is a near-identical copy of the photo of {other} (every story needs its own photo)'); break
 with_img = sum(1 for n in items if n.get('image'))
 print(f'articles={len(items)} with_image={with_img} placeholder={len(items)-with_img}')
