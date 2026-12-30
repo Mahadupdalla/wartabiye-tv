@@ -68,6 +68,14 @@ def _src_key(u):
     keep = [kv for kv in q.split('&') if kv and kv.split('=')[0].lower() in ('curid', 'title', 'id', 'oldid', 'v', 'photo', 'image')]
     return (base + ('?' + '&'.join(sorted(keep)) if keep else '')) or None
 users = {}
+def _days_apart(a, b):
+    from datetime import date
+    try:
+        return abs((date.fromisoformat(str(a.get('id'))[:10]) - date.fromisoformat(str(b.get('id'))[:10])).days)
+    except ValueError:
+        return 0
+
+
 for n in items:
     for key in (n.get('image'), _src_key(n.get('imageSourceUrl'))):
         if key and not key.startswith('img/category/'): users.setdefault(key, []).append(n)
@@ -79,8 +87,11 @@ for n in items:
         continue
     if not n.get('image'): errors.append(f"{n.get('id')}: published without its own photo (should be a draft under Sugaya sawir)")
     for key in (n.get('image'), _src_key(n.get('imageSourceUrl'))):
-        if key and len(users.get(key, [])) > 1:
-            errors.append(f"{n.get('id')}: photo {key} is also used by " + ', '.join(o.get('id', '?') for o in users[key] if o is not n))
+        # the same SOURCE photo may be used again by a story 7+ days apart (tools/image_system.py REUSE_GAP_DAYS,
+        # 30 Dec 2026: a file photo of the right person after all of them were used); the same FILE never
+        others = [o for o in users.get(key, []) if o is not n and (key == n.get('image') or _days_apart(n, o) < 7)]
+        if key and others:
+            errors.append(f"{n.get('id')}: photo {key} is also used by " + ', '.join(o.get('id', '?') for o in others))
 # image system (tools/image_system.py, from RULE_FROM): an automatic article's photo must have confirmed usage rights
 # (VERIFIED / ATTRIBUTION REQUIRED) or be the category graphic; no agency photo, no non-commercial or no-changes licence,
 # no near-identical copy of another story's photo, AI illustrations only when switched on and never on breaking news
