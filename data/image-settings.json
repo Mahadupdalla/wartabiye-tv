@@ -1,7 +1,13 @@
 {
-  "about": "Image rules for every article (tools/image_system.py, /admin/ -> Image sources). noPhoto: what happens when no accurate photo with usable rights is found: 'category-graphic' = publish with the WARTABIYE TV graphic of the category (labelled as a category graphic, never as a photo of the event); 'hold' = keep the story as a draft in Sugaya sawir. Stock photos (Unsplash, Pexels, Pixabay) are never used for stories about named people. AI illustrations stay off until a provider is set up.",
+  "about": "Image rules for every article (tools/image_system.py, /admin/ -> Image sources). noPhoto: what happens when no accurate photo with usable rights is found: 'category-graphic' = publish with the WARTABIYE TV graphic of the category (labelled as a category graphic, never as a photo of the event); 'hold' = keep the story as a draft in Sugaya sawir. Flickr (FLICKR_API_KEY, commercial-use licences only) is searched after Openverse. Unsplash is not searched automatically (its API terms require hotlinking; the site keeps its own copy). Stock photos (Pexels, Pixabay) are never used for stories about named people. AI illustrations stay off until a provider is set up.",
   "noPhoto": "category-graphic",
-  "providers": ["commons", "openverse", "unsplash", "pexels", "pixabay"],
+  "providers": [
+    "commons",
+    "openverse",
+    "flickr",
+    "pexels",
+    "pixabay"
+  ],
   "minWidth": 800,
   "minScore": 0.6,
   "stockForPeople": false,
