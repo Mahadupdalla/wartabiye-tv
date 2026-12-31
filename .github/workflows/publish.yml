@@ -94,6 +94,10 @@ jobs:
             [ "$d" = 0 ] || sleep "$d"
           done
           echo "::error::could not push the built files to main"; exit 1
+      - name: Move the GitHub Pages branch ("site") to this version (only when Pages builds that branch; tools/pages_deploy.sh)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/pages_deploy.sh sync "${{ steps.commit.outputs.sha }}" || true
       - name: Pack the built site for GitHub Pages (only when Pages is deployed by Actions; tools/pages_deploy.sh)
         id: pack
         env:
