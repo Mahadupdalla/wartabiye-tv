@@ -786,6 +786,39 @@ if _old_fk is None:
     os.environ.pop('FLICKR_API_KEY', None)
 else:
     os.environ['FLICKR_API_KEY'] = _old_fk
+# DVIDS (31 Dec 2026): skipped without a key; public-domain record; "courtesy"/copyright photos dropped
+_old_dk = os.environ.pop('DVIDS_API_KEY', None)
+check('dvids: no key -> skipped', IS.search_dvids('Somalia') == [])
+os.environ['DVIDS_API_KEY'] = 'test-key'
+
+
+def _fd(url, out=None, **kw):
+    q = dict(IS.urllib.parse.parse_qsl(IS.urllib.parse.urlsplit(url).query))
+    if '/search' in url:
+        return json.dumps({'results': [{'id': 'image:1', 'title': 'AUSSOM troops in Mogadishu', 'url': 'https://www.dvidshub.net/image/1/x',
+                                        'unit_name': 'U.S. Africa Command', 'credit': 'Sgt. A B'},
+                                       {'id': 'image:2', 'title': 'Courtesy photo', 'url': 'https://www.dvidshub.net/image/2/y', 'credit': 'Courtesy photo'}]})
+    i = q.get('id')
+    return json.dumps({'results': {'image': f'https://d1.cloudfront.net/{i}.jpg', 'dimensions': {'width': 3000, 'height': 2000},
+                                   'credit': [{'name': 'Sgt. A B' if i == 'image:1' else 'Courtesy photo'}], 'date': '2026-12-20T10:00:00Z',
+                                   'description': 'Soldiers in Mogadishu, Somalia'}})
+
+
+IS.fetch = _fd
+res = IS.search_dvids('Mogadishu')
+check('dvids: drops courtesy photos', [c['ref'] for c in res] == ['dvids:image:1'])
+d0 = res[0] if res else {}
+li = IS.licence_info(d0.get('license'), d0.get('licenseUrl'))
+check('dvids: public domain, official, photographer and unit', bool(li and li['free'] and li['commercial']) and d0.get('official') and d0.get('author') == 'Sgt. A B'
+      and 'Africa Command' in d0.get('source', '') and d0.get('width') == 3000 and d0.get('date') == '2026-12-20')
+r0 = {'sourceType': 'official', 'pageUrl': d0.get('pageUrl'), 'photographer': d0.get('author'), 'source': d0.get('source'), 'license': d0.get('license')}
+check('dvids: status VERIFIED', IS.status_of(r0) == 'VERIFIED')
+check('dvids: in the provider order after Flickr', IS.load_settings()['providers'].index('dvids') == IS.load_settings()['providers'].index('flickr') + 1)
+IS.fetch = _f
+if _old_dk is None:
+    os.environ.pop('DVIDS_API_KEY', None)
+else:
+    os.environ['DVIDS_API_KEY'] = _old_dk
 shutil.rmtree(tmp, ignore_errors=True)
 if fails:
     print(f'\n{len(fails)} image test(s) failed')

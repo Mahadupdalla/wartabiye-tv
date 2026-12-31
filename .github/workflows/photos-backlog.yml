@@ -37,6 +37,7 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          DVIDS_API_KEY: ${{ secrets.DVIDS_API_KEY }}
         run: |
           # the rebase before each push needs a committer too (first run, 8 Dec 2026: "empty ident name", nothing pushed)
           git config user.name wartabiye-bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
