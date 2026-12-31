@@ -1,0 +1,42 @@
+#!/bin/sh
+# Push the news run's commit to main without ever pushing git conflict markers (31 Dec 2026: the 13:18 and 14:18 runs
+# got a rejected push, ran `git pull --rebase`, and the clash left "<<<<<<< HEAD" lines in data/news.json, data/lite/,
+# data/story/ and some articles, which were pushed and broke the site until a clean re-push).
+#   sh tools/news_push.sh
+# On a rejected push it rebases on the newest main. Where both sides changed the same file, main's version is kept
+# (it holds the photo jobs' and the owner's newer work) except data/status.json and data/world/status.json, which keep
+# this run's version; then every generated file is BUILT AGAIN with tools/build_news.py instead of being merged.
+# Before every push it refuses any file with conflict markers. Exit 0 pushed; 1 network/push kept failing;
+# 3 conflict markers found (nothing pushed: fix the named files, never push them).
+GEN='data/news.json data/news-lite.json data/news-parts data/lite data/story'
+check() {
+  bad=$(python3 tools/conflict_markers.py unpushed origin/main) || {
+    echo "STOP: conflict markers in: $bad"; echo "nothing was pushed"; exit 3; }
+}
+for d in 2 4 8 16 30 0; do
+  git fetch -q origin main || { [ "$d" = 0 ] && exit 1; sleep "$d"; continue; }
+  if ! git merge-base --is-ancestor origin/main HEAD; then
+    if ! git rebase -q origin/main >/dev/null 2>&1; then
+      # resolve every stop of the rebase: during a rebase "--ours" is main, "--theirs" is this run's commit
+      while [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ]; do
+        for f in $(git diff --name-only --diff-filter=U); do
+          case "$f" in
+            data/status.json|data/world/status.json) git checkout -q --theirs -- "$f" 2>/dev/null || git rm -q -- "$f" ;;
+            *) git checkout -q --ours -- "$f" 2>/dev/null || git rm -q -- "$f" ;;
+          esac
+          git add -- "$f" 2>/dev/null
+        done
+        GIT_EDITOR=true git rebase --continue >/dev/null 2>&1 || {
+          [ -z "$(git diff --name-only --diff-filter=U)" ] && GIT_EDITOR=true git rebase --skip >/dev/null 2>&1; }
+      done
+    fi
+    # the generated files are rebuilt from the articles, never merged
+    python3 tools/build_news.py >/dev/null || { echo "build_news failed after the rebase"; exit 1; }
+    git add -A $GEN 2>/dev/null
+    git diff --cached --quiet || git commit -q -m "$(git log -1 --format=%s | sed 's/: dib-u-dhis$//'): dib-u-dhis"
+  fi
+  check
+  git push -q origin HEAD:main && { echo "pushed $(git rev-parse --short HEAD)"; exit 0; }
+  [ "$d" = 0 ] || sleep "$d"
+done
+exit 1

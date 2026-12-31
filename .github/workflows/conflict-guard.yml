@@ -1,0 +1,60 @@
+# Safety net for git conflict markers on main (31 Dec 2026: the 13:18 and 14:18 news runs pushed data/news.json,
+# data/lite/, data/story/ and some articles with "<<<<<<< HEAD" lines after a clash on `git pull --rebase`; GitHub Pages
+# served the broken files until a clean re-push). The news run now pushes with tools/news_push.sh, which refuses
+# markers; this job catches any other push. Each file with markers goes back to its version before the push, the
+# generated files are built again by tools/build_news.py, and the publish workflow is started.
+name: Isku-dhac - ilaalin (conflict markers on main)
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: conflict-guard
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+      - name: Look for conflict markers in the files this push changed
+        id: scan
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          case "$BEFORE" in ''|0000000000000000000000000000000000000000) echo "no earlier commit"; exit 0 ;; esac
+          git checkout -q "$AFTER"
+          bad=$(python3 tools/conflict_markers.py range "$BEFORE" "$AFTER") && { echo "no conflict markers"; exit 0; }
+          echo "::warning::conflict markers pushed to main in: $(echo $bad)"
+          printf '%s\n' $bad > /tmp/bad.txt
+          echo "found=1" >> "$GITHUB_OUTPUT"
+      - name: Put the broken files back, build the generated files again, push
+        if: steps.scan.outputs.found == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git config user.name wartabiye-bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          for attempt in 1 2 3 4 5; do
+            git fetch -q origin main && git checkout -q -B main origin/main
+            # only the files that STILL have markers on the newest main (someone may have fixed them already)
+            still=$(python3 tools/conflict_markers.py files $(cat /tmp/bad.txt)) && { echo "already fixed on main"; exit 0; }
+            for f in $still; do
+              git checkout -q "$BEFORE" -- "$f" 2>/dev/null || git rm -q -- "$f"
+            done
+            python3 tools/build_news.py >/dev/null
+            git add -A data/news.json data/news-lite.json data/news-parts data/lite data/story $still 2>/dev/null
+            if python3 tools/conflict_markers.py staged >/dev/null && python3 tools/conflict_markers.py files $still >/dev/null; then :; else
+              echo "::error::markers still there after the repair"; exit 1; fi
+            git commit -q -m "Isku-dhac: calaamadaha isku-dhaca laga saaray, faylasha dib loo dhisay" || exit 0
+            git push -q origin HEAD:main && { gh workflow run publish.yml --ref main || true; exit 0; }
+            sleep $((attempt * 5))
+          done
+          echo "::error::could not push the repair"; exit 1
