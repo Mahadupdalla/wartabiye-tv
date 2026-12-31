@@ -21,6 +21,21 @@ galleries) and keeps the newest --max stories (default 200).
 import json, os, re, subprocess, sys
 
 NOISE = re.compile(r'(?i)\b(live|en directo|en vivo|in diretta|en direct|liveticker|how to watch|where to watch|d[oó]nde ver|dove vedere|o[uù] regarder|tv channel|horario|prono|pronostic|cuotas|quote|odds|betting|bet\b|tips|fantasy|quiz|gallery|galer[ií]a|fotogallery|in pictures|player ratings|pagelle|notes|ratings|podcast|video|quelle cha[iî]ne|[àa] quelle heure|netflix|serie del momento|pronos|promo|promo code|bonus|bonus bets|chollo|black friday|highlights|las fotos|le foto|1x1|once probable|probable xi|predicted line-?ups?|stock report|power rankings|papers)\b')
+# FEATURES (31 Dec 2026: the 18:18, 20:18 and 22:18 runs wrote 2, 6 and 2 sports stories; the top of the pool was year
+# reviews, profiles, predictions, previews, "vote now" and photo sets, and US college football tagged as football, so the
+# runs spent their tries on items that are never news). Such items stay in the pool but are marked "feature" and go last.
+FEATURE = re.compile(r"(?i)(\b(review|year|best|worst|moments|heroes|villains|retos?|resolutions?|lessons|predictions?|pronostici|prognose|wishes)\b.{0,25}\b20\d\d\b"
+                     r"|\b20\d\d\b.{0,12}\b(review|in review|recap|rewind|retrospective|in numbers|in pictures|resolutions?|predictions?|wrapped)\b"
+                     r"|\b(year|season|mid-season|half-season|decade) (in )?review\b|\bmid-season ratings\b|\bplayer ratings\b|\bwhat we learned\b"
+                     r"|\btalking points\b|\bbriefing\b|\bmailbag\b|\bwhiparound\b|\bteam of the (week|year|season)\b|\bplayer of the (month|week|matchweek|match|year)\b"
+                     r"|\bvote now\b|\bcompilation\b|\bwatch all\b|\bprofile\b|\btop \d+\b|\b\d+ (things|bold|moments|players to watch|talking)\b"
+                     r"|\bstarting xi changes\b|\bshould consider\b|\bpredicted\b|\bpreview\b|\bprevia\b|\bvorschau\b|\bavant-match\b"
+                     r"|\bprobabili formazioni\b|\bfoto a foto\b|\ben im[aá]genes\b|\bin immagini\b|\bin bildern\b|\ben images\b|\bopinion\b"
+                     r"|\bcolumn\b|\bgossip\b|\btransfer tiers\b|\bdealsheet\b|\bwould look\b|\bwho won the\b|\bhow good were\b"
+                     r"|\bcollege football\b|\bcfp\b|\btransfer portal\b|\bbowl\b|\bncaa\b|erfolgsjahr|jahresr[üu]ckblick|roll of honou?r|dream year"
+                     r"|ann[ée]e r[êe]v[ée]e|\bbilan (de l'ann[ée]e|20\d\d)|\bnel corso del 20\d\d|\b20\d\d (in|en) (cifras|chiffres|numeri|zahlen))")
+# American sports named only in the excerpt ("Utes", "Giants") are not football either
+AMERICAN = re.compile(r'(?i)college football|\bcfp\b|\bncaa\b|\bnfl\b|\bnba\b|\bnhl\b|\bmlb\b|quarterback|touchdown')
 # big leagues and clubs (FOOTBALL PRIORITY in tools/news_task_prompt.md): these go first inside each group of the pool
 BIG = re.compile(r'(?i)(premier league|la ?liga|serie a|bundesliga|ligue 1|champions league|europa league|saudi pro|afcon|world cup|mundial|coupe du monde|weltmeister|real madrid|barcelona|bar[cç]a|atl[eé]tico|manchester|man (city|utd|united)|liverpool|arsenal|chelsea|tottenham|spurs|bayern|dortmund|juventus|juve|inter\b|milan|napoli|psg|paris saint|al[- ]nassr|al[- ]hilal|al[- ]ittihad|ronaldo|messi|mbapp|haaland|salah|yamal|kane|bellingham|vin[ií]cius|guardiola|ancelotti|xabi|flick|slot\b|arteta|maresca|amorim|transfer|fichaj|wechsel|mercato|injur|lesi[oó]n|verletz|blessure|infortun)')
 
@@ -35,7 +50,8 @@ OTHER = re.compile(r'(?i)(\bnba\b|\bnfl\b|\bnhl\b|\bmlb\b|\bwnba\b|euroleague|eu
                    r'boxing|boxeo|boxe\b|\bboxen|\bufc\b|\bmma\b|fury|joshua|usyk|canelo|'
                    r'cricket|\bipl\b|golf|\bpga\b|ryder cup|rugby|six nations|cycling|ciclismo|cyclisme|radsport|tour de france|vuelta|giro d|'
                    r'athletics|atletismo|atletica|leichtathletik|marathon|maratón|ski\b|skiing|esqu[ií]|biathlon|swimming|nataci[oó]n|nuoto|'
-                   r'volley|pallavolo|handball|balonmano|darts|snooker|chess|ajedrez|hockey|olympi|olímpic|olimpic|esports|baseball|béisbol)')
+                   r'volley|pallavolo|handball|balonmano|darts|snooker|chess|ajedrez|hockey|olympi|olímpic|olimpic|esports|baseball|béisbol|'
+                   r'college football|\bcfp\b|\bncaa\b|transfer portal|\bbowl\b|pro bowl)')
 FOOTBALL = re.compile(r'(?i)(football|soccer|f[uú]tbol|calcio|fu[sß]ball|foot\b|\bgoal|\bgol\b|\btor\b|striker|midfielder|defender|goalkeeper|'
                       r'delantero|centrocampista|portero|attaccante|portiere|torwart|st[uü]rmer|gardien|attaquant|penalt|rigore|elfmeter|'
                       r'premier league|la ?liga|primera|segunda|serie a|serie b|bundesliga|ligue 1|ligue 2|eredivisie|champions|europa league|'
@@ -61,6 +77,8 @@ FOOTBALL_ONLY = {'The Guardian – Football', 'FIFA (official)', 'UEFA (official
 def sport_of(i):
     t = ' '.join(filter(None, [i.get('title'), (i.get('description') or '')[:200]]))
     if OTHER.search(i.get('title') or '') and not CLUBS.search(i.get('title') or ''):
+        return 'other'
+    if AMERICAN.search(t) and not CLUBS.search(i.get('title') or '') and (i.get('sourceName') or i.get('source')) not in FOOTBALL_ONLY:
         return 'other'
     if (i.get('sourceName') or i.get('source')) in FOOTBALL_ONLY or CLUBS.search(t) or FOOTBALL.search(t):
         return 'football'
@@ -173,6 +191,7 @@ def build_pool(cand, pool, hours):
     paired = sum(1 for i in items if i.get('pairCandidates'))
     for i in items:
         i['sport'] = sport_of(i)
+        if FEATURE.search(i.get('title') or ''): i['feature'] = True
     items.sort(key=lambda i: i.get('publishedAt') or '', reverse=True)
     items.sort(key=lambda i: 0 if BIG.search(i.get('title') or '') else 1)
     items.sort(key=lambda i: {'football': 0, 'unknown': 1}.get(i['sport'], 2))  # FOOTBALL 80%: football first inside each group
@@ -182,13 +201,15 @@ def build_pool(cand, pool, hours):
     official = lambda i: bool(re.search(r'(?i)\(official\)|^(uefa|fifa|caf|premier league|laliga|bundesliga|ligue 1|serie a)\b', i.get('sourceName') or ''))
     items.sort(key=lambda i: 0 if i.get('alsoReportedBy') else 1 if official(i) else 2 if i.get('pairCandidates') else 3)
     items.sort(key=lambda i: 1 if i.get('likelyOnSite') else 0)  # same names as a recent site article: last, check the event first
+    items.sort(key=lambda i: 1 if i.get('feature') else 0)  # reviews, profiles, previews, predictions: never news, after everything
+    feat = sum(1 for i in items if i.get('feature'))
     two = sum(1 for i in items if i.get('alsoReportedBy'))
     fb = sum(1 for i in items if i['sport'] == 'football'); ot = sum(1 for i in items if i['sport'] == 'other')
     json.dump({'builtAt': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), 'hours': float(hours),
                'dedupSeconds': round(time.time() - t0), 'twoSource': two, 'pairCandidates': paired, 'likelyOnSite': onsite,
-               'football': fb, 'otherSports': ot, 'items': items},
+               'features': feat, 'football': fb, 'otherSports': ot, 'items': items},
               open(pool, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print(f'sports pool: {len(items)} checked stories ({fb} football, {ot} other sports, {two} already reported by two or more outlets, {paired} with a likely second outlet to compare, {onsite} with the same names as a recent site article, put last) in {time.time() - t0:.0f} s -> {pool}')
+    print(f'sports pool: {len(items)} checked stories ({fb} football, {ot} other sports, {two} already reported by two or more outlets, {paired} with a likely second outlet to compare, {onsite} with the same names as a recent site article, put last, {feat} reviews/profiles/previews at the very end) in {time.time() - t0:.0f} s -> {pool}')
     return 0
 
 def self_test():
@@ -199,6 +220,19 @@ def self_test():
                        'Next Gen Atp Finals, tutto quello che c\'è da sapere', 'Fury and Joshua agree terms for April fight',
                        'The Montreal Canadiens\' offense has dried up', 'Verstappen wins Abu Dhabi Grand Prix']}
     bad = [(want, t, sport_of({'title': t})) for want, ts in cases.items() for t in ts if sport_of({'title': t}) != want]
+    assert sport_of({'title': "Utah rallies past Miami in Fiesta Bowl to reach CFP semifinals"}) == 'other'
+    assert sport_of({'title': 'College football score predictions for CFP and bowls in 2026-27'}) == 'other'
+    assert sport_of({'title': "Utah championship doubts have always been real", 'description': 'The Utes face the CFP semifinal in college football'}) == 'other'
+    for t in ['Fünf Titel und kein Ende in Sicht: Das Erfolgsjahr 2026 von PSG', 'Roll of honour 2026', 'PSG plot future after another dream year',
+              'Real Madrid review of 2026: Three coaches, no trophies', 'PROFILE | PSG’s Vitinha is a class above',
+              'El último entrenamiento del Real Madrid en 2026, foto a foto', 'Vote now: Liverpool\'s Player of the Month in December',
+              'Probabili formazioni Serie A della 17^ giornata', 'Seven bold soccer predictions for 2027']:
+        assert FEATURE.search(t), t
+    for t in ['El Nápoles anuncia el fichaje de André Luiz', 'Bayern II verliert den Kapitän: Heindl wechselt zur SV Ried',
+              'Arsenal\'s Dowman signs first professional contract', 'Liverpool put five past 10-man Villa in astonishing turnaround',
+              'FC Bayern führt zum Jahreswechsel zwei UEFA-Rankings an', 'Otro contratiempo para Terzic: Berenguer cae lesionado',
+              'Lazio reject €40m Isaksen offer as Premier League clubs circle', 'Traum vom Ballon d\'Or: Hochbegabter Gabriel schließt sich Real Madrid an']:
+        assert not FEATURE.search(t), t
     assert sport_of({'title': 'Allegri : « mon avenir ? »', 'sourceName': 'The Guardian – Football'}) == 'football'
     if bad:
         print('FAIL', bad); return 1
