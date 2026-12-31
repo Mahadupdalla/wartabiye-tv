@@ -300,13 +300,15 @@ def _json(p, default):
 
 
 def load_settings():
-    s = {'noPhoto': 'hold', 'providers': ['wikipedia', 'commons', 'openverse', 'flickr', 'pexels', 'pixabay'],
+    s = {'noPhoto': 'hold', 'providers': ['wikipedia', 'commons', 'openverse', 'flickr', 'dvids', 'pexels', 'pixabay'],
          'minWidth': 800, 'minScore': 0.6, 'stockForPeople': False, 'aiIllustrations': False}
     s.update(_json(SETTINGS, {}))
     # Flickr (30 Dec 2026) right after Openverse even when the saved list is older; Unsplash never (hotlinking, see above)
     pr = [x for x in s['providers'] if x != 'unsplash']
     if 'flickr' not in pr:
         pr.insert(pr.index('openverse') + 1 if 'openverse' in pr else len(pr), 'flickr')
+    if 'dvids' not in pr:   # DVIDS (31 Dec 2026) right after Flickr
+        pr.insert(pr.index('flickr') + 1, 'dvids')
     s['providers'] = pr
     s['noPhoto'] = 'hold'   # owner's rule of 21 Nov 2026: no image, no publication (the category graphic is never used)
     return s
@@ -1395,7 +1397,50 @@ def search_flickr(q, limit=20, somalia=None):
     return out
 
 
-PROVIDERS = {'wikipedia': search_wikipedia, 'wikidata': search_wikidata, 'commons': search_commons, 'openverse': search_openverse, 'flickr': search_flickr, 'unsplash': search_unsplash, 'pexels': search_pexels, 'pixabay': search_pixabay}
+# ------------------------------------------------------------------------------------------------ DVIDS (owner, 31 Dec 2026)
+# US military public affairs photos (incl. US Africa Command: Somalia, AUSSOM, Horn of Africa), US Government work = public
+# domain. Free key (secret DVIDS_API_KEY, account at dvidshub.net); without it this source is skipped. DVIDS asks to credit
+# the photographer and unit, and that no endorsement is implied: the credit under the photo names both.
+def search_dvids(q, limit=5):
+    key = (os.environ.get('DVIDS_API_KEY') or '').strip()
+    if not key or str(q).startswith('cat:'):
+        return []
+    d = fetch('https://api.dvidshub.net/search?' + urllib.parse.urlencode({'api_key': key, 'q': q, 'type[]': 'image', 'max_results': '12', 'sortdir': 'desc'}),
+              tries=2, wait=3)
+    try:
+        rows = (json.loads(d).get('results') or [])[:limit] if d else []
+    except ValueError:
+        rows = []
+    out = []
+    for r in rows:
+        if not r.get('id'):
+            continue
+        a = fetch('https://api.dvidshub.net/asset?' + urllib.parse.urlencode({'api_key': key, 'id': r['id']}), tries=2, wait=3)
+        try:
+            a = (json.loads(a).get('results') or {}) if a else {}
+        except ValueError:
+            a = {}
+        img = a.get('image') or (r.get('thumbnail') or {}).get('url')
+        page = r.get('url') or a.get('url')
+        if not img or not page:
+            continue
+        cr = a.get('credit') or []
+        author = (cr[0] or {}).get('name') if cr and isinstance(cr[0], dict) else r.get('credit')
+        # a photo DVIDS marks as someone else's (copyright, courtesy) is not a US Government work
+        if re.search(r'copyright|©|courtesy', ' '.join(str(x) for x in (r.get('credit'), author, a.get('description'))), re.I):
+            continue
+        dim = a.get('dimensions') or {}
+        unit = r.get('unit_name') or a.get('unit_name')
+        out.append({'provider': 'dvids', 'sourceType': 'official', 'official': True, 'source': 'DVIDS' + (f' ({unit})' if unit else ''),
+                    'ref': f"dvids:{r['id']}", 'title': r.get('title') or '', 'description': re.sub(r'\s+', ' ', str(a.get('description') or r.get('short_description') or ''))[:600],
+                    'tags': str(a.get('keywords') or ''), 'author': author or unit, 'owner': unit,
+                    'license': 'Public domain (United States Government work)', 'licenseUrl': 'https://www.dvidshub.net/about/copyright',
+                    'pageUrl': page, 'directUrl': img, 'width': int(dim.get('width') or 0) or None, 'height': int(dim.get('height') or 0) or None,
+                    'date': str(a.get('date') or r.get('date_published') or '')[:10] or None, 'thumb': (r.get('thumbnail') or {}).get('url')})
+    return out
+
+
+PROVIDERS = {'wikipedia': search_wikipedia, 'wikidata': search_wikidata, 'commons': search_commons, 'openverse': search_openverse, 'flickr': search_flickr, 'dvids': search_dvids, 'unsplash': search_unsplash, 'pexels': search_pexels, 'pixabay': search_pixabay}
 KEYS = {'unsplash': 'UNSPLASH_ACCESS_KEY', 'pexels': 'PEXELS_API_KEY', 'pixabay': 'PIXABAY_API_KEY'}
 
 
@@ -1404,6 +1449,7 @@ def providers_status():
     # 30 Dec 2026: Openverse works without a key but throttles anonymous clients (HTTP 429); say which one is in use
     registered = (os.environ.get('OPENVERSE_CLIENT_ID') and os.environ.get('OPENVERSE_CLIENT_SECRET')) or os.environ.get('OPENVERSE_TOKEN')
     st['openverse'] = 'ready (registered)' if registered else 'ready (anonymous: add OPENVERSE_CLIENT_ID and OPENVERSE_CLIENT_SECRET)'
+    st['dvids'] = 'ready' if (os.environ.get('DVIDS_API_KEY') or '').strip() else 'skipped (add the secret DVIDS_API_KEY)'
     st['flickr'] = 'ready' if (os.environ.get('FLICKR_API_KEY') or '').strip() else 'skipped (add the secret FLICKR_API_KEY)'
     # Unsplash's API terms ask that its photos be shown from Unsplash's own servers (hotlinking); the site keeps its own copy
     # of every photo, so Unsplash is not searched automatically (30 Dec 2026)
@@ -2712,7 +2758,7 @@ def _pick_subject(n, budget_s=90):
         if time.time() - t0 > budget_s:
             break
         words = CLUB_WORDS if kind == 'club' else SCENE_WORDS
-        cands = gather(S, qs, ['commons', 'openverse', 'flickr'])
+        cands = gather(S, qs, ['commons', 'openverse', 'flickr', 'dvids'])
         _, ranked = rank(n, cands)
         if kind == 'venue':
             goods = []
