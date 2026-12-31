@@ -43,7 +43,7 @@ dup = subprocess.run(dup_cmd, capture_output=True, text=True)
 if dup.stdout.strip() and dup.stdout.strip() != "no duplicates":
     print(dup.stdout.strip())
 if dup.returncode == 1:
-    print("GATE FAIL (duplicate): a sports story of this run repeats a result already in today's or yesterday's stories (see DUPLICATE? above). "
+    print("GATE FAIL (duplicate): a sports story of this run repeats a result or story already in today's or yesterday's stories (see DUPLICATE? above). "
           "Delete the new file and lower --sports by one; only if it has real new facts, say so in its first sentence and add --not-dup <file>. Then run this check again.")
     raise SystemExit(0)
 
