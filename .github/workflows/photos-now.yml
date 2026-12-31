@@ -67,3 +67,20 @@ jobs:
             gh workflow run publish.yml --repo "${{ github.repository }}" --ref main || true
           done
           echo "### $total waiting drafts published with a photo" >> "$GITHUB_STEP_SUMMARY"
+      # (owner, 31 Dec 2026: "2daba", every waiting story searched again automatically, at least hourly, never by hand)
+      # GitHub runs the cron above only now and then on a busy repository (31 Dec 2026: no scheduled run of this workflow
+      # at all in 24 hours, photos-backlog's two-hourly cron ran 3 times), so drafts waited until the next news push.
+      # While any draft of the last 24 hours still waits for its photo, this run starts the next one itself: a new search
+      # about every 10-20 minutes, using every source (Wikimedia, Openverse, Flickr, DVIDS, Pixabay). It stops by itself
+      # when nothing waits; the next news push starts it again.
+      - name: Next search while drafts still wait
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git pull -q --rebase origin main 2>/dev/null || git reset -q --hard origin/main
+          w=$(python3 -c "import sys; sys.path.insert(0, 'tools'); import image_system as I; print(sum(1 for n in I.articles(include_trash=False) if I._may_autopublish(n)))" 2>/dev/null || echo 0)
+          echo "drafts still waiting for a photo: $w"
+          [ "${w:-0}" -gt 0 ] || exit 0
+          sleep 300
+          gh workflow run photos-now.yml --repo "${{ github.repository }}" --ref main && echo "next search started" || echo "::warning::could not start the next search"
