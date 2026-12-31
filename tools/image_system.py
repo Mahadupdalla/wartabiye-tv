@@ -1420,23 +1420,28 @@ def search_dvids(q, limit=5):
             a = (json.loads(a).get('results') or {}) if a else {}
         except ValueError:
             a = {}
-        img = a.get('image') or (r.get('thumbnail') or {}).get('url')
+        # the API gives thumbnail and credit sometimes as text, sometimes as an object / a list (checked 31 Dec 2026)
+        th = r.get('thumbnail') or a.get('thumbnail')
+        th = th.get('url') if isinstance(th, dict) else th
+        img = a.get('image')
         page = r.get('url') or a.get('url')
         if not img or not page:
             continue
-        cr = a.get('credit') or []
-        author = (cr[0] or {}).get('name') if cr and isinstance(cr[0], dict) else r.get('credit')
+        cr = a.get('credit') or r.get('credit')
+        if isinstance(cr, list):
+            cr = cr[0] if cr else None
+        author = cr.get('name') if isinstance(cr, dict) else cr
         # a photo DVIDS marks as someone else's (copyright, courtesy) is not a US Government work
         if re.search(r'copyright|©|courtesy', ' '.join(str(x) for x in (r.get('credit'), author, a.get('description'))), re.I):
             continue
-        dim = a.get('dimensions') or {}
+        dim = a.get('dimensions') if isinstance(a.get('dimensions'), dict) else {'width': r.get('width'), 'height': r.get('height')}
         unit = r.get('unit_name') or a.get('unit_name')
         out.append({'provider': 'dvids', 'sourceType': 'official', 'official': True, 'source': 'DVIDS' + (f' ({unit})' if unit else ''),
                     'ref': f"dvids:{r['id']}", 'title': r.get('title') or '', 'description': re.sub(r'\s+', ' ', str(a.get('description') or r.get('short_description') or ''))[:600],
                     'tags': str(a.get('keywords') or ''), 'author': author or unit, 'owner': unit,
                     'license': 'Public domain (United States Government work)', 'licenseUrl': 'https://www.dvidshub.net/about/copyright',
                     'pageUrl': page, 'directUrl': img, 'width': int(dim.get('width') or 0) or None, 'height': int(dim.get('height') or 0) or None,
-                    'date': str(a.get('date') or r.get('date_published') or '')[:10] or None, 'thumb': (r.get('thumbnail') or {}).get('url')})
+                    'date': str(a.get('date') or r.get('date_published') or '')[:10] or None, 'thumb': th})
     return out
 
 

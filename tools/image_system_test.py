@@ -796,7 +796,7 @@ def _fd(url, out=None, **kw):
     q = dict(IS.urllib.parse.parse_qsl(IS.urllib.parse.urlsplit(url).query))
     if '/search' in url:
         return json.dumps({'results': [{'id': 'image:1', 'title': 'AUSSOM troops in Mogadishu', 'url': 'https://www.dvidshub.net/image/1/x',
-                                        'unit_name': 'U.S. Africa Command', 'credit': 'Sgt. A B'},
+                                        'unit_name': 'U.S. Africa Command', 'credit': 'Sgt. A B', 'thumbnail': 'https://d1.cloudfront.net/t1.jpg'},
                                        {'id': 'image:2', 'title': 'Courtesy photo', 'url': 'https://www.dvidshub.net/image/2/y', 'credit': 'Courtesy photo'}]})
     i = q.get('id')
     return json.dumps({'results': {'image': f'https://d1.cloudfront.net/{i}.jpg', 'dimensions': {'width': 3000, 'height': 2000},
