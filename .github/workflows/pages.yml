@@ -16,7 +16,7 @@ on:
     - cron: '7,22,37,52 * * * *'   # safety net for any other bot change on main
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write   # moves the "site" branch (tools/pages_deploy.sh sync)
   pages: write
   id-token: write
 jobs:
@@ -50,6 +50,26 @@ jobs:
           echo "main $head | live ${now:-?}"
           if tools/pages_deploy.sh contains "$head" "$now"; then echo "the website already has $head"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
           echo "sha=$head" >> "$GITHUB_OUTPUT"
+  site-branch:
+    # Pages built from the "site" branch: move it forward to the newest main (fast-forward only), and make the branch
+    # once so it can be chosen in Settings -> Pages. Pushes by this job start GitHub's own Pages build of "site".
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-site
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: tools
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(git rev-parse HEAD)
+          if ! gh api "repos/${GITHUB_REPOSITORY}/branches/site" -q .name >/dev/null 2>&1; then
+            git push -q origin "$head:refs/heads/site" && echo "made the site branch at $head"
+          fi
+          tools/pages_deploy.sh sync "$head"
   deploy:
     needs: check
     if: needs.check.outputs.go == 'yes'

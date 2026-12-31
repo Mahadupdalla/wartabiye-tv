@@ -9,6 +9,13 @@
 # Every helper works in both modes; the deploy steps only run in the workflow mode.
 #
 #   tools/pages_deploy.sh mode              legacy | workflow
+#   tools/pages_deploy.sh branch            the branch GitHub Pages is built from (legacy mode), e.g. main or site
+#   tools/pages_deploy.sh sync SHA          legacy mode with the "site" branch: move "site" forward to SHA (a main commit)
+#
+# 31 Dec 2026, 22:30-22:48 UTC: the "GitHub Actions" mode was tried and GitHub refused every deploy of the 2 GB site
+# ("Deployment failed, try again later"; Pages artifacts are limited to 1 GB). The working fix is a branch of its own:
+# Pages builds the "site" branch, which only publish.yml and pages.yml move (fast-forward to a main commit), so the bots'
+# pushes to main no longer cancel the Pages build that is running.
 #   tools/pages_deploy.sh live              the main commit that is live on the website now (empty if unknown)
 #   tools/pages_deploy.sh contains A B      exit 0 when commit B is A or newer than A (B contains A)
 #   tools/pages_deploy.sh pack SHA OUT.tar  the site (the files tracked in git, as the legacy build serves them) + deploy.txt
@@ -18,6 +25,17 @@ REPO="${GITHUB_REPOSITORY:-mahadupdalla/wartabiye-tv}"
 SITE="${SITE_URL:-https://www.wartabiyetv.com/}"
 
 mode() { local t; t=$(gh api "repos/$REPO/pages" -q .build_type 2>/dev/null | head -1); [ "$t" = workflow ] && echo workflow || echo legacy; }
+
+branch() { gh api "repos/$REPO/pages" -q '.source.branch // empty' 2>/dev/null | grep -E '^[A-Za-z0-9._/-]+$' | head -1; }
+
+sync() {
+  # only for a Pages branch other than main; a fast-forward only, so it never goes back to an older commit
+  local sha=$1 b; b=$(branch)
+  [ "$(mode)" = legacy ] && [ -n "$b" ] && [ "$b" != main ] || { echo "Pages builds ${b:-?} ($(mode)): nothing to move"; return 0; }
+  if git push -q origin "$sha:refs/heads/$b" 2>/dev/null; then echo "$b -> $sha (GitHub Pages builds it now)"; return 0; fi
+  if contains "$sha" "$(gh api "repos/$REPO/commits/$b" -q .sha 2>/dev/null)"; then echo "$b already has $sha"; return 0; fi
+  echo "::warning::could not move $b to $sha"; return 1
+}
 
 live() {
   if [ "$(mode)" = workflow ]; then
@@ -44,7 +62,18 @@ pack() {
   ls -la "$out"
 }
 
-wait_live() {
+wait_branch() { gh api "repos/$REPO/pages" -q '.source.branch // empty' 2>/dev/null | grep -E '^[A-Za-z0-9._/-]+$' | head -1; }
+
+sync() {
+  # only for a Pages branch other than main; a fast-forward only, so it never goes back to an older commit
+  local sha=$1 b; b=$(branch)
+  [ "$(mode)" = legacy ] && [ -n "$b" ] && [ "$b" != main ] || { echo "Pages builds ${b:-?} ($(mode)): nothing to move"; return 0; }
+  if git push -q origin "$sha:refs/heads/$b" 2>/dev/null; then echo "$b -> $sha (GitHub Pages builds it now)"; return 0; fi
+  if contains "$sha" "$(gh api "repos/$REPO/commits/$b" -q .sha 2>/dev/null)"; then echo "$b already has $sha"; return 0; fi
+  echo "::warning::could not move $b to $sha"; return 1
+}
+
+live() {
   local want=$1 max=${2:-900} start now st m; start=$(date +%s); m=$(mode)
   while :; do
     now=$(live); echo "$(( $(date +%s)-start ))s: waiting for $want | live: ${now:-?} ($m)"
@@ -60,6 +89,8 @@ wait_live() {
 
 case "${1:-}" in
   mode) mode ;;
+  branch) branch ;;
+  sync) sync "$2" ;;
   live) live ;;
   contains) contains "${2:-}" "${3:-}" ;;
   pack) pack "$2" "$3" ;;
