@@ -1,5 +1,6 @@
 """Tests for Google AdSense on the website (tools/build_adsense.py, assets/ads.js, the page builder). No network.
-   python3 tools/adsense_test.py
+   python3 tools/adsense_test.py            everything (about 6-8 minutes: builds the whole site twice in a copy)
+   python3 tools/adsense_test.py --quick    without the whole-site build (publish.yml)
 Checks: data/adsense.json is valid; with no publisher ID nothing from Google is published (no code, no meta tag,
 no ads.txt); with an example ID every kind of page gets the verification tag and only enabled kinds load the official
 Auto ads code; ads.txt has Google's published line; invalid IDs are refused; the mobile app is not touched."""
@@ -56,9 +57,14 @@ ok(all(CODE not in B.head_block(off, k) and 'google-adsense-account' in B.head_b
    'autoAds false must keep only the verification tag')
 ok(B.ads_txt(off), 'ads.txt is still needed with Auto ads paused')
 
-# 4. the whole page build in a copy of the site, with the example ID: every page kind gets the right block
+# 4. the whole page build in a copy of the site, with the example ID: every page kind gets the right block.
+# It copies the site and builds every page twice (6-8 minutes), so publish.yml runs --quick (parts 1-3 and 5: the saved
+# settings and the homepage) and the full test runs when the AdSense code or the page builder changes (site-tests.yml).
+QUICK = '--quick' in sys.argv[1:]
 tmp = tempfile.mkdtemp()
 try:
+    if QUICK:
+        raise StopIteration
     dst = os.path.join(tmp, 'site')
     shutil.copytree(root, dst, ignore=shutil.ignore_patterns('.git', 'node_modules', 'mobile', 'app', 'api', 'workers', 'img'))
     import json
@@ -86,6 +92,8 @@ try:
         subprocess.run(cmd, cwd=dst, capture_output=True, text=True)
     ok(not os.path.exists(os.path.join(dst, 'ads.txt')), 'ads.txt not removed when the ID is cleared')
     ok('googlesyndication' not in rd('index.html') and 'googlesyndication' not in rd('war/' + arts[0]), 'Google code not removed when the ID is cleared')
+except StopIteration:
+    pass
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

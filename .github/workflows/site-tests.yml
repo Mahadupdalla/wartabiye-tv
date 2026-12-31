@@ -1,0 +1,24 @@
+name: AdSense - hubinta bogagga oo dhan (whole-site AdSense test)
+# The whole-site part of tools/adsense_test.py copies the site and builds every page twice. It used to run inside every
+# publish (6-8 minutes before each post went live); publish.yml now runs only the quick part, and this runs the full
+# test when the AdSense code or the page builder changes.
+on:
+  pull_request:
+    paths: ['tools/build_adsense.py', 'tools/adsense_test.py', 'tools/build_pages.py', 'tools/build_min.py', 'assets/ads.js', 'data/adsense.json', '.github/workflows/site-tests.yml']
+  push:
+    branches: [main]
+    paths: ['tools/build_adsense.py', 'tools/adsense_test.py', 'tools/build_pages.py', 'tools/build_min.py', 'assets/ads.js', 'data/adsense.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: site-tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  adsense:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: for d in 5 15 30; do pip install -q pillow && break; sleep $d; done
+      - name: Whole-site AdSense test (every kind of page gets the right block)
+        run: python3 tools/build_adsense.py && python3 tools/adsense_test.py

@@ -507,11 +507,28 @@ def page_url(n, lang='so'):
     return f'{SITE_URL}war/{n["id"]}.html' if lang == 'so' else f'{SITE_URL}{lang}/war/{n["id"]}.html'
 
 
+_rel_pool = {}
+
+
 def related(n, k=6):
+    """the same section's stories, same category first, newest order kept (k of them). One pass over a per-section list made
+    once: the old version rebuilt and compared the whole list for every article (about 4 minutes of every publish)."""
     s, c = section(n), n.get('category')
-    pool = [x for x in public if x is not n and not x.get('sponsored') and section(x) == s]
-    first = [x for x in pool if x.get('category') == c]
-    return (first + [x for x in pool if x not in first])[:k]
+    if not _rel_pool:
+        for x in public:
+            if not x.get('sponsored'):
+                _rel_pool.setdefault(section(x), []).append(x)
+    first, rest = [], []
+    for x in _rel_pool.get(s, ()):
+        if x is n:
+            continue
+        if x.get('category') == c:
+            first.append(x)
+            if len(first) >= k:
+                break
+        elif len(rest) < k:
+            rest.append(x)
+    return (first + rest)[:k]
 
 
 def ed_footer(n, lang='so'):
