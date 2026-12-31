@@ -13,12 +13,18 @@ permissions:
   pages: write
   actions: write
   id-token: write  # GitHub OIDC token for the admin Worker's translator (tools/owner_translate.py)
-concurrency:
-  group: publish
-  cancel-in-progress: false
+# Two jobs, each with its own queue (31 Dec 2026, owner: every post live within 5 minutes): "publish" builds and pushes
+# the site; "live" then waits for GitHub Pages, sends the push alerts and writes the SEO report. The next post's build
+# no longer waits behind the previous post's Pages wait. In each queue a run never cancels the one running; a newer
+# waiting run replaces an older waiting one (it builds from the newer main, which contains the older post too).
 jobs:
   publish:
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,52 +70,61 @@ jobs:
       - name: Stories of the morning email (top 5 of the last 24 hours per language, own photo only; workers/newsletter sends it)
         run: python3 tools/build_newsletter.py test && python3 tools/build_newsletter.py
       - name: Google AdSense code and ads.txt (website only; nothing is added until a real publisher ID is saved)
-        run: python3 tools/build_adsense.py && python3 tools/adsense_test.py
+        run: python3 tools/build_adsense.py && python3 tools/adsense_test.py --quick   # the whole-site AdSense test runs in site-tests.yml
       - name: Minified JS and CSS for visitors (assets/min, no source maps; the readable files are served if this fails)
         run: python3 tools/build_min.py || echo "::warning::assets/min was not rebuilt; the pages use the readable assets"
       - name: Build article pages, section pages, sitemap and RSS
         run: python3 tools/build_pages.py
-      - name: SEO check of the built pages (what Googlebot receives; a report for /admin/, never blocks the news)
-        run: |
-          python3 tools/seo_audit.py --report
-          python3 -c "import json;r=json.load(open('data/seo-report.json'));print('errors',r['errorCount'],'warnings',r['warningCount'])"
-          python3 -c "import json,sys;r=json.load(open('data/seo-report.json'));[print('::warning::SEO '+e['where']+': '+e['problem']) for e in r['errors'][:10]]"
       - name: Build the mobile app content API (api/v1, from the same data/news.json; never blocks the website)
         run: python3 tools/build_app_api.py test && python3 tools/build_app_api.py || echo "::warning::api/v1 for the mobile app was not rebuilt"
       - name: Commit the built files
+        id: commit
         run: |
-          git add -A $(ls -d api 2>/dev/null) $(ls -d assets/min 2>/dev/null) index.html $(ls ads.txt 2>/dev/null || git ls-files ads.txt) data/news data/news.json data/news-parts data/news-lite.json data/lite data/story data/ads.json data/videos.json data/notifications.json data/newsletter.json data/seo-report.json data/attribution-report.json data/image-registry.json data/image-report.json data/logo-in-photo.json img/news war muuqaal toos ciyaaraha-toos sitemap.xml news-sitemap*.xml rss.xml $(for d in en ar fr nl it de tr es zh ru qayb kaydka wararka wararka-maanta; do { [ -e "$d" ] || git ls-files --error-unmatch "$d" >/dev/null 2>&1; } && echo "$d"; done) ciyaaraha caalamka soomaaliya bariga-afrika wararka-tooska xayeysiimaha nala-shaqee xiriir nagu-saabsan anshaxa saxitaannada asturnaanta siyaasadda-xayeysiiska shuruudaha
-          if git diff --cached --quiet; then echo "built files already up to date"; exit 0; fi
+          git add -A $(ls -d api 2>/dev/null) $(ls -d assets/min 2>/dev/null) index.html $(ls ads.txt 2>/dev/null || git ls-files ads.txt) data/news data/news.json data/news-parts data/news-lite.json data/lite data/story data/ads.json data/videos.json data/notifications.json data/newsletter.json data/attribution-report.json data/image-registry.json data/image-report.json data/logo-in-photo.json img/news war muuqaal toos ciyaaraha-toos sitemap.xml news-sitemap*.xml rss.xml $(for d in en ar fr nl it de tr es zh ru qayb kaydka wararka wararka-maanta; do { [ -e "$d" ] || git ls-files --error-unmatch "$d" >/dev/null 2>&1; } && echo "$d"; done) ciyaaraha caalamka soomaaliya bariga-afrika wararka-tooska xayeysiimaha nala-shaqee xiriir nagu-saabsan anshaxa saxitaannada asturnaanta siyaasadda-xayeysiiska shuruudaha
+          if git diff --cached --quiet; then echo "built files already up to date"; echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"; exit 0; fi
           git config user.name "wartabiye-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Daabac: cusboonaysii news.json iyo boggaga"
           # another save may land while this runs: rebase on the newest main and try again (2, 4, 8, 16 s); fail loudly
           # (the watchdog then starts the publish again) instead of silently leaving the site unpublished
           for d in 2 4 8 16 0; do
-            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            git pull --rebase origin main && git push origin HEAD:main && { echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"; exit 0; }
             git rebase --abort 2>/dev/null || true
             [ "$d" = 0 ] || sleep "$d"
           done
           echo "::error::could not push the built files to main"; exit 1
-      - name: Make sure GitHub Pages publishes the newest version
-        # Several saves in a row start several Pages builds, and GitHub refuses a build while another
-        # is deploying. Wait, ask again, and only finish when the newest commit is really live.
+  live:
+    needs: publish
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-live
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Make sure GitHub Pages publishes this version
+        # Every push to main (also the bots' status commits) starts a Pages build and cancels the one running, so the
+        # newest commit keeps moving. Wait until a finished Pages build CONTAINS this run's commit (the same or a newer
+        # one), not until it equals the newest commit; ask for a build when none is running.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch -q origin main
-          for i in $(seq 1 40); do
-            head=$(git rev-parse origin/main)
+          want="${{ needs.publish.outputs.sha }}"; [ -n "$want" ] || want=$(git rev-parse HEAD)
+          start=$(date +%s)
+          for i in $(seq 1 60); do
             read -r status commit <<<"$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/latest" -q '.status+" "+.commit')"
-            echo "try $i: newest $head | Pages latest $commit $status"
-            if [ "$commit" = "$head" ] && [ "$status" = built ]; then echo "Pages is live with $head"; exit 0; fi
+            echo "try $i ($(( $(date +%s)-start ))s): this run $want | Pages latest $commit $status"
+            if [ "$status" = built ] && [ -n "$commit" ]; then
+              rel=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${want}...${commit}" -q .status 2>/dev/null || true)
+              if [ "$rel" = identical ] || [ "$rel" = ahead ]; then echo "Pages is live with $commit (contains $want) after $(( $(date +%s)-start ))s"; exit 0; fi
+            fi
             if [ "$status" != building ] && [ "$status" != queued ]; then
               gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" -q .status || true
             fi
-            sleep 20
-            git fetch -q origin main
+            sleep 15
           done
-          echo "GitHub Pages did not publish $head in time"; exit 1
+          echo "GitHub Pages did not publish $want in time"; exit 1
       - name: Send push alerts for new stories (only after the site is live; never for drafts, failures or repeats)
         env:
           PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
@@ -123,6 +138,19 @@ jobs:
           git add data/push-log.json && git commit -q -m "Ogeysiisyada: xaaladda dirista"
           for d in 2 4 8 16; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; git rebase --abort 2>/dev/null || true; sleep "$d"; done
           echo "::warning::push log not saved after 4 tries; an alert sent in this run may be repeated by the next publish"
+      - name: SEO check of the built pages (a report for /admin/; after the site is live, so it never delays the news)
+        continue-on-error: true
+        run: |
+          git pull -q --rebase origin main
+          python3 tools/seo_audit.py --report
+          python3 -c "import json;r=json.load(open('data/seo-report.json'));print('errors',r['errorCount'],'warnings',r['warningCount'])"
+          python3 -c "import json,sys;r=json.load(open('data/seo-report.json'));[print('::warning::SEO '+e['where']+': '+e['problem']) for e in r['errors'][:10]]"
+          git diff --quiet -- data/seo-report.json && { echo "SEO report unchanged"; exit 0; }
+          git config user.name "wartabiye-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/seo-report.json && git commit -q -m "SEO: warbixinta bogagga"
+          for d in 2 4 8 16; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; git rebase --abort 2>/dev/null || true; sleep "$d"; done
+          echo "::warning::SEO report not saved; the next publish writes it again"
       - name: Start the live-site check
         env:
           GH_TOKEN: ${{ github.token }}

@@ -44,9 +44,15 @@ def current():
     return ok
 
 
+_current = None
+
+
 def rewrite(html):
     """Point every <script src="assets/X.js?v=…"> / <link href="assets/site.css?v=…"> at its up-to-date minified copy."""
-    ok = current()
+    global _current
+    if _current is None:   # the sources do not change while the pages are built: hash them once, not 13,000 times
+        _current = current()
+    ok = _current
 
     def sub(m):
         name = m.group(2)
