@@ -59,6 +59,10 @@ REPORTED = re.compile(r"\breported(ly)?\b|\breports?\b|\bsources\b|\bunderstood\
 CONFIRMED = re.compile(r"\bofficial(ly)?\b|\bconfirm|\bannounce|\bsigns\b|\bcompletes?\b|\bappointed\b|\bsacked\b|\bwins?\b|\bwon\b|"
                        r"\bbeat[s]?\b|\bdefeat|\bdraw[s]?\b|\bdrew\b|\bdies\b|\bdied\b|\bretires?\b|\bnamed\b|\bthrash|\bstun|"
                        r"\bclaims?\b|\bseal|\bclinch|\bbanned\b|\bsuspended\b|\bruled out\b|\b\d{1,3}\s?-\s?\d{1,3}\b", re.I)
+# features that are never news (the same list the sports pool uses, tools/sports_catchup.py)
+FEATURE = re.compile(r"(?i)\bplayer ratings\b|\bratings\b|\bwhat we learned\b|\breview of 20\d\d\b|\b20\d\d review\b|\bhow good were\b|"
+                     r"\bdealsheet\b|\bin 20\d\d:|\bpredicts?\b|\bwhat .{0,30} fans think\b|\bthe full story of\b|\btalking points\b|"
+                     r"\bshould .{0,40}\?|\bprofile\b|\bpreview\b")
 GROUP_SPORT = {'Cricket': 'cricket', 'Tennis': 'tennis', 'Basketball': 'basketball', 'Formula 1': 'formula1', 'Boxing and MMA': 'boxing'}
 URL_SPORT = [(re.compile(r'/(cricket)/|cricinfo|cricbuzz', re.I), 'cricket'), (re.compile(r'/(tennis)/|atptour|wtatennis', re.I), 'tennis'),
              (re.compile(r'/(nba|basketball|wnba)/|nba\.com', re.I), 'basketball'), (re.compile(r'/(f1|formula1|formula-1|rpm)/|formula1\.com', re.I), 'formula1'),
@@ -678,11 +682,23 @@ def requests(cfg, state, queue, t):
     state['autoDrafts'] = made
     if sett.get('autoDraft') == 'breaking':
         room = int(sett.get('draftsPerDay') or 0) - len(made.get(day, []))
-        cands = sorted([x for x in queue if x['st'] == 'pending' and x.get('brk') and x.get('cat') and x.get('pub')
+        cands = sorted([x for x in queue if x['st'] == 'pending' and x.get('brk') and x.get('cat') and x.get('pub') and not x.get('note')
+                        and not FEATURE.search(x.get('t') or '')
                         and (t - ptime(x['pub'])).total_seconds() < 3 * 3600], key=lambda x: -x.get('imp', 0))
         for x in cands[:max(0, room)]:
             x['st'] = 'drafting'; x['auto'] = 'breaking'; x['requestedAt'] = iso(t)
             made.setdefault(day, []).append(x['k'])
+    # STALE AUTOMATIC DRAFTS (31 Dec 2026: 46 automatic breaking requests from 25 to 31 Dec were still waiting, most of them
+    # ratings, reviews and "what we learned" pieces, and the hourly task never reached them): an automatic draft that is not
+    # written within maxAgeHours of the story, or that is a feature and not news, goes back to Pending Review for the owner.
+    # The owner's own requests ("auto" None) are never dropped.
+    max_age = float(sett.get('maxAgeHours') or 48)
+    for x in queue:
+        if x['st'] == 'drafting' and x.get('auto'):
+            old = not x.get('pub') or (t - ptime(x['pub'])).total_seconds() > max_age * 3600
+            if old or FEATURE.search(x.get('t') or ''):
+                x['st'] = 'pending'; x['auto'] = None
+                x['note'] = 'automatic draft not written in time' if old else 'automatic draft skipped: feature, not news'
     todo = [x for x in queue if x['st'] == 'drafting']
     todo.sort(key=lambda x: (x.get('auto') is not None, -(x.get('imp') or 0)))
     return [{'key': x['k'], 'title': x['t'], 'description': x['d'], 'url': x['url'], 'source': x['srcName'],

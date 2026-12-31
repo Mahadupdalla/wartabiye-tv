@@ -12,10 +12,12 @@ import subprocess
 import sys
 
 LIMIT = 40          # hourly schedule limit (minute 40 from the slot, 25 Dec 2026)
-NEED_TRIED = 20
+NEED_TRIED = 30     # 20 -> 30 (31 Dec 2026): the pool now puts reviews/profiles/previews last ("feature"), so tries reach real news
 NEED_WIDE = 6
-KEEP_GOING = 25     # before this minute, "candidates" needs --pool-done
-MIN_WORK = 25       # before this minute, "candidates" never passes, even with --pool-done (16:18 and 20:18 runs of 26 Dec 2026)
+KEEP_GOING = 34     # before this minute, "candidates" needs --pool-done
+MIN_WORK = 34       # before this minute, "candidates" never passes, even with --pool-done (16:18 and 20:18 runs of 26 Dec 2026).
+                    # 25 -> 34 (31 Dec 2026): the 18:18, 20:18 and 22:18 runs all stopped at exactly minute 25 with 2, 6 and 2 sports
+                    # stories and 15 minutes unused; since PR 588 the build takes seconds, so minute 34 still pushes well before minute 60.
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--slot", required=True, help="slot time HH:MM, Nairobi")
