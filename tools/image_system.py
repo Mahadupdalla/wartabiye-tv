@@ -771,6 +771,12 @@ def score(S, c, nid=None, reg=None, continuing=(), kind='illustrative', min_widt
     if y:
         age = ay - int(y.group(0))
         parts['freshness'] = 1.0 if age <= 0 else 0.85 if age <= 1 else 0.7 if age <= 3 else 0.5 if age <= 6 else 0.3
+        # owner, 31 Dec 2026 ("sawirkiisa saxda ... new version ah"): with a full date, count in days, so a photo from
+        # last month beats one from last year (the year alone could not tell January from December)
+        days = _age_days(c.get('date'), S.get('date'))
+        if days is not None:
+            parts['freshness'] = 1.0 if days <= 31 else 0.95 if days <= 183 else 0.85 if days <= 365 else 0.75 if days <= 730 \
+                else 0.65 if days <= 1095 else 0.5 if days <= 2190 else 0.3
         if kind == 'actual':
             d = str(c.get('date') or '')[:10]
             if not (len(d) == 10 and S['date'] and abs((datetime.fromisoformat(d) - datetime.fromisoformat(S['date'])).days) <= 3):
@@ -795,7 +801,7 @@ def score(S, c, nid=None, reg=None, continuing=(), kind='illustrative', min_widt
     parts['reuse'] = 0.0 if conf else 1.0
     if conf:
         why.append('already used by ' + conf[0]['article'] + (' (earlier story)' if not conf[0]['current'] else ''))
-    W = {'relevance': .30, 'identity': .20, 'location': .10, 'freshness': .10, 'credibility': .10, 'license': .10, 'quality': .05, 'reuse': .05}
+    W = {'relevance': .30, 'identity': .20, 'location': .10, 'freshness': .12, 'credibility': .10, 'license': .08, 'quality': .05, 'reuse': .05}
     total = round(sum(parts[k] * W[k] for k in W), 3)
     return (None if why else total), parts, why
 
@@ -1518,6 +1524,24 @@ def gather(S, queries, providers=None):
     return out
 
 
+def _date_ord(d):
+    m = re.match(r'((19|20)\d\d)-(\d\d)-(\d\d)', str(d or ''))
+    if not m:
+        return None
+    try:
+        return datetime(int(m.group(1)), int(m.group(3)), int(m.group(4))).toordinal()
+    except ValueError:
+        return None
+
+
+def _age_days(d, ref):
+    a = _date_ord(d)
+    if a is None:
+        return None
+    b = _date_ord(ref) or datetime.now(EAT).toordinal()
+    return max(0, b - a)
+
+
 def rank(n, cands, continuing=(), kind='illustrative', reg=None, **hints):
     S = subjects(n, **hints)
     reg = reg if reg is not None else build_registry(save=False)
@@ -1530,6 +1554,13 @@ def rank(n, cands, continuing=(), kind='illustrative', reg=None, **hints):
             total = None
         ranked.append(dict(c, score=total, parts=parts, rejected=why))
     ranked.sort(key=lambda x: (x['score'] is None, -(x['score'] or 0)))
+    # the newest of the right photos (owner, 31 Dec 2026): among accepted photos whose scores are within 0.05 of the best
+    # (all of them correct: right person / place, free licence), the most recent one goes first
+    ok = [x for x in ranked if x['score'] is not None]
+    if len(ok) > 1:
+        top = [x for x in ok if x['score'] >= ok[0]['score'] - 0.05]
+        top.sort(key=lambda x: (-(_date_ord(x.get('date')) or 0), -(x['score'] or 0)))
+        ranked = top + [x for x in ranked if not any(x is t for t in top)]
     return S, ranked
 
 

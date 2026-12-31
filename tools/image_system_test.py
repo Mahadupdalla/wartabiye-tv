@@ -272,6 +272,14 @@ _, rk = IS.rank(m1, [C('File:Lautaro Martinez 2025.jpg', 'Lautaro Martinez 2025'
 check('a photo of ONE of the named people of a story is accepted', rk[0]['score'] is not None, '; '.join(rk[0]['rejected']))
 _, rk = IS.rank(m1, [C('openverse:tagged', '2013_09_07_Village_Restaurant_Attack_003', 'CC0', 'AMISOM Public Information', provider='openverse', width=1024, tags='lautaro martinez cristian chivu')], (), 'illustrative')
 check('Openverse: a name only in the tags is not the person (album tags)', rk[0]['score'] is None)
+# newest right photo first (owner, 31 Dec 2026: "sawirkiisa saxda ... new version ah")
+_, rk = IS.rank(m1, [C('File:Lautaro Martinez 2019.jpg', 'Lautaro Martinez 2019', 'CC0', 'A. Papaccio', width=1300, date='2019-05-01'),
+                     C('File:Lautaro Martinez Nov 2026.jpg', 'Lautaro Martinez Nov 2026', 'CC0', 'B. Rossi', width=1300, date='2026-11-20')], (), 'illustrative')
+check('newest correct photo goes first', rk[0]['ref'] == 'File:Lautaro Martinez Nov 2026.jpg' and rk[1]['score'] is not None, str([(x['ref'], x['score']) for x in rk]))
+check('freshness in days: last month beats last January', IS._age_days('2026-12-01', '2026-12-31') == 30 and IS._age_days('2026-01-05', '2026-12-31') == 360)
+_, rk = IS.rank(m1, [C('File:Lautaro Martinez 2026.jpg', 'Lautaro Martinez 2026', 'CC0', 'A. Papaccio', width=1300, date='2026-12-01'),
+                     C('File:Cristian Chivu 2025.jpg', 'Wrong man 2026', 'CC0', 'X', width=1300, date='2026-12-30')], (), 'illustrative')
+check('a newer photo of the wrong subject never jumps ahead', rk[0]['ref'] == 'File:Lautaro Martinez 2026.jpg' or rk[1]['score'] is None)
 
 # ---- the old "category-graphic" setting can no longer publish a story without a photo
 json.dump({'noPhoto': 'category-graphic'}, open(IS.SETTINGS, 'w'))
