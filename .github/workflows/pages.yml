@@ -1,0 +1,88 @@
+name: Bogga GitHub Pages (deploy main to the website)
+# Only works once the owner sets Settings -> Pages -> Build and deployment -> Source to "GitHub Actions"; until then it
+# stops at the first step and GitHub's own branch build ("pages build and deployment") keeps publishing. Why:
+# tools/pages_deploy.sh. publish.yml deploys every post itself; this deploys the other changes on main (pushes that
+# publish.yml does not build, and the bots' hourly data: jobs, sports, live TV), one deploy after the other, never
+# cancelling a deploy that is running. A deploy is skipped when the website already has that commit or a newer one.
+on:
+  push:
+    branches: [main]
+    # publish.yml builds and deploys these itself (the same list as its own paths)
+    paths-ignore: ['data/news/**', 'data/ads/**', 'data/videos/**', 'data/alerts/**', 'data/live.json', 'data/sports.json', 'data/site.json', 'data/pages.json', 'data/status.json', 'data/notify-settings.json', 'data/adsense.json', 'data/seo.json', 'img/**', 'index.html', 'assets/**', 'tools/**', 'sw.js', 'manifest.webmanifest']
+  workflow_run:
+    workflows: ['Shaqooyinka (Jobs page: new jobs every hour)', 'LIVE TV xaqiijin (live status check)', 'Ciyaaraha xog (sports feed)', 'Muuqaal iyo wararka tooska (live feeds)']
+    types: [completed]
+  schedule:
+    - cron: '7,22,37,52 * * * *'   # safety net for any other bot change on main
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  check:
+    # no environment here: in the branch-build mode nothing touches the github-pages environment
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.need.outputs.go }}
+      sha: ${{ steps.need.outputs.sha }}
+    steps:
+      - name: Pages source is "GitHub Actions"?
+        id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          t=$(gh api "repos/${GITHUB_REPOSITORY}/pages" -q .build_type 2>/dev/null || true)
+          echo "Pages build type: ${t:-unknown}"
+          [ "$t" = workflow ] && echo "go=yes" >> "$GITHUB_OUTPUT" || echo "::notice::Pages is built from the branch by GitHub; nothing to deploy here"
+      - uses: actions/checkout@v4
+        if: steps.mode.outputs.go == 'yes'
+        with:
+          ref: main
+          sparse-checkout: tools
+      - name: Already live?
+        if: steps.mode.outputs.go == 'yes'
+        id: need
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(git rev-parse HEAD); now=$(tools/pages_deploy.sh live)
+          echo "main $head | live ${now:-?}"
+          if tools/pages_deploy.sh contains "$head" "$now"; then echo "the website already has $head"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
+          echo "sha=$head" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: check
+    if: needs.check.outputs.go == 'yes'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+    steps:
+      # the newest main at the time this deploy really starts (it may have waited behind another deploy)
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Still needed? (never replace the website with an older commit)
+        id: need
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(git rev-parse HEAD); now=$(tools/pages_deploy.sh live)
+          echo "main $head | live ${now:-?}"
+          if tools/pages_deploy.sh contains "$head" "$now"; then echo "the website already has $head"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
+          echo "sha=$head" >> "$GITHUB_OUTPUT"
+      - name: Pack the site
+        if: steps.need.outputs.go == 'yes'
+        run: tools/pages_deploy.sh pack "${{ steps.need.outputs.sha }}" "$RUNNER_TEMP/artifact.tar"
+      - uses: actions/upload-artifact@v4
+        if: steps.need.outputs.go == 'yes'
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          compression-level: 1
+          if-no-files-found: error
+      - uses: actions/deploy-pages@v4
+        if: steps.need.outputs.go == 'yes'
