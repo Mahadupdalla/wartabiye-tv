@@ -187,8 +187,50 @@ def _alias_map_build(extra=()):
     return m, ar
 
 
-def _alt(words):
+_sigs = {}
+
+
+def _sig(m):
+    """the content of an alias map (built by _alias_map). The compiled patterns depend only on it, so they are also
+    cached by it: an article whose own source names add nothing to the map (a ministry, a club) reuses them instead of
+    compiling every pattern again (31 Dec 2026: that made tools/build_news.py take about 8 minutes)"""
+    e = _sigs.get(id(m))
+    if e is None or e[0] is not m:
+        if len(_sigs) > 8000:
+            _sigs.clear()
+        e = _sigs[id(m)] = (m, frozenset(m.items()))
+    return e[1]
+
+
+def _alt_flat(words):
+    """the plain alternation, longest name first (what _alt() matches; kept for the self-test)"""
     return '|'.join(re.escape(w) for w in sorted(words, key=len, reverse=True))
+
+
+def _alt(words):
+    """An alternation of the names, written as a tree of their shared beginnings ("BBC(?: (?:Somali|Sport|News))?")
+    instead of a list of ~1,000 names that the regex engine tries one by one at every character (31 Dec 2026: most of
+    the build's time). It matches exactly what _alt_flat() matches, in the same order: the names that match at one
+    place are all beginnings of each other, and the tree, like the list, tries the longest of them first."""
+    trie = {}
+    for w in set(words):
+        node = trie
+        for ch in w:
+            node = node.setdefault(ch, {})
+        node[''] = True
+    return _trie_rx(trie)
+
+
+def _trie_rx(node):
+    end = '' in node
+    kids = [k for k in node if k != '']  # each starts with another character: their order changes nothing
+    if not kids:
+        return ''
+    alts = [re.escape(k) + _trie_rx(node[k]) for k in kids]
+    body = alts[0] if len(alts) == 1 else '(?:' + '|'.join(alts) + ')'
+    if end:
+        body = '(?:' + body + ')?' if len(alts) == 1 else body + '?'
+    return body
 
 
 ART = r"(?:the |The |la |La |le |Le |l'|L'|el |El |il |Il |lo |die |der |het |de |De )?"
@@ -346,6 +388,7 @@ PROMO = re.compile(r'^\s*(?:Read more|Read the full (?:story|article)|Visit|Sour
 PROMO_INLINE = re.compile(r'[ \t]*(?:Read more(?: at| on| here)?|Read the full (?:story|article)(?: at| on)?|Visit|Source|Isha|Akhri (?:wax badan|warka oo dhan)|Booqo|'
                           r'Lire la suite|Meer lezen|Leggi di più|Weiterlesen|Devamını oku|Leer más|اقرأ المزيد|المصدر)\s*[:\-–]?\s*\(?(?:https?://|www\.)[^\s)<>]+\)?\.?', re.I)
 _rx = {}
+_rx_sig = {}  # (lang, alias-map content) -> the same compiled patterns
 
 
 _known = None
@@ -375,6 +418,8 @@ def _compiled(lang, extra):
     extra = kn + sorted(set(str(e).strip() for e in extra if e and str(e).strip()) - set(kn))
     amap, armap = _alias_map(extra)
     key = (lang, tuple(extra))
+    if key not in _rx and (lang, _sig(amap)) in _rx_sig:
+        _rx[key] = _rx_sig[(lang, _sig(amap))]
     if key not in _rx:
         names = list(armap) if lang == 'ar' else list(amap)
         one = '(?:' + _alt(names) + ')'
@@ -386,6 +431,9 @@ def _compiled(lang, extra):
         _rx[key] = (names, re.compile(one), [(re.compile(p, re.M), r) for p, r in _rules(lang, CH)], armap if lang == 'ar' else amap)
         if len(_rx) > 4000:
             _rx.clear()
+        if len(_rx_sig) > 4000:
+            _rx_sig.clear()
+        _rx_sig[(lang, _sig(amap))] = _rx[key]
     return _rx[key]
 
 
@@ -399,11 +447,36 @@ GENERIC = {'so': 'warbaahinta', 'en': 'the press', 'fr': 'la presse', 'nl': 'de 
 _gen = {}
 
 
+_gen_raw = {}
+
+
 def _generic_rx(lang, extra):
+    raw = (lang, tuple(extra))
+    if raw in _gen_raw:  # the same list as a recent call: no need to sort ~1,000 names again
+        return _gen_raw[raw]
+    if len(_gen_raw) > 4000:
+        _gen_raw.clear()
+    _gen_raw[raw] = _generic_rx_sorted(lang, extra)
+    return _gen_raw[raw]
+
+
+def _generic_rx_sorted(lang, extra):
     key = (lang, tuple(sorted(set(extra))))
     if key in _gen:
         return _gen[key]
     amap, armap = _alias_map(extra)
+    if (lang, _sig(amap)) not in _gen_sig:
+        if len(_gen_sig) > 4000:
+            _gen_sig.clear()
+        _gen_sig[(lang, _sig(amap))] = _generic_build(lang, amap, armap)
+    _gen[key] = _gen_sig[(lang, _sig(amap))]
+    return _gen[key]
+
+
+_gen_sig = {}
+
+
+def _generic_build(lang, amap, armap):
     mp = dict(amap)
     if lang == 'ar':
         mp.update(armap)
@@ -416,8 +489,7 @@ def _generic_rx(lang, extra):
         chain = one + r'(?:\s*(?:،|و)\s*' + one + r')*'
         rx = r'(?<![\w])(?P<p>و?[لب]?)' + r'(?:' + AR_D + r'(?P<l1>ل)?' + NA + r'|(?P<l0>ل)?' + N + r')(?:\s*(?:،\s*|\s+و\s*|\s*و)' + one + r')*' \
              + r'(?:\s*،?\s*(?:نقلا|نقلاً) عن ' + chain + r')?(?:\s*\([^)]{0,40}\))?(?![\w])'
-        _gen[key] = re.compile(rx)
-        return _gen[key]
+        return re.compile(rx)
     if lang in ('zh', 'ru'):
         # Chinese and Russian (20 Dec 2026): an outlet name, optionally after a word like "newspaper" and inside 《》 / «»,
         # possibly a list of them, becomes 媒体 / СМИ ("据BBC报道" -> "据媒体报道", "газета «Marca»" -> "СМИ")
@@ -430,8 +502,7 @@ def _generic_rx(lang, extra):
                 r'(?:(?:газет|издани|агентств|информагентств|телеканал|сайт|портал|радиостанци|журнал|телерадиокомпани)\w* )?'
             one = D + r'«?' + NA + r'»?'
             rx = r'(?<![\w])' + one + r'(?:\s*(?:,\s*|\s+и\s+)' + one + r')*(?![\w])'
-        _gen[key] = re.compile(rx)
-        return _gen[key]
+        return re.compile(rx)
     W = r'[\w’\'-]'
     J = {'so': 'iyo', 'en': 'and', 'fr': 'et', 'nl': 'en', 'it': 'e', 'de': 'und', 'tr': 've', 'es': 'y'}[lang]
     if lang == 'so':
@@ -482,8 +553,7 @@ def _generic_rx(lang, extra):
     head = r'(?:' + art + r'(?:' + D + art0 + NA + r'|' + N + r'))'
     cite_part = r'(?:' + cite + r' ' + one + chain_tail + r')?' if lang != 'tr' else ''
     rx = r'(?<![\w])' + pre + head + chain_tail + post + cite_part + suf + r'(?![\w’\'])'
-    _gen[key] = re.compile(rx)
-    return _gen[key]
+    return re.compile(rx)
 
 
 _PLURAL = {
@@ -502,15 +572,30 @@ _PLURAL = {
 _jobs_rx = {}
 
 
-def _jobs(text, lang, mp, found, key=()):
+_orders = {}
+
+
+def _by_len(amap, mp):
+    """sorted(mp, key=len, reverse=True) for the map neutralize() builds from this alias map, sorted once"""
+    e = _orders.get(id(amap))
+    if e is None or e[0] is not amap:
+        if len(_orders) > 8000:
+            _orders.clear()
+        e = _orders[id(amap)] = (amap, sorted(mp, key=len, reverse=True))
+    return e[1]
+
+
+def _jobs(text, lang, mp, found, key=(), guard=None, order=None):
     """'falanqeeyaha ESPN' -> 'falanqeeyaha', 'the ESPN analyst' -> 'the analyst', 'AFP muhabirine' -> 'muhabirine'"""
     if (lang, key) not in _jobs_rx:
         _jobs_rx[(lang, key)] = [(re.compile(p), r) for p, r in _jobs_pats(lang, mp)]
         if len(_jobs_rx) > 2000:
             _jobs_rx.clear()
     for p, r in _jobs_rx.get((lang, key), []):
+        if guard:
+            guard(text)
         def sub(m, r=r):
-            for a in sorted(mp, key=len, reverse=True):
+            for a in (order if order is not None else sorted(mp, key=len, reverse=True)):
                 if a in m.group(0) and mp[a] not in found:
                     found.append(mp[a])
                     break
@@ -572,7 +657,7 @@ _PREP_OUT = {
 }
 
 
-def neutralize(text, lang='so', extra=()):
+def neutralize(text, lang='so', extra=(), _guard=None):
     """replace every outlet name still in a text by the generic word of its language -> (text, [outlets replaced])"""
     if not isinstance(text, str) or not text.strip() or lang not in GENERIC:
         return text, []
@@ -583,11 +668,14 @@ def neutralize(text, lang='so', extra=()):
     mp = dict(amap)
     mp.update(armap)
     found = []
-    text = _jobs(text, lang, mp, found, tuple(ex))
+    order = _by_len(amap, mp)
+    text = _jobs(text, lang, mp, found, _sig(amap), _guard, order)
+    if _guard:
+        _guard(text)
 
     def sub(m):
         g = m.groupdict()
-        for a in sorted(mp, key=len, reverse=True):
+        for a in order:
             if a in m.group(0) and mp[a] not in found:
                 found.append(mp[a])
                 break
@@ -646,11 +734,56 @@ def neutralize(text, lang='so', extra=()):
     return out, found
 
 
+class _NameSeen(Exception):
+    pass
+
+
+_new = {}
+
+
+def _new_names(extra):
+    """the names this article's own source list adds to the alias map of every outlet the articles use (usually none,
+    or a ministry or club name that no text contains)"""
+    k = tuple(extra)
+    if k not in _new:
+        kn = known_outlets()
+        full = _alias_map(kn + sorted(set(str(e).strip() for e in extra if e and str(e).strip()) - set(kn)))[0]
+        base = _alias_map(kn)[0]
+        if len(_new) > 8000:
+            _new.clear()
+        _new[k] = [a for a in full if a not in base]
+    return _new[k]
+
+
+def _absent(names):
+    """a check that raises _NameSeen as soon as one of these names is in the text"""
+    def guard(t):
+        if any(a in t for a in names):
+            raise _NameSeen()
+    return guard
+
+
 def clean(text, lang='so', extra=(), generic=True):
     """-> (clean text, [canonical outlet names removed from it]). generic=False keeps names the rules did not remove
     (a story ABOUT an outlet)."""
     if not isinstance(text, str) or not text.strip():
         return text, []
+    # Speed (31 Dec 2026): the patterns hold every name of the article's alias map, and an article whose source list
+    # adds a name needs its own set (8 minutes of compiling for the whole site). A pattern can only match a name that is
+    # written in the text, so while none of the added names is in the text at any step, the shared patterns give exactly
+    # the same result; as soon as one is, the article's own patterns are used from the start.
+    new = _new_names(extra)
+    if new:
+        guard = _absent(new)
+        try:
+            guard(text)
+            return _clean(text, lang, (), generic, guard)
+        except _NameSeen:
+            pass
+    return _clean(text, lang, extra, generic, None)
+
+
+def _clean(text, lang, extra, generic, guard):
     names, one_re, rules, mp = _compiled(lang, extra)
     found = []
 
@@ -662,10 +795,14 @@ def clean(text, lang='so', extra=(), generic=True):
 
     out = PROMO_INLINE.sub('', text)
     for rx, rep in rules:
+        if guard:
+            guard(out)
         def sub(m, rep=rep):
             note(m)
             return m.expand(rep)
         out = rx.sub(sub, out)
+    if guard:
+        guard(out)
     paras = []
     for p in out.split('\n'):
         if PROMO.match(p) and (URL.search(p) or any(a in p for a in names)):
@@ -679,7 +816,9 @@ def clean(text, lang='so', extra=(), generic=True):
     out = re.sub(r'@@CAP@@(\s*)(.)', lambda m: m.group(1) + (('İ' if m.group(2) == 'i' else m.group(2).upper()) if lang == 'tr' else m.group(2).upper()), out)
     out = out.replace('@@CAP@@', '')
     if generic:
-        out, f2 = neutralize(out, lang, extra)
+        if guard:
+            guard(out)
+        out, f2 = neutralize(out, lang, extra, guard)
         found += [x for x in f2 if x not in found]
     return out.strip(), found
 
@@ -787,7 +926,99 @@ def apply(n, langs):
     return n
 
 
+class ApplyCache:
+    """apply() results kept on disk between builds (31 Dec 2026): tools/build_news.py runs several times per news run
+    (after the run's own changes, then after each rebase in tools/news_push.sh) and nearly every article is the same
+    each time. An entry is used only for the very same article input, the same attribution.py, the same languages, the
+    same list of known outlets and the same Python, so the result is exactly what apply() gives. Only the fields apply()
+    changed are kept. The folder .cache/attribution/ is not committed; entries not used by the last build are removed.
+    WARTABIYE_NO_CACHE=1 turns it off."""
+
+    def __init__(self, langs, folder=None):
+        import hashlib
+        self.langs = tuple(langs)
+        self.dir = folder or os.path.join(root, '.cache', 'attribution')
+        self.off = os.environ.get('WARTABIYE_NO_CACHE') == '1'
+        self.used, self.hits, self.miss = set(), 0, 0
+        try:
+            src = open(os.path.abspath(__file__), 'rb').read()
+        except OSError:
+            self.off = True
+            src = b''
+        self.base = hashlib.sha256(b'\0'.join([b'attribution-cache-1', sys.version.encode(), src,
+                                               json.dumps(list(self.langs)).encode(),
+                                               json.dumps(known_outlets(), ensure_ascii=False).encode('utf-8')])).digest()
+
+    def _fields(self, n):
+        out = {}
+        for k in LANG_KEYS:
+            if isinstance(n.get(k), str):
+                out['so\t' + k] = n[k]
+        for lang in self.langs:
+            t = n.get(lang)
+            if isinstance(t, dict):
+                for k in LANG_KEYS:
+                    if isinstance(t.get(k), str):
+                        out[lang + '\t' + k] = t[k]
+        return out
+
+    def apply(self, n, langs):
+        import hashlib
+        if self.off or tuple(langs) != self.langs:
+            return apply(n, langs)
+        try:
+            blob = json.dumps(n, ensure_ascii=False).encode('utf-8')
+        except (TypeError, ValueError):
+            return apply(n, langs)
+        h = hashlib.sha256(self.base + blob).hexdigest()
+        path = os.path.join(self.dir, h + '.json')
+        self.used.add(h + '.json')
+        try:
+            e = json.load(open(path, encoding='utf-8'))
+            changed, cr, internal = e['changed'], e['credit'], e['internal']
+        except Exception:
+            e = None
+        if e is not None:
+            for f, v in changed.items():
+                lang, k = f.split('\t')
+                (n if lang == 'so' else n[lang])[k] = v
+            if n.get('id'):
+                _internal[n['id']] = internal
+            n['credit'] = cr
+            self.hits += 1
+            return n
+        self.miss += 1
+        before = self._fields(n)
+        apply(n, langs)
+        after = self._fields(n)
+        if set(before) != set(after):  # apply() only ever rewrites existing texts; anything else is not cached
+            return n
+        e = {'changed': {f: v for f, v in after.items() if before[f] != v}, 'credit': n['credit'],
+             'internal': _internal.get(n['id']) if n.get('id') else None}
+        try:
+            os.makedirs(self.dir, exist_ok=True)
+            tmp = path + '.%d.tmp' % os.getpid()
+            with open(tmp, 'w', encoding='utf-8') as fh:
+                json.dump(e, fh, ensure_ascii=False)
+            os.replace(tmp, path)
+        except OSError:
+            pass
+        return n
+
+    def finish(self):
+        """remove the entries this build did not use (old versions of articles, an older attribution.py)"""
+        if self.off or not os.path.isdir(self.dir):
+            return
+        for f in os.listdir(self.dir):
+            if f not in self.used:
+                try:
+                    os.remove(os.path.join(self.dir, f))
+                except OSError:
+                    pass
+
+
 _mentions_rx = {}
+_mentions_sig = {}
 
 
 def mentions(text, extra=(), lang='so', strict=False):
@@ -795,10 +1026,16 @@ def mentions(text, extra=(), lang='so', strict=False):
     words (AMBIG) and links count as a mention ("link")."""
     if not isinstance(text, str) or not text.strip():
         return []
+    if strict and extra and not any(a in text for a in _new_names(extra)):
+        extra = ()  # the article's own added names are not in the text: the shared pattern finds exactly the same names
     if strict:  # every outlet the articles use, plus this article's own: one compiled pattern for nearly every article
         kn = known_outlets()
         extra = kn + sorted(set(str(e).strip() for e in extra if e and str(e).strip()) - set(kn))
     key = (lang, strict, tuple(extra))
+    if key not in _mentions_rx:
+        amap, armap = _alias_map(extra)
+        if (lang, strict, _sig(amap)) in _mentions_sig:
+            _mentions_rx[key] = _mentions_sig[(lang, strict, _sig(amap))]
     if key not in _mentions_rx:
         amap, armap = _alias_map(extra)
         mp = dict(armap) if lang == 'ar' else dict(amap)
@@ -809,6 +1046,9 @@ def mentions(text, extra=(), lang='so', strict=False):
         if len(_mentions_rx) > 4000:
             _mentions_rx.clear()
         _mentions_rx[key] = (mp, re.compile(r'(?<![\w])(?:' + _alt(list(mp)) + r')(?![\w])') if mp else None)
+        if len(_mentions_sig) > 4000:
+            _mentions_sig.clear()
+        _mentions_sig[(lang, strict, _sig(amap))] = _mentions_rx[key]
     mp, one = _mentions_rx[key]
     if one is None:
         return []

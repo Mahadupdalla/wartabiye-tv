@@ -36,8 +36,22 @@ jobs:
         run: python3 tools/image_system.py enforce --no-search
       - name: Image usage database and image sources report (img fingerprints, earlier uses, licence status)
         run: python3 tools/image_system.py audit
+      # tools/attribution.py keeps its per-article results in .cache/attribution/ (exact same output; used only for an
+      # unchanged article): with the previous run's folder the build takes seconds instead of minutes
+      - uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .cache/attribution
+          key: attribution-v1-${{ github.run_id }}
+          restore-keys: attribution-v1-
       - name: Build news.json and ads.json
         run: python3 tools/build_news.py
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        with:
+          path: .cache/attribution
+          key: attribution-v1-${{ github.run_id }}
       - name: Check news, dates and images (nothing is published if this fails)
         run: |
           python3 tools/image_system_test.py && python3 tools/media_test.py && node tools/sports_feed.mjs test && python3 tools/live_feeds.py test && python3 tools/attribution.py test && python3 tools/live_blog.py test

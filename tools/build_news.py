@@ -78,6 +78,7 @@ except Exception: ARCHIVED = None
 try: RESULTS_PUBLIC = json.load(open(os.path.join(root, 'data', 'site.json'), encoding='utf-8')).get('sections', {}).get('liveSports', True) is not False
 except Exception: RESULTS_PUBLIC = True
 news, pending, internal = [], [], 0
+attribution_cache = attribution.ApplyCache(LANGS)
 for f in sorted(glob.glob(os.path.join(root, 'data', 'news', '*.json'))):
     n = json.load(open(f, encoding='utf-8'))
     n['id'] = os.path.basename(f)[:-5]
@@ -175,7 +176,7 @@ for f in sorted(glob.glob(os.path.join(root, 'data', 'news', '*.json'))):
     # editorial attribution (owner's spec, 19 Nov 2026; tools/attribution.py): citation phrases that only name another
     # outlet ("Sida ay werisay Hiiraan Online, …") leave the public text, and the outlets are credited once in the
     # article's editorial footer ("credit"). Only data/news.json changes: the article file keeps its original text.
-    attribution.apply(n, LANGS)
+    attribution_cache.apply(n, LANGS)
     # War toos ah (tools/live_blog.py): updates cleaned and sorted newest first, "lastAt" and "updatedAt" set
     live_blog.normalize(n, root)
     # regional stories written before 8 Nov 2026 have no "country": derive it from the headline (or the outlet's home
@@ -185,6 +186,7 @@ for f in sorted(glob.glob(os.path.join(root, 'data', 'news', '*.json'))):
         if c and c != 'ea': n['country'] = c
     news.append(n)
 news.sort(key=lambda x: x.get('publishedAt') or '', reverse=True)
+attribution_cache.finish()
 # adverts: data/ads/<id>.json (edited in /admin/) -> data/ads.json; paused and expired ones are left out
 ads = []
 for f in sorted(glob.glob(os.path.join(root, 'data', 'ads', '*.json'))):
