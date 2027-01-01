@@ -1128,11 +1128,37 @@ a[data-soc] svg.bi,a[data-soc] svg.bi *{stroke:none}
 /* the menu opens under the button and grows towards the page, in left-to-right and right-to-left alike */
 .hctl .lang-menu,[dir=rtl] .hctl .lang-menu{inset-inline-start:auto;inset-inline-end:0;max-height:min(70vh,460px);overflow:auto}
 .logoband{position:relative;z-index:12}
+/* (1 Jan 2027, owner's request) the header advert beside the light/dark and language buttons (assets/app.js renderHeaderAd) */
+.hdads{display:flex;align-items:stretch;justify-content:space-between;gap:14px;height:150px;flex:none}
+.hdad{position:relative;flex:none;height:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:transparent}
+.hdad video{display:block;width:100%;height:100%;object-fit:cover;cursor:pointer;background:transparent}
+.hdad .hdtag{position:absolute;top:6px;inset-inline-start:6px;z-index:2;background:rgba(11,28,51,.78);color:#fff;font:800 9px var(--display);letter-spacing:.12em;text-transform:uppercase;padding:3px 6px;border-radius:4px;pointer-events:none}
+.hdad .hdsnd{position:absolute;bottom:6px;inset-inline-end:6px;z-index:2;width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:rgba(220,20,30,.92);cursor:pointer}
+.hdad .hdsnd.on{background:rgba(11,28,51,.8)}
+.hdad .hdsnd svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* with the header advert on a wide screen, the Today / Week / Month / Year buttons go back to their slim bar under the ticker */
+@media (min-width:1180px){.hdad-on .tphead{display:none}.hdad-on .tpbar{display:block}.hdad-on .hctl{margin-inline-start:auto}}
+@media (min-width:641px) and (max-width:1020px){.hdad-on .hctl{width:100%;margin-inline-start:0;padding-top:10px;border-top:1px solid var(--line)}.hdads{margin-inline-end:auto}}
+/* the advert at the top of every article */
+/* (1 Jan 2027, owner's request) the header and article-top adverts show the video only: no "Xayeysiis" label and no text under it */
+.hdad .hdtag,.adslot.ad-atop .adtag,.adslot.ad-atop .adtx{display:none!important}
+.adslot.ad-atop .adsound{top:auto;bottom:10px}
+.adslot.ad-atop{margin:4px 0 18px;border:0;box-shadow:none;background:transparent;border-radius:0}
+.adslot.ad-atop .advwrap{width:fit-content;max-width:100%;margin:0 auto}
+.adslot.ad-atop video.adfile{aspect-ratio:auto;width:auto;max-width:100%;height:auto;max-height:min(62vh,560px);object-fit:contain;background:transparent;border-radius:10px}
+.adslot.ad-atop .adsound{box-shadow:none}
+.adslot.ad-atop .adtx{padding:8px 2px;gap:2px;text-align:center}
+.adslot.ad-atop .adtx b{font-size:14.5px}
+.adslot.ad-atop .adtx span{font-size:12.5px}
+.adslot.ad-atop .adtx span:not(:last-child),.adslot.ad-atop .adshare{display:none}
 @media (max-width:640px){
   .logoband .wrap{gap:10px;padding-block:12px}
   .hctl{width:100%;margin-inline-start:0;padding-top:10px;border-top:1px solid var(--line);gap:8px}
   .hctl .soc{margin-inline-end:auto;gap:8px}
   .hctl{justify-content:flex-end} /* the email and social icons moved to the footer: theme + language sit at the end of the row */
+  .hctl{flex-wrap:wrap}
+  .hdads{order:-1;width:100%;height:min(150px,calc((100vw - 46px)/2.36))}
+  .hdads:not(.two){height:auto}.hdads:not(.two) .hdad{width:100%;height:auto}
   .hsep{display:none}
   .hctl .lang-btn .ln{display:inline}.hctl .lang-btn .lc{display:none}
 }
