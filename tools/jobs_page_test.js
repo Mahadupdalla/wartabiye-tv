@@ -22,7 +22,10 @@ const FIX = {
       remote: true, geo: 'Anywhere', type: 'full-time', category: 'Supporting', postedAt: new Date(Date.now() - 5 * 36e5).toISOString(), lang: 'en',
       t: tr({ title: 'Customer Support Specialist with an extremely long title that should wrap nicely on small screens', summary: 'Help customers by chat.' }) },
     { id: 'rw-77', source: 'ReliefWeb', url: 'https://reliefweb.int/job/77/x', org: 'UNHCR', country: 'Kenya', city: 'Nairobi', type: 'Consultancy',
-      postedAt: new Date(Date.now() - 50 * 36e5).toISOString(), lang: 'en', t: tr({ title: 'Protection Consultant', summary: 'Six-month consultancy.' }) }],
+      postedAt: new Date(Date.now() - 50 * 36e5).toISOString(), lang: 'en', t: tr({ title: 'Protection Consultant', summary: 'Six-month consultancy.' }) },
+    { id: 'gov-1', source: 'Ministry of Health, Puntland State of Somalia', url: 'https://example.gov.so/jobs/1', org: 'Ministry of Health, Puntland State of Somalia',
+      country: 'Somalia', city: 'Garowe', type: 'Government', postedAt: new Date(Date.now() - 80 * 36e5).toISOString(), lang: 'en',
+      t: tr({ title: 'District Medical Officer', summary: 'Lead the district health office.' }) }],
   profiles: [
     { id: 'faadumo-cali', name: 'Faadumo Cali', city: 'Hargeysa', country: 'Somaliland', skills: ['Daryeel', 'Excel', 'Af-Ingiriisi'], languages: ['Soomaali', 'English'],
       experience: [{ role: 'Kalkaaliso', org: 'Isbitaalka Test', years: '2019–2024' }], education: ['Diploma Kalkaalinta'], availability: 'Hadda',
@@ -66,17 +69,22 @@ const check = (c, what) => { console.log((c ? 'ok   ' : 'FAIL ') + what); if (!c
       const n = await p.locator('.list .card').count();
       const title = await p.locator('.card h3').first().textContent();
       const want = NINE.includes(lang) ? `[${lang}]` : '[en]';
-      check(n === 4 && title.includes(want), `${lang} ${view}: 4 jobs, titles in ${want}`);
+      check(n === 4 && title.includes(want), `${lang} ${view}: 4 jobs (Somalia and East Africa; the job from outside is not shown), titles in ${want}`);
+      check(await p.locator('a[href="#j-jy-991"]').count() === 0, `${lang} ${view}: no jobs from outside Somalia and East Africa`);
       check(await p.evaluate(() => document.documentElement.dir) === (lang === 'ar' ? 'rtl' : 'ltr'), `${lang} ${view}: direction`);
       const over = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       check(over <= 1, `${lang} ${view}: nothing wider than the screen (${over}px)`);
       if (shots && (lang === 'so' || lang === 'ar' || lang === 'en')) await p.screenshot({ path: path.join(shots, `jobs-${lang}-${view}.png`), fullPage: false });
       if (lang === 'so' || lang === 'ar') {
-        await p.selectOption('.filters label:nth-child(2) select', 'so');
-        check(await p.locator('.list .card').count() === 2, `${lang} ${view}: location filter Somalia → 2 jobs`);
-        await p.selectOption('.filters label:nth-child(2) select', 'remote');
-        check(await p.locator('.list .card').count() === 1, `${lang} ${view}: location filter online → 1 job`);
-        await p.selectOption('.filters label:nth-child(2) select', '');
+        await p.selectOption('.filters .reg select', 'pl');
+        check(await p.locator('.list .card').count() === 1, `${lang} ${view}: state filter Puntland → 1 job`);
+        await p.selectOption('.filters .reg select', 'ea');
+        check(await p.locator('.list .card').count() === 1, `${lang} ${view}: East Africa → 1 job`);
+        await p.click('.quick .qchip:nth-child(1)');
+        check(await p.locator('.list .card').count() === 4 && await p.inputValue('.filters .reg select') === '', `${lang} ${view}: the "All" button shows every job again`);
+        await p.selectOption('.filters .kind select', 'gov');
+        check(await p.locator('.list .card').count() === 1 && await p.locator('.list .badge.gov').count() === 1, `${lang} ${view}: government filter → the ministry job, with its badge`);
+        await p.selectOption('.filters .kind select', '');
         await p.fill('.filters input', 'nairobi');
         check(await p.locator('.list .card').count() === 1, `${lang} ${view}: search "nairobi" → 1 job`);
         await p.fill('.filters input', '');

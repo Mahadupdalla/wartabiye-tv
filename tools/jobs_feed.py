@@ -5,7 +5,12 @@ collected and added EVERY HOUR without the owner typing them ("adaa soo dhigaayo
 Somalia AND all over the world ("all world rabnaa meelkasta");
 a worker's profile shows everything about them. Every job is shown in all 9 languages (so, en, ar, fr, nl, it, de, tr, es).
 
+Owner's request (1 Jan 2027): 98% Somalia (ministries, immigration, the regional states Puntland, Jubaland, South West,
+Galmudug, Hirshabelle, Banadir) and 2% East Africa, no jobs from outside. So only Somalia and East Africa adverts are kept
+(region()), East Africa is at most 2 in 100 on the page, and Jobicy and Remotive are no longer read.
+
 Where the jobs come from (official, free, allowed for re-use; nothing is scraped):
+  * Official Somali government sites that publish vacancies through WordPress (GOV_WP).
   * ReliefWeb (UN OCHA): job adverts of the UN, NGOs, governments and companies, in Somalia (read first) and in
     every other country. API v2 with the repository variable RELIEFWEB_APPNAME (an approved appname, free:
     https://apidoc.reliefweb.int/), otherwise its public RSS feeds.
@@ -208,7 +213,7 @@ def reliefweb_rss(raw=None, url=RSS_SOMALIA):
         num = re.search(r'/job/(\d+)', link)
         out.append({'id': job_id('rw', num.group(1) if num else link), 'source': 'ReliefWeb', 'url': link,
                     'org': meta.get('organ') or meta.get('sourc') or (it.findtext('author') or '').strip(), 'logo': '',
-                    'country': meta.get('count') or ('Somalia' if url == RSS_SOMALIA else ''), 'city': meta.get('city', ''), 'remote': False,
+                    'country': meta.get('count') or ('Somalia' if 'C216' in url else ''), 'city': meta.get('city', ''), 'remote': False,
                     'type': meta.get('type', ''), 'category': meta.get('caree', ''), 'level': meta.get('exper', ''),
                     'postedAt': iso(parse_time(g('pubDate')) or now()),
                     'closingAt': iso(parse_time(meta['closi'])) if meta.get('closi') and parse_time(meta['closi']) else '',
@@ -267,7 +272,50 @@ def sources():
         rw = [('ReliefWeb Somalia', lambda: reliefweb_api(app, True), 0), ('ReliefWeb world', lambda: reliefweb_api(app, False), 0)]
     else:
         rw = [('ReliefWeb Somalia', lambda: reliefweb_rss(None, RSS_SOMALIA), 0), ('ReliefWeb world', lambda: reliefweb_rss(None, RSS_WORLD), 0)]
-    return rw + [('Jobicy', jobicy, 0), ('Remotive', remotive, 6)]
+        # a feed gives only its newest adverts, so Somalia is also read by job type and by experience (more adverts)
+        rw += [('ReliefWeb Somalia ' + k, (lambda q=q: reliefweb_rss(None, RSS_SOMALIA.replace('%28C216%29', '%28C216%29_%28' + q + '%29'))), 0)
+               for k, q in (('jobs', 'TY263'), ('consultancies', 'TY264'), ('internships', 'TY265'), ('0-2y', 'E258'), ('3-4y', 'E259'),
+                            ('5-9y', 'E260'), ('10y+', 'E261'))]
+    # Mahad, 1 Jan 2027: "98% Somalia (ministries, immigration, the regional states) and 2% East Africa, no jobs from
+    # outside". Jobicy and Remotive (remote jobs worldwide) are no longer read; the world feed is kept only for East Africa.
+    return rw + [(n, (lambda u=u, n=n: wordpress_jobs(u, n)), 0) for n, u in GOV_WP]
+
+
+# official Somali government sites whose vacancies and terms of reference are published through WordPress
+GOV_WP = [('Ministry of Energy and Water Resources (Federal Government of Somalia)',
+           'https://moewr.gov.so/wp-json/wp/v2/awsm_job_openings?per_page=20')]
+
+SO_RE = re.compile(r'somali|soomaali|mogadishu|muqdisho|banadir|banaadir|hargeisa|hargeysa|garowe|kismayo|kismaayo|baidoa|baydhabo|bosaso|boosaaso|'
+                   r'galkayo|gaalkacyo|beledweyne|beled weyne|dhusamareb|dhuusamareeb|jowhar|jawhar|puntland|jubaland|jubbaland|galmudug|'
+                   r'hirshabelle|hirshabeelle|south ?west state|burao|borama|berbera|dhobley|doolow|dollow|luuq|bardhere|garbahaarey|afgooye|'
+                   r'balcad|adado|cadaado|abudwak|qardho|las anod|laascaanood|erigavo|ceerigaabo|xudur|hudur|baraawe|marka|merca', re.I)
+EA_RE = re.compile(r'kenya|ethiopia|djibouti|eritrea|uganda|tanzania|rwanda|burundi|south sudan|nairobi|addis ababa|jijiga|dadaab|garissa|kampala', re.I)
+
+
+def region(j):
+    """'so' (Somalia), 'ea' (East Africa) or '' (elsewhere: not shown)."""
+    s = ' '.join(str(j.get(k) or '') for k in ('country', 'city', 'geo'))
+    if SO_RE.search(s):
+        return 'so'
+    if EA_RE.search(s):
+        return 'ea'
+    return ''
+
+
+def wordpress_jobs(url, org, raw=None):
+    raw = raw if raw is not None else http(url)
+    out = []
+    for it in json.loads(raw) or []:
+        link = safe_url(it.get('link'))
+        title = text_of((it.get('title') or {}).get('rendered') or '').replace('\n', ' ').strip()
+        if not link or not title:
+            continue
+        desc = text_of((it.get('content') or {}).get('rendered') or '')
+        out.append({'id': job_id('gov', url.split('/')[2] + '-' + str(it.get('id'))), 'source': org, 'url': link, 'org': org, 'logo': '',
+                    'country': 'Somalia', 'city': '', 'remote': False, 'type': 'Government', 'category': '', 'level': '',
+                    'postedAt': iso(parse_time(it.get('date_gmt') and it['date_gmt'] + 'Z') or now()), 'closingAt': '',
+                    'title': clip(title, 160), 'summary': summary_of(desc) or clip(title, 160), 'original': clip(desc, 6000)})
+    return out
 
 
 def merge(feed, new, t):
@@ -319,7 +367,7 @@ def fetch():
             status.append({'source': name, 'ok': True, 'skipped': f'read every {hours} hours'})
             continue
         try:
-            got = fn()
+            got = [j for j in fn() if region(j)]
             n = merge(feed, got, t)
             total += n
             feed['lastRead'][name] = iso(t)
@@ -327,6 +375,7 @@ def fetch():
         except Exception as e:
             status.append({'source': name, 'ok': False, 'error': str(e)[:200]})
         time.sleep(1)
+    feed['jobs'] = [j for j in feed.get('jobs') or [] if region(j)]
     feed['checkedAt'] = iso(t)
     feed['sources'] = status
     feed['about'] = 'Written every hour by tools/jobs_feed.py (.github/workflows/jobs.yml). Do not edit: the owner posts jobs in /admin/ (data/jobs/posted/).'
@@ -350,6 +399,10 @@ def ok(src, t):
     extra = numbers(t.get('title', '') + ' ' + t.get('summary', '')) - numbers(src.get('title', '') + ' ' + src.get('summary', ''))
     if extra:
         return f'numbers not in the original: {sorted(extra)[:6]}'
+    for k in ('title', 'summary'):   # a broken translation repeats one word ("Qalabka Qalabka Qalabka …", 1 Jan 2027)
+        w = re.findall(r'\w+', str(t.get(k) or '').lower())
+        if len(w) >= 6 and max(w.count(x) for x in set(w)) > max(4, len(w) * 0.3):
+            return f'{k}: one word repeated'
     return ''
 
 
@@ -573,9 +626,15 @@ def build(write=True):
     for j in feed.get('jobs') or []:
         if not complete(j, 'en'):
             continue
+        if not region(j):
+            continue
         o = public_item(j, 'en', ('id', 'source', 'url', 'org', 'logo', 'country', 'city', 'remote', 'geo', 'type', 'category',
                                   'level', 'salary', 'postedAt', 'closingAt', 'original'))
         jobs.append(o)
+    # 98% Somalia, 2% East Africa (Mahad, 1 Jan 2027): at least one East Africa job, at most 2 in every 100
+    so = [j for j in jobs if region(j) == 'so']
+    ea = sorted((j for j in jobs if region(j) == 'ea'), key=lambda j: j.get('postedAt') or '', reverse=True)
+    jobs = [j for j in jobs if j in so or j in ea[:max(1, len(so) * 2 // 98)]]
     posted = []
     for path in sorted(glob.glob(os.path.join(JOBS, 'posted', '*.json'))):
         p = load(path, None)
@@ -692,6 +751,16 @@ def test():
     check(text_of('<p>A&amp;B</p><ul><li>one</li><li>two</li></ul>') == 'A&B\n• one\n• two', 'text: HTML to plain text with bullets')
     check(bad_key(RuntimeError('401 invalid x-api-key')) and not bad_key(RuntimeError('overloaded 529')), 'a refused Claude key is recognised')
     check(job_id('jy', 'abc 1/2').startswith('jy-') and job_id('rw', '123') == 'rw-123', 'ids')
+    check(ok({'title': 'Officer, P2', 'summary': 'The position is in OCHA.'}, {'title': 'Qalabka ' * 9, 'summary': 'x'}) == 'title: one word repeated'
+          and ok({'title': 'Officer', 'summary': 'A b'}, {'title': 'Sarkaal', 'summary': 'Shaqadu waa shaqo wanaagsan oo shaqo leh.'}) == '',
+          'a translation that repeats one word is refused')
+    check(region({'country': 'Somalia'}) == 'so' and region({'city': 'Garowe'}) == 'so' and region({'country': 'Kenya'}) == 'ea'
+          and region({'country': 'France'}) == '' and region({'remote': True}) == '', 'region: Somalia, East Africa, elsewhere (not shown)')
+    wp = wordpress_jobs('https://moewr.gov.so/wp-json/wp/v2/awsm_job_openings', 'Ministry X', json.dumps([
+        {'id': 7, 'date_gmt': '2026-12-30T08:00:00', 'link': 'https://moewr.gov.so/jobs/tor-x/', 'title': {'rendered': 'TOR FMS Specialist'},
+         'content': {'rendered': '<p>Terms of reference for 1 specialist.</p>'}}, {'id': 8, 'link': 'javascript:x', 'title': {'rendered': 'bad'}}]))
+    check(len(wp) == 1 and wp[0]['id'].startswith('gov-') and wp[0]['country'] == 'Somalia' and wp[0]['title'] == 'TOR FMS Specialist'
+          and wp[0]['postedAt'].startswith('2026-12-30'), 'government WordPress feed: an advert read, a bad link skipped')
     print('\n' + ('all jobs tests passed' if not fails else f'{len(fails)} FAILED'))
     return 0 if not fails else 1
 

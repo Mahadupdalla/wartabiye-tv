@@ -281,3 +281,33 @@ details.orig .txt{white-space:pre-line;margin-top:10px;font-size:15px;color:var(
 
 .grp{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--blue);margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--line)}
 .grp:first-child{margin-top:4px}
+
+/* 1 Jan 2027: the list as in the example Mahad sent: a search bar with place, type and sort, then two columns of
+   compact cards (logo, title, organisation; a type badge, the day and the place) */
+.filters{grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr)) auto;align-items:end}
+.filters .find{height:48px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:14px;padding:0 22px;font-weight:800;cursor:pointer;background:#3b2fd9;color:#fff}
+.filters .find:hover{background:#2a20b8}
+.filters .find .ic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2}
+.qwrap{position:relative;display:flex;align-items:center}
+.qwrap .ic{position:absolute;inset-inline-start:13px;color:var(--muted);pointer-events:none}
+.qwrap .ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.qwrap input{padding-inline-start:40px}
+@media (max-width:900px){.filters{grid-template-columns:1fr 1fr}.filters .q,.filters .find{grid-column:1/-1}.filters .find{justify-content:center}}
+.list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.list{grid-template-columns:1fr}}
+.card{gap:12px;border-radius:12px;padding:14px 16px;box-shadow:none}
+.card::before{display:none}
+.card:hover{transform:none;box-shadow:0 0 0 1.5px #a78bfa inset,var(--shadow-1);border-color:#a78bfa}
+.ctop{align-items:flex-start}
+.logo{width:44px;height:44px;border-radius:10px;font-size:16px}
+.card h3{font-size:15.5px;line-height:1.3;-webkit-line-clamp:2;font-weight:800}
+.card .org{margin-top:3px;font-size:13px;font-weight:600;color:var(--muted)}
+.tags{align-items:center;gap:8px 14px;padding-inline-start:56px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;border-radius:6px;padding:4px 9px;white-space:nowrap}
+.badge .ic svg,.meta .ic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.badge.job{background:#2563eb;color:#fff}.badge.gov{background:#15803d;color:#fff}.badge.tender{background:#bef264;color:#1a2e05}
+.badge.own{background:var(--red);color:#fff}.badge.soon{background:#fff1e0;color:#9a4b00}
+:root[data-theme="dark"] .badge.soon{background:#3d2608;color:#ffd19a}
+.meta{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;min-width:0}
+.meta.place span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+@media (max-width:420px){.tags{padding-inline-start:0}}
