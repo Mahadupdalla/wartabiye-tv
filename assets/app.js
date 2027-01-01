@@ -413,14 +413,10 @@
   var HSND={so:['Shid codka','Dami codka'],en:['Sound on','Mute'],ar:['تشغيل الصوت','كتم الصوت'],fr:['Activer le son','Couper le son'],nl:['Geluid aan','Geluid uit'],it:['Attiva audio','Disattiva audio'],
     de:['Ton an','Ton aus'],tr:['Sesi aç','Sesi kapat'],es:['Activar sonido','Silenciar'],zh:['打开声音','静音'],ru:['Включить звук','Выключить звук']};
   function adVideo(a){var f=a&&typeof a.videoFile==='string'?a.videoFile.replace(/^\//,''):'';return /^img\/ads\/[A-Za-z0-9._-]+\.mp4$/.test(f)?f:null}
-  function renderHeaderAd(){
-    // (1 Jan 2027, owner's request) each header advert has its own box, one on each side, never mixed in one player;
-    // every box keeps the shape of its own video, with no shadow or background added
-    var host=$('hctl');if(!host)return;
-    var list=liveAds('header').filter(adVideo).slice(0,2);var key=L+'|'+list.map(function(a){return a.id}).join(',');
-    var old=host.querySelector('.hdads');if(old&&HAD_KEY===key)return;if(old)old.remove();if(HAD_IO){HAD_IO.disconnect();HAD_IO=null}
-    HAD_KEY=key;document.documentElement.classList.toggle('hdad-on',list.length>0);if(!list.length)return;
-    var wrap=el('div','hdads'+(list.length>1?' two':''));var vids=[];var SND=HSND[L]||HSND.en;
+  // (1 Jan 2027, owner's request) two adverts side by side, one on each side, each in its own box at its video's own
+  // shape, the same size in the header and at the top of every article; no shadow, no label, no text added
+  function adPair(list,cls){
+    var wrap=el('div','hdads'+(list.length>1?' two':'')+(cls?' '+cls:''));var vids=[];var SND=HSND[L]||HSND.en;
     list.forEach(function(a){
       var box=el('aside','hdad');box.setAttribute('aria-label',tr('adLabel'));box.style.aspectRatio='16 / 9';
       var v=el('video','hdv');v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.playsInline=true;v.setAttribute('playsinline','');v.autoplay=true;v.setAttribute('autoplay','');v.loop=true;v.preload='auto';
@@ -430,15 +426,20 @@
       var sync=function(){var off=v.muted||v.volume===0;sb.innerHTML=svg(off?'M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6':'M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12');
         sb.setAttribute('aria-label',off?SND[0]:SND[1]);sb.title=sb.getAttribute('aria-label');sb.setAttribute('aria-pressed',String(!off));sb.classList.toggle('on',!off)};
       var toggle=function(e){if(e){e.preventDefault();e.stopPropagation()}
-        if(v.muted||v.volume===0){vids.forEach(function(o){if(o!==v)o.muted=true});v.muted=false;v.defaultMuted=false;v.removeAttribute('muted');v.volume=1}else v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){});sync()};
+        if(v.muted||v.volume===0){document.querySelectorAll('video.hdv').forEach(function(o){if(o!==v)o.muted=true});v.muted=false;v.defaultMuted=false;v.removeAttribute('muted');v.volume=1}else v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){});sync()};
       v.addEventListener('click',toggle);sb.addEventListener('click',toggle);v.addEventListener('volumechange',sync);
-      box.append(v,el('span','hdtag',tr('adLabel')),sb);wrap.append(box);vids.push(v);sync();var p=v.play();if(p&&p.catch)p.catch(function(){})});
-    host.insertBefore(wrap,host.firstChild);
-    if('IntersectionObserver' in window){HAD_IO=new IntersectionObserver(function(en){en.forEach(function(x){vids.forEach(function(v){if(x.isIntersecting){var p=v.play();if(p&&p.catch)p.catch(function(){})}else v.pause()})})});HAD_IO.observe(wrap)}
-  }
-  // the advert at the top of every article takes the adverts placed "articletop" in turn, so the next article shows the next one
-  var ATOP_N=Math.floor(Math.random()*1000);
-  function articleTopAd(){var list=liveAds('articletop');if(!list.length)return null;return adSlot('articletop','ad-atop',list[(ATOP_N++)%list.length])}
+      box.append(v,sb);wrap.append(box);vids.push(v);sync();var p=v.play();if(p&&p.catch)p.catch(function(){})});
+    // a pair off screen stops, to spare the reader's battery and data; it stops watching once it leaves the page
+    if('IntersectionObserver' in window){var io=new IntersectionObserver(function(en){if(!wrap.isConnected&&!en[0].isIntersecting){var st=setTimeout(function(){if(!wrap.isConnected)io.disconnect()},3000);return}
+      en.forEach(function(x){vids.forEach(function(v){if(x.isIntersecting){var p=v.play();if(p&&p.catch)p.catch(function(){})}else v.pause()})})});io.observe(wrap)}
+    return wrap}
+  function renderHeaderAd(){
+    var host=$('hctl');if(!host)return;
+    var list=liveAds('header').filter(adVideo).slice(0,2);var key=L+'|'+list.map(function(a){return a.id}).join(',');
+    var old=host.querySelector('.hdads');if(old&&HAD_KEY===key)return;if(old)old.remove();
+    HAD_KEY=key;document.documentElement.classList.toggle('hdad-on',list.length>0);if(!list.length)return;
+    host.insertBefore(adPair(list),host.firstChild)}
+  function articleTopAd(){var list=liveAds('articletop').filter(adVideo).slice(0,2);return list.length?adPair(list,'atop'):null}
 
   // ---------- ticker ----------
   var tickPaused=false;
