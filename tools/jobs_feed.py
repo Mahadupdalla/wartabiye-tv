@@ -674,6 +674,29 @@ def public_item(item, frm, fields):
     return o
 
 
+# Hiring organisations' logos (Wikimedia Commons), shown on the job cards (Mahad, 1 Jan 2027).
+# First match wins, so the specific agencies come before the general United Nations emblem.
+LOGOS = [
+    (r'\bUNHCR\b|refugee agency|High Commissioner for Refugees', 'unhcr'),
+    (r'\bWFP\b|World Food Programme', 'wfp'),
+    (r'\bUNDP\b|Development Programme', 'undp'),
+    (r'\bUNOPS\b|Project Services', 'unops'),
+    (r'\bIOM\b|Organization for Migration', 'iom'),
+    (r'\bUNICEF\b', 'unicef'),
+    (r'\bWHO\b|World Health Organization', 'who'),
+    (r'\bIRC\b|International Rescue Committee', 'irc'),
+    (r'Save the Children', 'savechildren'),
+    (r'\bUN\b|United Nations|\bUNSOS\b|\bUNV\b|\bOCHA\b', 'un'),
+]
+
+
+def org_logo(org):
+    for rx, key in LOGOS:
+        if re.search(rx, org or '', re.I):
+            return 'img/jobs/logos/%s.png' % key
+    return ''
+
+
 def build(write=True):
     t = now()
     feed = load(FEED, {'jobs': []})
@@ -685,6 +708,8 @@ def build(write=True):
             continue
         o = public_item(j, 'en', ('id', 'source', 'url', 'org', 'logo', 'country', 'city', 'remote', 'geo', 'type', 'category',
                                   'level', 'salary', 'postedAt', 'closingAt', 'original'))
+        if not o.get('logo') and org_logo(o.get('org')):
+            o['logo'] = org_logo(o.get('org'))
         jobs.append(o)
     # 98% Somalia, 2% East Africa (Mahad, 1 Jan 2027): at least one East Africa job, at most 2 in every 100
     so = [j for j in jobs if region(j) == 'so']
@@ -737,6 +762,12 @@ def test():
         print(('ok   ' if c else 'FAIL ') + what)
         if not c:
             fails.append(what)
+
+    check(org_logo('UN Volunteers (UNV) for UNHCR').endswith('/unhcr.png'), 'logo: UNV for UNHCR gets the UNHCR logo')
+    check(org_logo('United Nations Support Office in Somalia (UNSOS)').endswith('/un.png'), 'logo: UNSOS gets the UN emblem')
+    check(org_logo('Consilient') == '', 'logo: unknown org gets none (initials tile)')
+    check(all(os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'img', 'jobs', 'logos', k + '.png'))
+              for _, k in LOGOS), 'logo: every logo file exists')
 
     rss = b'''<?xml version="1.0"?><rss version="2.0"><channel><title>Jobs</title>
 <item><title>Programme Officer - Education</title><link>https://reliefweb.int/job/4123456/programme-officer-education</link>
