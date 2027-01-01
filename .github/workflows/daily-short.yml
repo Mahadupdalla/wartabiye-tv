@@ -1,0 +1,45 @@
+name: Muuqaalka gaaban ee maalinta (daily short video)
+# Every evening at 18:30 Nairobi time: a 9:16 video (about a minute) of the three main stories of the day with a Somali
+# voice, for TikTok, YouTube Shorts, Facebook/Instagram Reels and WhatsApp Status (tools/daily_short.py).
+# The video and its ready caption are attached to the release "short-YYYY-MM-DD": repository page → Releases.
+# The 14 newest are kept. Run it now: Actions → this workflow → Run workflow.
+on:
+  schedule:
+    - cron: '30 15 * * *'
+  pull_request:
+    paths: ['tools/daily_short.py', '.github/workflows/daily-short.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: daily-short
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+      AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q edge-tts==7.2.3 pillow
+      - name: Self-test (a tone instead of the voice)
+        run: python3 tools/daily_short.py test
+      - name: Make today's video
+        if: github.event_name != 'pull_request'
+        run: python3 tools/daily_short.py short
+      - name: Attach it to a release
+        if: github.event_name != 'pull_request'
+        run: |
+          shopt -s nullglob; f=(short/*.mp4); [ ${#f[@]} -eq 0 ] && { echo "No video today."; exit 0; }
+          d=$(basename "${f[0]}" .mp4); d=${d#wartabiye-wararka-}; tag="short-$d"
+          notes=$(cat short/*.txt; echo; echo "Sawirrada:"; python3 -c "import json,glob;[print('-',c) for c in json.load(open(glob.glob('short/*.json')[0]))['credits']]")
+          gh release delete "$tag" --cleanup-tag -y 2>/dev/null || true
+          gh release create "$tag" short/* --title "Muuqaalka wararka $d" --notes "$notes" --latest=false
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^short-' | sort -r | tail -n +15 | while read t; do gh release delete "$t" --cleanup-tag -y; done
