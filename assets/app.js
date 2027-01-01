@@ -1522,6 +1522,18 @@
   function wcOff(z,d){try{var p=new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(d).filter(function(x){return x.type==='timeZoneName'})[0];return p?p.value.replace('GMT','UTC'):''}catch(e){return ''}}
   function wcPlace(){var c=wcCountry(wcTz);return (c&&wcRegion(c))||wcCity(wcTz)}
   function wcClose(){var p=$('wclockPop'),b=$('wclock');if(p&&!p.hidden){p.hidden=true;b.setAttribute('aria-expanded','false');return true}return false}
+  // Happy New Year 2027 strip above the top bar (1 Jan 2027, Mahad): shown in the page language until 16 Jan 2027, then gone by itself
+  var NY={so:['Happy New Year','Sannad cusub oo nabad iyo barwaaqo leh'],en:['Happy New Year','Wishing you peace and joy'],ar:['سنة جديدة سعيدة','كل عام وأنتم بخير'],
+    fr:['Bonne année','Paix et joie à vous'],nl:['Gelukkig nieuwjaar','Vrede en vreugde gewenst'],it:['Buon anno','Pace e gioia a tutti voi'],de:['Frohes neues Jahr','Frieden und Freude für Sie'],
+    tr:['Mutlu yıllar','Barış ve mutluluk dileriz'],es:['Feliz Año Nuevo','Les deseamos paz y alegría'],zh:['新年快乐','祝您平安喜乐'],ru:['С Новым годом','Мира и радости вам']};
+  function nyBanner(){
+    var top=document.querySelector('.topbar');if(!top||Date.now()>=Date.UTC(2027,0,16)||Date.now()<Date.UTC(2026,11,31,12))return;
+    var T=NY[L]||NY.en,b=$('nyBar');
+    if(!b){b=el('div','nybar');b.id='nyBar';b.setAttribute('role','note');
+      b.innerHTML='<div class="wrap"><span class="ny-t"><span class="ny-spark" aria-hidden="true">✦</span><span class="ny-h"></span> <b class="ny-y">2027</b><span class="ny-spark" aria-hidden="true">✦</span></span><span class="ny-s"></span></div>';
+      top.before(b)}
+    b.lang=L;b.dir=LANGS[L].dir;b.querySelector('.ny-h').textContent=T[0];b.querySelector('.ny-s').textContent=T[1]+' · Wartabiye TV';
+  }
   function wclock(){
     var bar=document.querySelector('.topbar .wrap');if(!bar||!wcTz||!wcTime(wcTz,new Date()))return;
     var T=WCT[L]||WCT.en,b=$('wclock');
@@ -1595,7 +1607,7 @@
     // the header and footer name is WARTABIYE TV in every language; the red TV box stays
     var BN=BRAND[L]||BRAND.so;document.querySelectorAll('.brand b').forEach(function(b){var tv=b.querySelector('span');if(!tv)return;
       [].slice.call(b.childNodes).forEach(function(n){if(n!==tv)b.removeChild(n)});b.insertBefore(document.createTextNode(BN[0]),tv);tv.textContent=BN[1]});
-    renderMotto(tr('motto'));$('today').textContent=fullDate(new Date());wclock();
+    renderMotto(tr('motto'));$('today').textContent=fullDate(new Date());wclock();nyBanner();
     $('langFlag').src=LANGS[L].flag;$('langName').textContent=LANGS[L].name;$('langCode').textContent=LANGS[L].code;
     $('langName').lang=L;$('langMenu').querySelectorAll('[data-lang]').forEach(function(b){b.setAttribute('aria-checked',String(b.dataset.lang===L))});
     themeBtn();tickBtn();if(typeof menuX==='function'&&$('links'))try{menuX()}catch(e){}
