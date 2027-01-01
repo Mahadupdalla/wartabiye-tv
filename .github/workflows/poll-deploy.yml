@@ -94,4 +94,6 @@ jobs:
           git config user.name "wartabiye-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/polls-settings.json data/polls.json && git commit -q -m "Codbixinta: cinwaanka tirinta codadka"
-          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 7; done
+          git checkout -- workers/poll/wrangler.toml 2>/dev/null || true
+          ok=; for i in 1 2 3 4; do git pull -q --rebase --autostash origin main && git push -q origin HEAD:main && { ok=1; break; }; sleep 7; done
+          [ -n "$ok" ] || { echo "::error::could not save the counter address to main"; exit 1; }
