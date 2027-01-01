@@ -65,8 +65,7 @@ jobs:
             git push -q origin "$head:refs/heads/site" && echo "made the site branch at $head"
           fi
           # never cancel a Pages build that is running (it may be a post's): the next run (at most 15 minutes) catches up
-          st=$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/latest" -q .status 2>/dev/null || true)
-          if [ "$st" = building ] || [ "$st" = queued ]; then echo "a Pages build is running; site not moved now"; exit 0; fi
+          if tools/pages_deploy.sh building; then echo "a Pages build is running; site not moved now"; exit 0; fi
           # keep "site" at the newest main in every mode (fast-forward only), so switching Pages to it is never stale
           # through the API: GitHub itself checks the fast-forward (the shallow checkout cannot, and git push refuses it)
           gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/site" -f sha="$head" -F force=false -q .object.sha >/dev/null \

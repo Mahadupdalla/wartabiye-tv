@@ -47,4 +47,6 @@ jobs:
         if: steps.save.outputs.changed == '1'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" -q .status || true
+        # pages.yml (workflow_run) moves the Pages branch "site" when no Pages build is running; a build request here
+        # cancelled the build of a post that was running (1 Jan 2027)
+        run: echo "pages.yml brings this to the website after this run"

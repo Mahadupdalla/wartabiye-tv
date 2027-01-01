@@ -788,6 +788,7 @@
     addEventListener('scroll',waOn,{passive:true});addEventListener('resize',waOn);waOn();
     A.append(edFooter(it));
     var fch=followCh();if(fch)A.append(fch);
+    A.append(tipBox());
     var ad=adSlot('article');if(ad){ad.style.marginTop='24px';A.append(ad)}
     // previous / next in the same section
     var sl=items.filter(function(x){return section(x)===s});var i=sl.indexOf(it);
@@ -858,7 +859,7 @@
       if(rest.length){var s2=el('section','secblock');var g=cardsGrid([]);s2.append(g);main.append(s2);
         var fc=fullCnt();pager(s2,rest,function(part){part.forEach(function(it){g.append(card(it))})},all.length>list.length||(fc&&fc.hub&&fc.hub[kind]||0)>list.length?'#raadi?s='+kind:null)}}
     draw();
-    fillSide(side,[adSlot('sidebar'),sideLatest(items.filter(function(x){return !inHub(x,kind)})),sideFollow()]);
+    fillSide(side,[kind==='soomaaliya'?tipBox():null,adSlot('sidebar'),sideLatest(items.filter(function(x){return !inHub(x,kind)})),sideFollow()]);
     V.append(hubHead(kind),lay);
   }
 
@@ -1139,14 +1140,33 @@
   }
 
   // ---------- CONTACT ----------
+  // "Warka u soo dir" (1 Jan 2027, owner's pick): readers send a news tip, where it happened and a link to their photo or
+  // video. It is the contact form with the topic "News tip" (#xiriir?u=war): it reaches the newsroom's email privately,
+  // like every form, and nothing is published without the newsroom checking it. The boxes that lead here: under every
+  // article and on the Somalia page.
+  var TIP={so:['U soo dir war','Ma aragtay wax ka dhacay deegaankaaga? Noo soo dir warka, sawirka ama muuqaalka. Tifaftirayaasha Wartabiye TV ayaa hubinaya kahor inta aan la daabicin.','U soo dir warka','Meesha uu ka dhacay (magaalada / degmada)','Link-ga sawirka ama muuqaalka (Google Drive, WhatsApp, Facebook …)','Warka aad soo dirayso: maxaa dhacay, goorma?'],
+    en:['Send us news','Did something happen where you live? Send us the story, a photo or a video. Wartabiye TV’s editors check everything before it is published.','Send your story','Where did it happen (town / district)','Link to your photo or video (Google Drive, WhatsApp, Facebook …)','Your story: what happened, and when?'],
+    ar:['أرسل لنا خبراً','هل حدث شيء في منطقتك؟ أرسل لنا الخبر أو صورة أو فيديو. يتحقق محررو Wartabiye TV من كل شيء قبل النشر.','أرسل خبرك','مكان الحدث (المدينة / المنطقة)','رابط الصورة أو الفيديو (Google Drive أو WhatsApp أو Facebook …)','خبرك: ماذا حدث ومتى؟'],
+    fr:['Envoyez-nous une info','Il s’est passé quelque chose près de chez vous ? Envoyez-nous l’info, une photo ou une vidéo. La rédaction de Wartabiye TV vérifie tout avant publication.','Envoyer votre info','Lieu (ville / district)','Lien vers votre photo ou vidéo (Google Drive, WhatsApp, Facebook …)','Votre info : que s’est-il passé, et quand ?'],
+    nl:['Stuur ons nieuws','Is er iets gebeurd bij jou in de buurt? Stuur ons het verhaal, een foto of een video. De redactie van Wartabiye TV controleert alles voor publicatie.','Stuur je verhaal','Waar gebeurde het (stad / district)','Link naar je foto of video (Google Drive, WhatsApp, Facebook …)','Je verhaal: wat gebeurde er, en wanneer?'],
+    it:['Inviaci una notizia','È successo qualcosa dove vivi? Inviaci la notizia, una foto o un video. La redazione di Wartabiye TV verifica tutto prima della pubblicazione.','Invia la tua notizia','Dove è successo (città / distretto)','Link alla tua foto o al video (Google Drive, WhatsApp, Facebook …)','La tua notizia: cosa è successo e quando?'],
+    de:['Schicken Sie uns Nachrichten','Ist bei Ihnen etwas passiert? Schicken Sie uns die Meldung, ein Foto oder ein Video. Die Redaktion von Wartabiye TV prüft alles vor der Veröffentlichung.','Meldung senden','Wo ist es passiert (Stadt / Bezirk)','Link zu Ihrem Foto oder Video (Google Drive, WhatsApp, Facebook …)','Ihre Meldung: Was ist passiert, und wann?'],
+    tr:['Bize haber gönderin','Bölgenizde bir şey mi oldu? Haberi, bir fotoğraf ya da video gönderin. Wartabiye TV editörleri yayından önce her şeyi doğrular.','Haberinizi gönderin','Nerede oldu (şehir / ilçe)','Fotoğraf veya video bağlantısı (Google Drive, WhatsApp, Facebook …)','Haberiniz: ne oldu, ne zaman?'],
+    es:['Envíanos una noticia','¿Ha pasado algo donde vives? Envíanos la noticia, una foto o un vídeo. La redacción de Wartabiye TV lo verifica todo antes de publicarlo.','Envía tu noticia','Dónde ocurrió (ciudad / distrito)','Enlace a tu foto o vídeo (Google Drive, WhatsApp, Facebook …)','Tu noticia: ¿qué pasó y cuándo?'],
+    zh:['向我们报料','您所在的地方发生了什么事吗？请把新闻、照片或视频发给我们。Wartabiye TV 编辑部会在发布前核实所有内容。','发送报料','发生地点（城市 / 地区）','照片或视频链接（Google Drive、WhatsApp、Facebook 等）','您的报料：发生了什么？何时发生？'],
+    ru:['Пришлите нам новость','Что-то случилось там, где вы живёте? Пришлите нам новость, фото или видео. Редакция Wartabiye TV проверяет всё перед публикацией.','Отправить новость','Где это произошло (город / район)','Ссылка на фото или видео (Google Drive, WhatsApp, Facebook …)','Ваша новость: что произошло и когда?']};
+  function tipT(){return TIP[L]||TIP.en}
+  function tipBox(){var t=tipT(),d=el('aside','tipbox');d.innerHTML=svg('M4 5h16v11H8l-4 4zM8 9h8M8 12h5');d.append(el('b',null,t[0]),el('p',null,t[1]));
+    var a=el('a','tipbtn',t[2]+' →');a.href=R('#xiriir?u=war');d.append(a);return d}
   function renderContact(){
-    var V=$('pageView');V.innerHTML='';setTitle(tr('contactTitle'));var w=el('div','wrap page');
-    var hd=el('div','doc');hd.style.maxWidth='none';hd.append(el('h1',null,tr('contactTitle')),el('p','intro',tr('contactSub')));
+    var V=$('pageView');V.innerHTML='';var tip=hashParams(location.hash).u==='war',T=tipT();setTitle(tip?T[0]:tr('contactTitle'));var w=el('div','wrap page');
+    var hd=el('div','doc');hd.style.maxWidth='none';hd.append(el('h1',null,tip?T[0]:tr('contactTitle')),el('p','intro',tip?T[1]:tr('contactSub')));
     var g=el('div','contactgrid');
     var topics=tr('contactTopics').split('|').map(function(x){return [x,x]});
-    var f=buildForm('contact',[el('div','grid2'),field('textarea','message',tr('fMessage'),true,{rows:'6',maxlength:'4000'})],function(d){return 'Wartabiye TV · '+(d.topic||'Fariin')+' · '+(d.name||'')});
+    var f=buildForm('contact',[el('div','grid2')].concat(tip?[field('text','location',T[3],true,{maxlength:'160'}),field('url','media',T[4],false,{maxlength:'500',placeholder:'https://'})]:[]).concat([field('textarea','message',tip?T[5]:tr('fMessage'),true,{rows:'6',maxlength:'4000'})]),function(d){return 'Wartabiye TV · '+(d.topic||'Fariin')+(d.location?' · '+d.location:'')+' · '+(d.name||'')});
     var g2=f.firstChild;g2.append(field('text','name',tr('fName'),true,{maxlength:'120',autocomplete:'name'}),field('email','email',tr('fEmail'),true,{maxlength:'160',autocomplete:'email'}),
       field('tel','phone',tr('fPhone'),false,{maxlength:'20',autocomplete:'tel'}),field('select','topic',tr('fSubject'),true,{options:topics}));
+    if(tip&&topics[2]){var sel=f.querySelector('select[name=topic]');if(sel)sel.value=topics[2][0]}
     var side=el('div','sidebar');var s1=sideFollow();var s2=box(tr('policies'));var fl=el('div','cats');
     [['#saxitaannada','corrections'],['#anshaxa','editorial'],['#asturnaanta','privacy'],['#xayeysiimaha','advertise']].forEach(function(x){var a=el('a',null,tr(x[1]));a.href=x[0];fl.append(a)});s2.append(fl);side.append(s1,s2);
     g.append(f,side);hd.append(g);hd.append(contactInfo());w.append(hd);V.append(w);
