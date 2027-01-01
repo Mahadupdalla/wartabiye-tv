@@ -32,7 +32,8 @@ sync() {
   # only for a Pages branch other than main; a fast-forward only, so it never goes back to an older commit
   local sha=$1 b; b=$(branch)
   [ "$(mode)" = legacy ] && [ -n "$b" ] && [ "$b" != main ] || { echo "Pages builds ${b:-?} ($(mode)): nothing to move"; return 0; }
-  if git push -q origin "$sha:refs/heads/$b" 2>/dev/null; then echo "$b -> $sha (GitHub Pages builds it now)"; return 0; fi
+  # through the API, fast-forward only (GitHub checks it; a shallow checkout cannot and git push would refuse)
+  if gh api -X PATCH "repos/$REPO/git/refs/heads/$b" -f sha="$sha" -F force=false -q .object.sha >/dev/null 2>&1; then echo "$b -> $sha (GitHub Pages builds it now)"; return 0; fi
   if contains "$sha" "$(gh api "repos/$REPO/commits/$b" -q .sha 2>/dev/null)"; then echo "$b already has $sha"; return 0; fi
   echo "::warning::could not move $b to $sha"; return 1
 }
