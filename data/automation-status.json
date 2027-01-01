@@ -1,16 +1,16 @@
 {
  "about": "Written every 5 minutes by tools/automation_watchdog.py (GitHub Actions); this copy is saved about once an hour and at once when the state changes. Do not edit.",
- "updatedAt": "2027-01-01T19:53:41+03:00",
- "overall": "ok",
- "overallText": "Wax walba si otomaatig ah ayay u shaqeynayaan",
+ "updatedAt": "2027-01-01T20:00:54+03:00",
+ "overall": "publishing",
+ "overallText": "Daabacaad ayaa socota",
  "lastSuccessfulPublishAt": "2027-01-01T16:44:10Z",
  "newestArticleAt": "2027-01-01T19:02:54+03:00",
- "lastSourceCheckAt": "2027-01-01T19:50:17+03:00",
- "sourceChecks24h": 261,
+ "lastSourceCheckAt": "2027-01-01T19:55:17+03:00",
+ "sourceChecks24h": 262,
  "publishedArticles": 3880,
  "liveArticles": 3880,
- "waitingForImage": 737,
- "liveInSync": true,
+ "waitingForImage": 741,
+ "liveInSync": false,
  "publishFailures24h": 2,
  "lastPublishRun": {
   "created_at": "2027-01-01T16:44:10Z",
@@ -18,9 +18,14 @@
   "event": "workflow_dispatch",
   "html_url": "https://github.com/Mahadupdalla/wartabiye-tv/actions/runs/53167918342"
  },
- "retry": null,
+ "retry": {
+  "attempts": 0,
+  "max": 4,
+  "lastRetryAt": "2027-01-01T16:44:09+00:00",
+  "since": "2027-01-01T17:00:52+00:00"
+ },
  "problems": [],
- "hourlyRoutineLastRunAt": "2027-01-01T18:53:00+03:00",
+ "hourlyRoutineLastRunAt": "2027-01-01T19:53:00+03:00",
  "writers": {
   "news": {
    "mode": "fallback",
@@ -41,22 +46,22 @@
    }
   },
   "sportsResults": {
-   "lastCheckAt": "2027-01-01T19:50:10+03:00",
-   "lastSuccessAt": "2027-01-01T19:50:10+03:00",
+   "lastCheckAt": "2027-01-01T19:55:10+03:00",
+   "lastSuccessAt": "2027-01-01T19:55:10+03:00",
    "lastReportAt": "2026-12-21T00:00:11+03:00",
    "newReports": 0,
    "failed": []
   }
  },
  "somalia": {
-  "lastSourceCheckAt": "2027-01-01T18:50:00+03:00",
+  "lastSourceCheckAt": "2027-01-01T19:50:00+03:00",
   "sourcesWorking": 11,
   "sources": 16,
   "latestDiscovered": {
-   "publishedAt": "2027-01-01T17:59:30+03:00",
+   "publishedAt": "2027-01-01T18:50:26+03:00",
    "sourceName": "BBC Somali",
-   "title": "Dunida Iyo Maanta",
-   "url": "https://www.bbc.com/somali/bbc_somali_radio/w1730vstc066l30?at_medium=RSS&at_campaign=rss"
+   "title": "Cuntooyinka Soomaaliya laga helo ee aan ka heli karno farxad iyo degganaan maskaxda ah",
+   "url": "https://www.bbc.com/somali/articles/cq0llnz53765o?at_medium=RSS&at_campaign=rss"
   },
   "latestPublished": {
    "id": "2027-01-01-soomaaliya-xawaaladaha-90-boqolkiiba-baahiyaha-aasaasiga",
@@ -65,23 +70,29 @@
    "source": "Hiiraan Online",
    "url": "/war/2027-01-01-soomaaliya-xawaaladaha-90-boqolkiiba-baahiyaha-aasaasiga.html"
   },
-  "publishedLastRun": 0,
-  "rejectedLastRun": 72,
+  "publishedLastRun": 1,
+  "rejectedLastRun": 69,
   "rejectedReasons": {
-   "old": 14,
-   "duplicate": 58
+   "old": 12,
+   "duplicate": 57
   },
   "taskRejectedReasons": [
-   "Dagaal culus oo ka dhacay duleedka degmada Xudur: hal il (Goobjoog), dagaal/khasaare lama xaqiijin; WebSearch so none -> pending",
-   "Taliyaha Ciidanka Xoogga Dalka oo kormeer ku tegay Shalaambood iyo Janaale: kormeer caadi ah (protocol), go'aan cusub ma leh",
+   "Guddoomiye Jaamac oo wada abaabul dib loogu qabanayo Koonfur Galbeed: headline-only (Horseed); Hiiraan/Goobjoog none -> pending",
+   "Dagaal culus oo ka dhacay duleedka degmada Xudur: hal il (Goobjoog), khasaare lama xaqiijin -> pending",
    "Afar qof oo maanta lagu toogtay Laascaanood: headline-only (Caasimada), dhimasho hal il -> pending",
-   "Oxfam oo Trump ka dalbatay xayiraadda lacagaha: headline-only; mowduuca xawaaladaha horey ayuu bogga ugu jiray",
-   "Somalia's Capital Market ... First Sukuk: headline-only (Horseed); WebSearch en none -> pending",
-   "Soomaaliya oo soo gabagabeysay labadii sano ee Golaha Ammaanka: duplicate (bogga waa ku jiraa)",
-   "2026, Sannad ay weerarrada Internetku socdeen: feature, not news",
-   "Maraykanka oo Soomaaliya ka fuliyey duqeymo cirka 2026: dib-u-eegis sannadeed, not news"
+   "Askari Kenyan ah oo Al-Shabaab gacanta ugu jira (Rimui): hal il (Hiiraan), muuqaal Al-Shabaab; WebSearch en none (Garowe waa 2025, askari kale) -> pending",
+   "Doon laga afduubtay xeebaha Puntland: duplicate (2026-12-30 burcad-badeed)",
+   "Trump steps up pressure on Somalis (Puntland Post): xawaaladaha/WFP horey bogga ugu jiray",
+   "Bank of Somaliland remittance exemption (Hiiraan EN): war-saxaafadeed 30 Dec, waqtiga daabacaadda lama hubin -> dib loo eegi doonaa",
+   "Oxfam/Trump xawaaladaha: mowduuca bogga horey ugu jiray",
+   "Garaad Jaamac/Xasan Sheekh: duplicate (2026-12-31)",
+   "Taliyaha Xoogga kormeer Shalaambood/Janaale: protocol",
+   "Xasan Sheekh Beerta Daraawiishta: duplicate (2026-12-31)",
+   "Cuntooyinka Soomaaliya (BBC): feature, not news",
+   "2026 weerarrada Internetka (BBC): feature",
+   "Duqeymaha Mareykanka 2026: dib-u-eegis sannadeed"
   ],
-  "waitingForImage": 133,
+  "waitingForImage": 134,
   "waitingIds": [
    "2026-11-30-koonfur-galbeed-hayadda-sirdoonka-sisa-golaha-wasiirrada",
    "2026-11-22-galmudug-liibaan-wareegto-24-wasiir-golaha-cusub",
@@ -109,31 +120,36 @@
   "lastSuccessfulPublishAt": "2027-01-01T16:44:10Z"
  },
  "photoWait": {
-  "waiting": 4,
-  "late": 4,
-  "stuck": 4,
+  "waiting": 8,
+  "late": 8,
+  "stuck": 5,
   "alert": true,
-  "oldestMinutes": 1790,
+  "oldestMinutes": 1797,
   "stories": [
    {
     "id": "2027-01-01-inter-pio-esposito-yamal-donnarumma-wareysi",
     "title": "Inter: Pio Esposito oo sheegay inuusan ahayn Yamal, Donnarumma-na ugu yeeray ciyaaryahanka ugu fiican Talyaaniga",
-    "waitingMinutes": 1790
+    "waitingMinutes": 1797
    },
    {
     "id": "2027-01-01-real-madrid-rodrygo-tababarka-kooxda-dib-ugu-soo-laabtay",
     "title": "Real Madrid: Rodrygo oo dib ugu soo laabtay tababarka kooxda kadib dhaawacii culus",
-    "waitingMinutes": 1691
+    "waitingMinutes": 1698
    },
    {
     "id": "2026-12-31-galmudug-booliska-odayaal-al-shabaab-heshiis-la-qabtay",
     "title": "Galmudug: Booliiska oo qabtay odayaal lagu eedeeyay heshiis ay la galeen Al-Shabaab",
-    "waitingMinutes": 1634
+    "waitingMinutes": 1641
    },
    {
     "id": "2026-12-31-steve-stacey-wrexham-geeriyooday-82-jir",
     "title": "Steve Stacey, hormoodkii ciyaartoyda madow ee Wrexham, oo geeriyooday isagoo 82 jir ah",
-    "waitingMinutes": 1265
+    "waitingMinutes": 1273
+   },
+   {
+    "id": "2027-01-01-hargeysa-cirro-faragelin-sool-jabuuti-xiriirka",
+    "title": "Hargeysa: Cirro oo dowladda federaalka ku eedeeyay faragelin gobolka Sool, Jabuutina ku canaantay xiriirka",
+    "waitingMinutes": 565
    }
   ]
  }
