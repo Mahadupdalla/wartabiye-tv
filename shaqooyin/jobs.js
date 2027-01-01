@@ -130,6 +130,7 @@
     document.getElementById('yr').textContent = new Date().getFullYear();
     
     stats();
+    var on = document.querySelector('#tabs a.on'); heading(on ? on.dataset.tab : '');
   }
   function clock() {   // the date and time line at the top, like the news site
     var d = new Date(), loc = L === 'so' ? 'en-GB' : (L === 'zh' ? 'zh-CN' : L), a = document.getElementById('jToday'), b = document.getElementById('jTime');
@@ -150,7 +151,17 @@
     });
   }
   function hue(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
-  function tab(name) { document.querySelectorAll('#tabs a').forEach(function (a) { a.classList.toggle('on', a.dataset.tab === name); a.setAttribute('aria-current', a.dataset.tab === name ? 'page' : 'false'); }); }
+  function heading(name) {   // the jobs list: "{n}+ jobs waiting for you here!" on a white band, as in Mahad's example (1 Jan 2027)
+    var h = document.getElementById('heroTitle'), sub = document.getElementById('heroSub'), hero = document.querySelector('.hero');
+    if (hero) hero.classList.toggle('plain', name === 'jobs'); document.body.classList.toggle('plainpage', name === 'jobs');
+    if (!h) return;
+    if (name === 'jobs' && DATA && !DATA.error) {
+      var n = (DATA.jobs || []).filter(function (j) { return j.own || where(j); }).length;
+      h.textContent = T('heroCount', { n: n });
+      if (sub) { sub.textContent = ''; sub.append(el('span', null, T('heroFind') + ' ')); sub.append(el('b', 'pill', T('tabJobs'))); }
+    } else { h.textContent = T('heroTitle'); if (sub) sub.textContent = T('heroSub'); }
+  }
+  function tab(name) { heading(name); document.querySelectorAll('#tabs a').forEach(function (a) { a.classList.toggle('on', a.dataset.tab === name); a.setAttribute('aria-current', a.dataset.tab === name ? 'page' : 'false'); }); }
 
   // ---------- jobs list
   function match(j) {
