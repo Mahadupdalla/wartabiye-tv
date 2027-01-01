@@ -1139,6 +1139,8 @@ a[data-soc] svg.bi,a[data-soc] svg.bi *{stroke:none}
 /* with the header advert on a wide screen, the Today / Week / Month / Year buttons go back to their slim bar under the ticker */
 @media (min-width:1180px){.hdad-on .tphead{display:none}.hdad-on .tpbar{display:block}.hdad-on .hctl{margin-inline-start:auto}}
 @media (min-width:641px) and (max-width:1020px){.hdad-on .hctl{width:100%;margin-inline-start:0;padding-top:10px;border-top:1px solid var(--line)}.hdads{margin-inline-end:auto}}
+.hdads.atop{margin:4px 0 18px;width:fit-content;max-width:100%;gap:14px}
+@media (max-width:640px){.hdads.atop{width:100%;height:min(150px,calc((100vw - 46px)/2.36))}}
 /* the advert at the top of every article */
 /* (1 Jan 2027, owner's request) the header and article-top adverts show the video only: no "Xayeysiis" label and no text under it */
 .hdad .hdtag,.adslot.ad-atop .adtag,.adslot.ad-atop .adtx{display:none!important}
