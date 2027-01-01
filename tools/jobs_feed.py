@@ -278,7 +278,62 @@ def sources():
                             ('5-9y', 'E260'), ('10y+', 'E261'))]
     # Mahad, 1 Jan 2027: "98% Somalia (ministries, immigration, the regional states) and 2% East Africa, no jobs from
     # outside". Jobicy and Remotive (remote jobs worldwide) are no longer read; the world feed is kept only for East Africa.
-    return rw + [(n, (lambda u=u, n=n: wordpress_jobs(u, n)), 0) for n, u in GOV_WP]
+    return (rw + [(n, (lambda u=u, n=n: wordpress_jobs(u, n)), 0) for n, u in GOV_WP] +
+            [(n, (lambda w=w: workday_jobs(*w)), 0) for n, w in WORKDAY])
+
+
+# employers' own careers sites on Workday (their public job search, the same one the careers page uses): the adverts
+# in Somalia (searched by the word "Somalia", kept only when the advert's place is in Somalia or East Africa)
+WORKDAY = [('UNHCR', ('unhcr.wd3.myworkdayjobs.com', 'unhcr', 'External', 'UNHCR')),
+           ('WFP', ('wfp.wd3.myworkdayjobs.com', 'wfp', 'job_openings', 'World Food Programme (WFP)')),
+           ('IRC', ('rescue.wd1.myworkdayjobs.com', 'rescue', 'rescue_careers', 'International Rescue Committee (IRC)'))]
+
+
+def posted_ago(s, t=None):
+    """Workday's "Posted Today", "Posted Yesterday", "Posted 3 Days Ago", "Posted 30+ Days Ago" as a time."""
+    t = t or now()
+    s = str(s or '').lower()
+    if 'today' in s:
+        return t
+    if 'yesterday' in s:
+        return t - datetime.timedelta(days=1)
+    m = re.search(r'(\d+)\+?\s*day', s)
+    return t - datetime.timedelta(days=int(m.group(1))) if m else t
+
+
+def workday_jobs(host, tenant, site, org, raw=None, detail=None):
+    base = f'https://{host}/wday/cxs/{tenant}/{site}'
+    if raw is None:
+        raw = http(base + '/jobs', json.dumps({'appliedFacets': {}, 'limit': 20, 'offset': 0, 'searchText': 'Somalia'}).encode(),
+                   {'Content-Type': 'application/json', 'Accept': 'application/json'})
+    out = []
+    for it in (json.loads(raw).get('jobPostings') or []):
+        path, title = it.get('externalPath') or '', clip(it.get('title'), 160)
+        place = str(it.get('locationsText') or '')
+        if not path.startswith('/job/') or not title:
+            continue
+        j = {'id': job_id('wd', tenant + '-' + path.rsplit('_', 1)[-1]), 'source': org, 'url': f'https://{host}/en-US/{site}{path}',
+             'org': org, 'logo': '', 'country': '', 'city': place, 'remote': False, 'type': 'Job', 'category': '', 'level': '',
+             'postedAt': iso(posted_ago(it.get('postedOn'))), 'closingAt': '', 'title': title, 'summary': '', 'original': ''}
+        if not region(j) and not SO_RE.search(path):
+            continue
+        if not region(j):
+            j['city'] = place if not re.match(r'^\d+ locations?$', place, re.I) else ''
+            j['country'] = 'Somalia'
+        try:
+            d = detail(path) if detail else json.loads(http(base + path, headers={'Accept': 'application/json'}))
+            info = d.get('jobPostingInfo') or {}
+            desc = text_of(info.get('jobDescription') or '')
+            j['summary'], j['original'] = summary_of(desc), clip(desc, 6000)
+            if info.get('endDate'):
+                j['closingAt'] = iso(parse_time(info['endDate'])) if parse_time(info['endDate']) else ''
+            if info.get('location') and not j['city']:
+                j['city'] = str(info['location'])
+        except Exception:
+            pass
+        j['summary'] = j['summary'] or title
+        out.append(j)
+    return out
 
 
 # official Somali government sites whose vacancies and terms of reference are published through WordPress
@@ -761,6 +816,13 @@ def test():
          'content': {'rendered': '<p>Terms of reference for 1 specialist.</p>'}}, {'id': 8, 'link': 'javascript:x', 'title': {'rendered': 'bad'}}]))
     check(len(wp) == 1 and wp[0]['id'].startswith('gov-') and wp[0]['country'] == 'Somalia' and wp[0]['title'] == 'TOR FMS Specialist'
           and wp[0]['postedAt'].startswith('2026-12-30'), 'government WordPress feed: an advert read, a bad link skipped')
+    wd = workday_jobs('unhcr.wd3.myworkdayjobs.com', 'unhcr', 'External', 'UNHCR', json.dumps({'jobPostings': [
+        {'title': 'Legal Intern', 'externalPath': '/job/Mogadishu-Somalia/Legal-Intern_JR2666786', 'locationsText': 'Mogadishu, Somalia', 'postedOn': 'Posted 3 Days Ago'},
+        {'title': 'Driver', 'externalPath': '/job/Geneva/Driver_JR1', 'locationsText': 'Geneva', 'postedOn': 'Posted Today'}]}),
+        detail=lambda p: {'jobPostingInfo': {'jobDescription': '<p>Support the legal unit in Mogadishu.</p>', 'endDate': '2027-01-20'}})
+    check(len(wd) == 1 and wd[0]['url'] == 'https://unhcr.wd3.myworkdayjobs.com/en-US/External/job/Mogadishu-Somalia/Legal-Intern_JR2666786'
+          and wd[0]['id'].startswith('wd-') and wd[0]['closingAt'].startswith('2027-01-20') and region(wd[0]) == 'so'
+          and 'legal unit' in wd[0]['summary'], 'Workday careers site: a Somalia advert read with its closing date, one elsewhere skipped')
     print('\n' + ('all jobs tests passed' if not fails else f'{len(fails)} FAILED'))
     return 0 if not fails else 1
 
