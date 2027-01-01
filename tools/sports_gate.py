@@ -6,7 +6,6 @@ Prints "GATE PASS ..." or "GATE FAIL ..." with what to do next.
 The minute is counted from the slot time (Africa/Nairobi, +03:00).
 """
 import argparse
-import math
 import datetime as dt
 import os
 import subprocess
@@ -51,8 +50,9 @@ if dup.returncode == 1:
           "Delete the new file and lower --sports by one; only if it has real new facts, say so in its first sentence and add --not-dup <file>. Then run this check again.")
     raise SystemExit(0)
 
-# MAIN NEWS MIX, 50/50 (owner, 1 Jan 2027): sports get one third of the non-Somalia half, at least 2.
-SHARE = max(2, math.ceil(a.somalia / 3))
+# MAIN NEWS MIX, STRICT 50/50 (owner, 1 Jan 2027): East Africa + World + Sports never exceed the Somalia count;
+# sports get S // 3 (the remainder goes to World, then East Africa).
+SHARE = a.somalia // 3
 
 football = a.sports - a.other
 limit = min(3, football // 4)
