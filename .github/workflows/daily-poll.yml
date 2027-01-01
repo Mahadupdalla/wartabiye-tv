@@ -33,7 +33,7 @@ jobs:
           else echo "::notice::ANTHROPIC_API_KEY is not set: no automatic poll"; python3 tools/daily_poll.py build; fi
       - name: Save
         run: |
-          git add -A data/polls data/polls.json data/businesses data/businesses.json
+          mkdir -p data/polls data/businesses; git add -A data/polls data/polls.json data/businesses data/businesses.json
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
           git config user.name "wartabiye-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
