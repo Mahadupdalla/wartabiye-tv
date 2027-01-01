@@ -311,3 +311,32 @@ details.orig .txt{white-space:pre-line;margin-top:10px;font-size:15px;color:var(
 .meta{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;min-width:0}
 .meta.place span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
 @media (max-width:420px){.tags{padding-inline-start:0}}
+
+/* the jobs list on a white page, like Mahad's example: a plain white header with the count, a white search row,
+   white cards with a thin grey line (1 Jan 2027, "no change" in the first version) */
+body.plainpage{background:#fff}
+:root[data-theme="dark"] body.plainpage{background:var(--bg)}
+.hero.plain{background:var(--surface);color:var(--fg)}
+.hero.plain::before,.hero.plain::after{display:none}
+.hero.plain .wrap{padding-top:34px}
+.hero.plain h1{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--fg);font-size:clamp(28px,4.2vw,44px);letter-spacing:-.025em;margin-bottom:8px}
+.hero.plain .lead{color:var(--muted);font-size:16px;font-weight:600;margin-bottom:22px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hero.plain .pill{background:#2563eb;color:#fff;border-radius:6px;padding:2px 10px;font-size:14px}
+.hero.plain .pulse,.hero.plain .stats{display:none}
+.hero.plain .tabs{border-bottom:1px solid var(--line);gap:4px}
+.hero.plain .tabs a{background:none;color:var(--muted);border-radius:0;padding:10px 14px;border-bottom:3px solid transparent}
+.hero.plain .tabs a:hover{color:var(--fg);background:none}
+.hero.plain .tabs a.on{color:#2563eb;border-bottom-color:#2563eb;background:none}
+body.plainpage main{padding-top:18px}
+body.plainpage .searchbox{box-shadow:none;border:1px solid #e5e7eb;border-radius:12px;padding:14px}
+body.plainpage .filters label>span{font-size:11px}
+body.plainpage .filters input,body.plainpage .filters select{background:var(--surface);border:1px solid #e5e7eb;border-radius:10px;padding:11px 12px;font-size:14.5px}
+body.plainpage .filters .find{height:44px;border-radius:10px}
+body.plainpage .qchip{font-size:13px;padding:6px 12px;border-width:1px}
+body.plainpage .card{border:1px solid #e5e7eb;border-radius:10px}
+:root[data-theme="dark"] body.plainpage .card,:root[data-theme="dark"] body.plainpage .searchbox{border-color:var(--line)}
+body.plainpage .card h3{font-size:14.5px}
+body.plainpage .logo.mono{background:#f1f5f9;color:#1e3a8a;box-shadow:none;border:1px solid #e5e7eb;font-size:14px}
+:root[data-theme="dark"] body.plainpage .logo.mono{background:var(--soft);color:#a9d4ff}
+body.plainpage .count{font-size:12px}
+body.plainpage .qwrap input{padding-inline-start:40px}
