@@ -65,13 +65,19 @@ pack() {
 }
 
 wait_live() {
-  local want=$1 max=${2:-900} start now st m; start=$(date +%s); m=$(mode)
+  local want=$1 max=${2:-900} start now st m idle=0 asked=0; start=$(date +%s); m=$(mode)
   while :; do
     now=$(live); echo "$(( $(date +%s)-start ))s: waiting for $want | live: ${now:-?} ($m)"
     if contains "$want" "$now"; then echo "live: the website has $want (live $now) after $(( $(date +%s)-start ))s"; return 0; fi
+    # Ask for a Pages build only when the branch push started none: after 3 minutes with no build running, and then at
+    # most every 5 minutes. (Asking on every check cancelled the build the push had just started, again and again.)
     if [ "$m" = legacy ]; then
       st=$(gh api "repos/$REPO/pages/builds/latest" -q .status 2>/dev/null || true)
-      [ "$st" = building ] || [ "$st" = queued ] || gh api -X POST "repos/$REPO/pages/builds" -q .status >/dev/null 2>&1 || true
+      if [ "$st" = building ] || [ "$st" = queued ]; then idle=0; else idle=$(( ${idle:-0} + 10 )); fi
+      if [ "$idle" -ge 180 ] && [ $(( $(date +%s) - ${asked:-0} )) -ge 300 ]; then
+        gh api -X POST "repos/$REPO/pages/builds" -q .status >/dev/null 2>&1 || true; asked=$(date +%s); idle=0
+        echo "asked GitHub for a Pages build (none was running)"
+      fi
     fi
     [ $(( $(date +%s)-start )) -ge "$max" ] && { echo "::error::the website does not have $want after ${max}s"; return 1; }
     sleep 10
