@@ -80,5 +80,5 @@ jobs:
             [ "$d" = 0 ] || sleep "$d"
           done
           [ -n "$ok" ] || { echo "::error::could not save the jobs"; exit 1; }
-          # a push with the workflow's own token does not start a Pages build by itself
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" -q .status || true
+          # the website gets it through pages.yml (workflow_run), which moves the Pages branch "site" when no Pages build
+          # is running; a build request here cancelled the build of a post that was running (1 Jan 2027)
