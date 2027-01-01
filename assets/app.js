@@ -39,6 +39,14 @@
   // (search-engine and link-preview bots still get the page's own language, so Somali pages stay Somali for them)
   if(LANGS[PARAMS.get('lang')]||(!LANGS[lsGet(LS.lang)]&&L!=='so'))lsSet(LS.lang,L);
   function tr(k){var D=I18N[L]||I18N.so;return D[k]!=null&&D[k]!==''?D[k]:I18N.so[k]}
+  // (1 Jan 2027, faster pages on phones) the page loads the interface words of the reader's language only
+  // (assets/min/i18n-<l>.min.js, tools/build_i18n_split.js); a reader who switches language gets that file first.
+  // WT_I18N_SRC is set by the small loader script of the page; without it every language is already on the page.
+  var uiP={};
+  function needUI(l){if(I18N[l]||!window.WT_I18N_SRC)return Promise.resolve();if(uiP[l])return uiP[l];
+    return uiP[l]=new Promise(function(ok,no){var sc=document.createElement('script');sc.src=String(window.WT_I18N_SRC).replace('{l}',l);
+      sc.onload=function(){if(I18N[l])ok();else{delete uiP[l];no(new Error('i18n '+l))}};sc.onerror=function(){delete uiP[l];no(new Error('i18n '+l))};
+      document.head.appendChild(sc)})}
   function trf(k,o){return String(tr(k)).replace(/\{(\w+)\}/g,function(_,x){return o[x]!=null?o[x]:''})}
   function taxName(kind,key){var t=TAX[kind]&&TAX[kind][key];return t?(t[LANGS[L].i]||t[0]):key}
   function catName(k){if(L==='so'||!k)return k;var o=SITE&&SITE[L];if(o&&Array.isArray(o.categories)){var m=o.categories.find(function(c){return c&&c.so===k&&c.name});if(m)return m.name}return CATN[L]&&CATN[L][k]||k}
@@ -1320,7 +1328,7 @@
   }
 
   // ---------- NALA SHAQEE (Partner with us, 21 Dec 2026): services for embassies, organisations, institutions and businesses ----------
-  function PT(){var P=window.WT_PARTNER||{};return P[L]||P.en||{}}
+  function PT(){var P=window.WT_PARTNER||{};return P[L]||P.en||P.so||{}}
   var PT_SVC=['M3 11v2a1 1 0 001 1h2l5 4V6L6 10H4a1 1 0 00-1 1zM15 9a3 3 0 010 6M18 6a7 7 0 010 12','M4 6h16v14H4zM4 10h16M9 3v5M15 3v5M8 14h3v3H8z',
     'M12 21s-7-5.5-7-11a7 7 0 0114 0c0 5.5-7 11-7 11zM12 7v6M9 10h6','M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3',
     'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18','M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
@@ -1632,13 +1640,13 @@
     function go(){if(pendL!==l)return;pendL=null;langBtnShow(l,false);if(l===L&&loaded){unwait();return}
       L=l;syncItems();applyLang();applySite();renderAll();
       if(loaded){unwait();var ty=y0;if(Math.abs(window.scrollY-ty)>2)window.scrollTo(0,ty);requestAnimationFrame(function(){if(Math.abs(window.scrollY-ty)>2)window.scrollTo(0,ty)})}}
-    if(!loaded||langReady(l)){langBtnShow(l,false);setTimeout(go,0);return}
-    wait();langBtnShow(l,true);needLang(l).then(go,go)}
+    if((!loaded||langReady(l))&&I18N[l]){langBtnShow(l,false);setTimeout(go,0);return}
+    wait();langBtnShow(l,true);Promise.all([loaded&&!langReady(l)?needLang(l):null,needUI(l).catch(function(){})]).then(go,go)}
   var lb=$('langBtn'),lm=$('langMenu');
   function langMenu(open){lm.hidden=!open;lb.setAttribute('aria-expanded',String(open));if(open){var c=lm.querySelector('[aria-checked=true]');if(c)c.focus()}}
   lb.addEventListener('click',function(e){e.stopPropagation();langMenu(lm.hidden)});
   // the chosen language's file starts loading as soon as the finger touches it (before the tap ends)
-  lm.addEventListener('pointerdown',function(e){var b=e.target.closest('[data-lang]');if(b&&loaded&&!langReady(b.dataset.lang))needLang(b.dataset.lang).catch(function(){})});
+  lm.addEventListener('pointerdown',function(e){var b=e.target.closest('[data-lang]');if(b){needUI(b.dataset.lang).catch(function(){});if(loaded&&!langReady(b.dataset.lang))needLang(b.dataset.lang).catch(function(){})}});
   lm.addEventListener('click',function(e){var b=e.target.closest('[data-lang]');if(!b)return;langMenu(false);lb.focus();setLang(b.dataset.lang)});
   lm.addEventListener('keydown',function(e){var bs=[].slice.call(lm.querySelectorAll('[data-lang]')),i=bs.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();bs[(i+(e.key==='ArrowDown'?1:bs.length-1))%bs.length].focus()}});
   document.addEventListener('click',function(e){if(!lm.hidden&&!e.target.closest('#lang'))langMenu(false)});
@@ -1686,7 +1694,7 @@
 
   function renderAll(){renderTicker();renderSidebars();route();if(window.WT_MEDIA)WT_MEDIA.refreshBadge()}
   if(window.WT_MEDIA)WT_MEDIA.init(mediaCore());
-  fsApply();applyLang();renderAll();
+  var ui0=!!I18N[L];fsApply();applyLang();renderAll();
 
   // ---------- load data ----------
   function getJSON(u){return fetch(u+(u.indexOf('?')<0?'?':'&')+'v='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+' '+u);return r.json()})}
@@ -1764,8 +1772,8 @@
     // an article page in another language than its HTML asks for its own file now, while the language file loads
     var sid1=window.WARTABIYE_STORY;if(sid1&&!location.hash&&L!==PAGE_L&&SPLIT&&!FULL)needStory(sid1).catch(function(){});
     // a reader in another language gets that language's small file before the first render (the last choice wins)
-    for(var lw=0;lw<3;lw++){var l0=pendL||L;try{await needLang(l0)}catch(e){}if((pendL||L)===l0)break}
-    if(pendL){L=pendL;pendL=null;langBtnShow(L,false);applyLang()}
+    for(var lw=0;lw<3;lw++){var l0=pendL||L;try{await Promise.all([needLang(l0),needUI(l0).catch(function(){})])}catch(e){}if((pendL||L)===l0)break}
+    if(pendL){L=pendL;pendL=null;langBtnShow(L,false);applyLang()}else if(!ui0&&I18N[L])applyLang()
     loaded=true;syncItems();applySite();renderAll();
     // an article page waits for its own small file before it shows in the reader's language
     var sid=window.WARTABIYE_STORY,sit=sid&&!location.hash&&ALL.find(function(x){return x._id===sid});
