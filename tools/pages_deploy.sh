@@ -43,7 +43,8 @@ live() {
     # deploy.txt is written into every deployed site by "pack"; the query string skips the CDN copy
     curl -fsS -m 20 "${SITE}deploy.txt?t=$(date +%s%N)" 2>/dev/null | head -c 40 | grep -E '^[0-9a-f]{40}$' || true
   else
-    gh api "repos/$REPO/pages/builds/latest" -q 'select(.status=="built") | .commit' 2>/dev/null | grep -E '^[0-9a-f]{40}$' || true
+    # the newest FINISHED build ("latest" is often one still building, which said nothing about what is live)
+    gh api "repos/$REPO/pages/builds?per_page=20" -q '[.[] | select(.status=="built")][0].commit // empty' 2>/dev/null | grep -E '^[0-9a-f]{40}$' || true
   fi
 }
 
