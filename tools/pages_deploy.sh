@@ -62,18 +62,7 @@ pack() {
   ls -la "$out"
 }
 
-wait_branch() { gh api "repos/$REPO/pages" -q '.source.branch // empty' 2>/dev/null | grep -E '^[A-Za-z0-9._/-]+$' | head -1; }
-
-sync() {
-  # only for a Pages branch other than main; a fast-forward only, so it never goes back to an older commit
-  local sha=$1 b; b=$(branch)
-  [ "$(mode)" = legacy ] && [ -n "$b" ] && [ "$b" != main ] || { echo "Pages builds ${b:-?} ($(mode)): nothing to move"; return 0; }
-  if git push -q origin "$sha:refs/heads/$b" 2>/dev/null; then echo "$b -> $sha (GitHub Pages builds it now)"; return 0; fi
-  if contains "$sha" "$(gh api "repos/$REPO/commits/$b" -q .sha 2>/dev/null)"; then echo "$b already has $sha"; return 0; fi
-  echo "::warning::could not move $b to $sha"; return 1
-}
-
-live() {
+wait_live() {
   local want=$1 max=${2:-900} start now st m; start=$(date +%s); m=$(mode)
   while :; do
     now=$(live); echo "$(( $(date +%s)-start ))s: waiting for $want | live: ${now:-?} ($m)"
