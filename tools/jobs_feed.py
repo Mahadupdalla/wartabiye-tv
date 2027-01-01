@@ -278,8 +278,8 @@ def sources():
                             ('5-9y', 'E260'), ('10y+', 'E261'))]
     # Mahad, 1 Jan 2027: "98% Somalia (ministries, immigration, the regional states) and 2% East Africa, no jobs from
     # outside". Jobicy and Remotive (remote jobs worldwide) are no longer read; the world feed is kept only for East Africa.
-    return (rw + [(n, (lambda u=u, n=n: wordpress_jobs(u, n)), 0) for n, u in GOV_WP] +
-            [(n, (lambda w=w: workday_jobs(*w)), 0) for n, w in WORKDAY])
+    # (Workday careers sites, WORKDAY below, answered 429 Too Many Requests to the hourly job on 1 Jan 2027: not read)
+    return rw + [(n, (lambda u=u, n=n: wordpress_jobs(u, n)), 0) for n, u in GOV_WP]
 
 
 # employers' own careers sites on Workday (their public job search, the same one the careers page uses): the adverts
