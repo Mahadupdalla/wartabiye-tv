@@ -1,14 +1,9 @@
 name: Bogga GitHub Pages (deploy main to the website)
 # Only works once the owner sets Settings -> Pages -> Build and deployment -> Source to "GitHub Actions"; until then it
 # stops at the first step and GitHub's own branch build ("pages build and deployment") keeps publishing. Why:
-# tools/pages_deploy.sh. publish.yml deploys every post itself; this deploys the other changes on main (pushes that
-# publish.yml does not build, and the bots' hourly data: jobs, sports, live TV), one deploy after the other, never
-# cancelling a deploy that is running. A deploy is skipped when the website already has that commit or a newer one.
+# tools/pages_deploy.sh. publish.yml deploys every post itself; this brings the other changes on main to the website (the
+# bots' hourly data: jobs, sports, live TV, and every 15 minutes anything else), never while a Pages build is running. A deploy is skipped when the website already has that commit or a newer one.
 on:
-  push:
-    branches: [main]
-    # publish.yml builds and deploys these itself (the same list as its own paths)
-    paths-ignore: ['data/news/**', 'data/ads/**', 'data/videos/**', 'data/alerts/**', 'data/live.json', 'data/sports.json', 'data/site.json', 'data/pages.json', 'data/status.json', 'data/notify-settings.json', 'data/adsense.json', 'data/seo.json', 'img/**', 'index.html', 'assets/**', 'tools/**', 'sw.js', 'manifest.webmanifest']
   workflow_run:
     workflows: ['Shaqooyinka (Jobs page: new jobs every hour)', 'LIVE TV xaqiijin (live status check)', 'Ciyaaraha xog (sports feed)', 'Muuqaal iyo wararka tooska (live feeds)']
     types: [completed]
@@ -69,6 +64,9 @@ jobs:
           if ! gh api "repos/${GITHUB_REPOSITORY}/branches/site" -q .name >/dev/null 2>&1; then
             git push -q origin "$head:refs/heads/site" && echo "made the site branch at $head"
           fi
+          # never cancel a Pages build that is running (it may be a post's): the next run (at most 15 minutes) catches up
+          st=$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/latest" -q .status 2>/dev/null || true)
+          if [ "$st" = building ] || [ "$st" = queued ]; then echo "a Pages build is running; site not moved now"; exit 0; fi
           # keep "site" at the newest main in every mode (fast-forward only), so switching Pages to it is never stale
           # through the API: GitHub itself checks the fast-forward (the shallow checkout cannot, and git push refuses it)
           gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/site" -f sha="$head" -F force=false -q .object.sha >/dev/null \
