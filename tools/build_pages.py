@@ -86,7 +86,7 @@ SHARE = SITE_URL + 'img/share/wartabiye-share.jpg'
 ORG_ID = SITE_URL + '#organization'
 # the official social profiles (data/site.json "social", editable in /admin/), so search engines and AI assistants
 # connect the website, YouTube, Facebook and TikTok to one organisation
-SAME_AS = [u for u in ((SITE.get('social') or {}).get(k) for k in ('facebook', 'youtube', 'tiktok', 'x', 'twitter', 'instagram', 'whatsapp'))
+SAME_AS = [u for u in ((SITE.get('social') or {}).get(k) for k in ('facebook', 'youtube', 'tiktok', 'x', 'twitter', 'instagram', 'whatsapp', 'telegram'))
            if isinstance(u, str) and u.startswith('https://')] or [
            'https://www.facebook.com/share/18bkUUeoJx/?mibextid=wwXIfr', 'https://www.youtube.com/@WarTabiye-channel',
            'https://www.tiktok.com/@wartabiyetv']

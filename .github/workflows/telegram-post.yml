@@ -1,0 +1,40 @@
+name: Telegram – wararka kanaalka
+# Started by publish.yml after every publish; the schedule is only a back-up. Posts the newest stories with their own
+# photo (breaking and important first) to Wartabiye TV's Telegram channel: tools/telegram_post.py.
+# Repository secrets: TELEGRAM_BOT_TOKEN (from @BotFather; the bot is an admin of the channel) and TELEGRAM_CHANNEL
+# (e.g. @wartabiyetv). Without them the run only says so. Switch off or change: data/telegram-settings.json.
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  pull_request:
+    paths: ['tools/telegram_post.py', '.github/workflows/telegram-post.yml', 'data/telegram-settings.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: telegram-post-${{ github.event_name == 'pull_request' && 'pr' || 'main' }}
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Self-test
+        run: python3 tools/telegram_post.py test
+      - name: Which stories would be posted (pull requests only, nothing sent)
+        if: github.event_name == 'pull_request'
+        run: python3 tools/telegram_post.py --dry
+      - name: Post to the Telegram channel
+        if: github.event_name != 'pull_request'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
+        run: python3 tools/telegram_post.py
+      - name: Remember what was posted
+        if: github.event_name != 'pull_request'
+        run: |
+          git diff --quiet -- data/telegram-posted.json && exit 0
+          git config user.name "wartabiye-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/telegram-posted.json && git commit -q -m "Telegram: war la dhigay"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 7; done
