@@ -478,7 +478,7 @@
     CATS.forEach(function(k){var n=catCount(k);if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));cl.append(a)});c.append(cl);return c}
   function fillSide(S,parts){S.innerHTML='';parts.forEach(function(p){if(p)S.append(p)})}
   function renderSidebars(){
-    document.querySelectorAll('[data-side]').forEach(function(S){fillSide(S,[sideFollow(),sideTrending(),adSlot('sidebar'),sideLatest(noSport(items)),adSlot('video'),sideCats()])});
+    document.querySelectorAll('[data-side]').forEach(function(S){fillSide(S,[pollToday(),sideFollow(),sideTrending(),adSlot('sidebar'),sideLatest(noSport(items)),adSlot('video'),sideCats()])});
     var ft=$('ftrend');ft.innerHTML='';noSport(items).slice(0,3).forEach(function(it){var a=el('a');a.href=href(it);a.append(tEl('span',null,it,'title'),el('small',null,ago(it.publishedAt)));ft.append(a)});
     var fc=$('fcats');fc.innerHTML='';CATS.forEach(function(k){var n=catCount(k);if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));fc.append(a)});
     updSavedBadge();
@@ -749,6 +749,7 @@
       var h=innerHeight;waFab.classList.toggle('on',waTop.getBoundingClientRect().bottom<0&&waEnd.getBoundingClientRect().top>h)}
     function waOn(){if(!waTick)waTick=requestAnimationFrame(waChk)}
     addEventListener('scroll',waOn,{passive:true});addEventListener('resize',waOn);waOn();
+    A.append(pollForStory(it._id||it.id));
     A.append(edFooter(it));
     var fch=followCh();if(fch)A.append(fch);
     A.append(tipBox());
@@ -1119,6 +1120,43 @@
     zh:['向我们报料','您所在的地方发生了什么事吗？请把新闻、照片或视频发给我们。Wartabiye TV 编辑部会在发布前核实所有内容。','发送报料','发生地点（城市 / 地区）','照片或视频链接（Google Drive、WhatsApp、Facebook 等）','您的报料：发生了什么？何时发生？'],
     ru:['Пришлите нам новость','Что-то случилось там, где вы живёте? Пришлите нам новость, фото или видео. Редакция Wartabiye TV проверяет всё перед публикацией.','Отправить новость','Где это произошло (город / район)','Ссылка на фото или видео (Google Drive, WhatsApp, Facebook …)','Ваша новость: что произошло и когда?']};
   function tipT(){return TIP[L]||TIP.en}
+  // Daily poll (1 Jan 2027, owner's pick): data/polls.json (tools/daily_poll.py), votes counted by workers/poll. Shown
+  // under its story and at the top of the homepage sidebar. One tap votes; the result shows at once. The reader's own
+  // choice is remembered in this browser only; the counter knows readers only by an anonymous hash.
+  var POLL_T={so:['SU’AASHA MAANTA','cod','Mahadsanid! Codkaaga waa la tiriyay.','Codbixintu way xiran tahay.','Codka lama diri karin. Isku day mar kale.','Warka'],
+    en:['TODAY’S POLL','votes','Thank you! Your vote has been counted.','This poll is closed.','Your vote could not be sent. Please try again.','The story'],
+    ar:['سؤال اليوم','صوت','شكراً! تم احتساب صوتك.','انتهى التصويت.','تعذّر إرسال صوتك. حاول مرة أخرى.','الخبر'],
+    fr:['LE SONDAGE DU JOUR','votes','Merci ! Votre vote a été compté.','Ce sondage est clos.','Votre vote n’a pas pu être envoyé. Réessayez.','L’article'],
+    nl:['POLL VAN DE DAG','stemmen','Bedankt! Je stem is geteld.','Deze poll is gesloten.','Je stem kon niet worden verstuurd. Probeer het opnieuw.','Het verhaal'],
+    it:['IL SONDAGGIO DEL GIORNO','voti','Grazie! Il tuo voto è stato contato.','Questo sondaggio è chiuso.','Impossibile inviare il voto. Riprova.','La notizia'],
+    de:['UMFRAGE DES TAGES','Stimmen','Danke! Ihre Stimme wurde gezählt.','Diese Umfrage ist beendet.','Ihre Stimme konnte nicht gesendet werden. Bitte erneut versuchen.','Zum Artikel'],
+    tr:['GÜNÜN ANKETİ','oy','Teşekkürler! Oyunuz sayıldı.','Bu anket kapandı.','Oyunuz gönderilemedi. Lütfen tekrar deneyin.','Haber'],
+    es:['LA ENCUESTA DEL DÍA','votos','¡Gracias! Tu voto se ha contado.','Esta encuesta está cerrada.','No se pudo enviar tu voto. Inténtalo de nuevo.','La noticia'],
+    zh:['今日投票','票','谢谢！您的投票已计入。','本次投票已结束。','投票未能发送，请重试。','相关新闻'],
+    ru:['ОПРОС ДНЯ','голосов','Спасибо! Ваш голос учтён.','Опрос завершён.','Не удалось отправить голос. Попробуйте ещё раз.','Новость']};
+  var pollP=null;
+  function pollsLoad(){if(!pollP)pollP=fetch('data/polls.json?t='+Math.floor(Date.now()/3e5)).then(function(r){return r.ok?r.json():null}).catch(function(){return null})
+    .then(function(j){return j&&/^https:\/\/[a-z0-9.-]+$/.test(j.endpoint||'')&&Array.isArray(j.polls)?j:{polls:[]}});return pollP}
+  function pollOpen(p){var t=Date.parse(p.closesAt||'');return isNaN(t)||Date.now()<t}
+  function pollBox(P,p,withLink){var T=POLL_T[L]||POLL_T.en,x=p[L]||p.so,d=el('section','pollbox');d.setAttribute('aria-label',T[0]);
+    d.append(el('p','pollk',T[0]),el('h3',null,x.question));var list=el('div','pollopts'),note=el('p','pollnote');note.setAttribute('role','status');d.append(list,note);
+    var key='wartabiye-poll-'+p.id,mine=lsGet(key),open=pollOpen(p);
+    function show(r,msg){list.innerHTML='';var tot=r.total||0;x.options.forEach(function(o,i){var n=(r.counts||[])[i]||0,pc=tot?Math.round(n*100/tot):0;
+        var row=el('div','pollres'+(String(i)===mine?' mine':''));var bar=el('span','pollbar');bar.style.width=pc+'%';row.append(bar,el('b',null,pc+'%'),el('span','pollo',o));list.append(row)});
+      note.textContent=(msg?msg+' ':'')+tot+' '+T[1]}
+    function results(msg){fetch(P.endpoint+'/v1/results?id='+encodeURIComponent(p.id)).then(function(r){return r.json()}).then(function(r){if(r&&r.ok)show(r,msg)}).catch(function(){})}
+    if(mine!=null||!open){results(open?'':T[3])}
+    else x.options.forEach(function(o,i){var b=el('button','pollbtn',o);b.type='button';b.addEventListener('click',function(){
+      [].forEach.call(list.querySelectorAll('button'),function(y){y.disabled=true});
+      fetch(P.endpoint+'/v1/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,choice:i})}).then(function(r){return r.json()})
+        .then(function(r){if(!r||!r.counts)throw 0;lsSet(key,String(i));mine=String(i);show(r,T[2])})
+        .catch(function(){[].forEach.call(list.querySelectorAll('button'),function(y){y.disabled=false});note.textContent=T[4]})});list.append(b)});
+    if(withLink&&p.story){var a=el('a','pollstory',T[5]+' →');a.href='war/'+encodeURIComponent(p.story)+'.html';d.append(a)}
+    return d}
+  // a place that the poll fills once data/polls.json has arrived (nothing shows when there is no poll)
+  function pollSlot(pick,withLink){var s=el('div','pollslot');pollsLoad().then(function(P){var p=pick(P.polls);if(p&&s.isConnected)s.append(pollBox(P,p,withLink))});return s}
+  function pollForStory(id){return pollSlot(function(l){return l.filter(function(p){return p.story===id})[0]},false)}
+  function pollToday(){return pollSlot(function(l){var p=l[0];return p&&pollOpen(p)&&Date.now()-Date.parse(p.date+'T00:00:00+03:00')<2*864e5?p:null},true)}
   function tipBox(){var t=tipT(),d=el('aside','tipbox');d.innerHTML=svg('M4 5h16v11H8l-4 4zM8 9h8M8 12h5');d.append(el('b',null,t[0]),el('p',null,t[1]));
     var a=el('a','tipbtn',t[2]+' →');a.href=R('#xiriir?u=war');d.append(a);return d}
   function renderContact(){

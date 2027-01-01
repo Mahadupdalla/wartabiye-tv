@@ -1342,6 +1342,26 @@ collections:
         fields:
           - {name: title, label: Título, widget: string, required: false}
           - {name: summary, label: Resumen, widget: text, required: false}
+  - name: polls
+    label: 'Codbixinta maalinlaha'
+    label_singular: Codbixin
+    description: 'Su''aasha maalinlaha ah ee hoosta warka iyo bogga hore. Subax kasta (09:00) mid cusub ayaa si toos ah loo sameeyaa. Ku qor Soomaali: 10-ka luqadood ee kale si toos ah ayaa loogu turjumaa. "Qari" = bogga kama muuqato.'
+    folder: data/polls
+    extension: json
+    format: json
+    create: true
+    delete: true
+    identifier_field: question
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
+    summary: '{{date}} · {{question}}'
+    sortable_fields: [date]
+    fields:
+      - {name: question, label: 'Su''aasha (Soomaali)', widget: string}
+      - {name: options, label: 'Jawaabaha (2 ilaa 4)', widget: list, min: 2, max: 4}
+      - {name: date, label: Taariikhda, widget: datetime, format: 'YYYY-MM-DD', date_format: 'YYYY-MM-DD', time_format: false}
+      - {name: story, label: 'Warka (hoostiisa ayay ka muuqataa)', widget: relation, collection: news, search_fields: [title], value_field: '{{slug}}', display_fields: [title], required: false}
+      - {name: closesAt, label: 'Xiritaanka (ikhtiyaari)', widget: datetime, required: false}
+      - {name: hidden, label: 'Qari', widget: boolean, default: false, required: false}
   - name: jobs_posted
     label: 'Shaqooyin: shaqooyinka aad dhigto'
     label_singular: Shaqo

@@ -1,0 +1,19 @@
+# Wartabiye TV daily poll votes (Cloudflare Workers + D1, free plan is enough).
+# Deployed by .github/workflows/poll-deploy.yml with the same Cloudflare token as the secure admin: it creates the D1
+# database once, stores the vote salt, and writes the Worker address into data/polls-settings.json.
+name = "wartabiye-poll"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+# votes (poll, anonymous voter key, choice): created by the Worker itself
+[[d1_databases]]
+binding = "DB"
+database_name = "wartabiye-poll"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[vars]
+# only these sites may vote from a browser
+ALLOWED_ORIGINS = "https://www.wartabiyetv.com,https://wartabiyetv.com"
+# the published polls (data/polls.json): a vote counts only for a poll listed there, while it is open
+SITE_URL = "https://www.wartabiyetv.com/"
