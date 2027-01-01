@@ -1,0 +1,41 @@
+name: Codbixinta maalinlaha (daily poll)
+# Every morning at 09:00 Nairobi time: one fair question about one of the day's main Somalia stories, in eleven
+# languages (tools/daily_poll.py new; secret ANTHROPIC_API_KEY). After an edit in /admin/ → "Codbixinta maalinlaha"
+# (data/polls/), or in "Tusaha Ganacsiyada" (data/businesses/, tools/build_businesses.py): the other languages are made again and data/polls.json is rebuilt. Publishing follows (publish.yml).
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  push:
+    branches: [main]
+    paths: ['data/polls/**', 'data/businesses/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: daily-poll
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: python3 -m pip install -q 'anthropic>=2.6,<3'
+      - name: Self-test
+        run: python3 tools/daily_poll.py test
+      - name: Today's poll (scheduled or by hand), or the translations of an edit
+        run: |
+          python3 tools/build_businesses.py test && python3 tools/build_businesses.py
+          if [ "${{ github.event_name }}" = push ]; then python3 tools/daily_poll.py build
+          elif [ -n "$ANTHROPIC_API_KEY" ]; then python3 tools/daily_poll.py new
+          else echo "::notice::ANTHROPIC_API_KEY is not set: no automatic poll"; python3 tools/daily_poll.py build; fi
+      - name: Save
+        run: |
+          git add -A data/polls data/polls.json data/businesses data/businesses.json
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git config user.name "wartabiye-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Codbixinta maalinlaha: $(date -u +%F)"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 7; done

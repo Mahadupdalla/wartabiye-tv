@@ -513,7 +513,7 @@
     CATS.forEach(function(k){var n=catCount(k);if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));cl.append(a)});c.append(cl);return c}
   function fillSide(S,parts){S.innerHTML='';parts.forEach(function(p){if(p)S.append(p)})}
   function renderSidebars(){
-    document.querySelectorAll('[data-side]').forEach(function(S){fillSide(S,[sideFollow(),sideTrending(),adSlot('sidebar'),sideLatest(noSport(items)),adSlot('video'),sideCats()])});
+    document.querySelectorAll('[data-side]').forEach(function(S){fillSide(S,[pollToday(),sideFollow(),sideTrending(),adSlot('sidebar'),sideLatest(noSport(items)),adSlot('video'),sideCats()])});
     var ft=$('ftrend');ft.innerHTML='';noSport(items).slice(0,3).forEach(function(it){var a=el('a');a.href=href(it);a.append(tEl('span',null,it,'title'),el('small',null,ago(it.publishedAt)));ft.append(a)});
     var fc=$('fcats');fc.innerHTML='';CATS.forEach(function(k){var n=catCount(k);if(!n)return;var a=el('a');a.href=R('#qayb-'+slug(k));a.append(catName(k),el('span',null,String(n)));fc.append(a)});
     updSavedBadge();
@@ -786,6 +786,7 @@
       var h=innerHeight;waFab.classList.toggle('on',waTop.getBoundingClientRect().bottom<0&&waEnd.getBoundingClientRect().top>h)}
     function waOn(){if(!waTick)waTick=requestAnimationFrame(waChk)}
     addEventListener('scroll',waOn,{passive:true});addEventListener('resize',waOn);waOn();
+    A.append(pollForStory(it._id||it.id));
     A.append(edFooter(it));
     var fch=followCh();if(fch)A.append(fch);
     A.append(tipBox());
@@ -1156,17 +1157,106 @@
     zh:['向我们报料','您所在的地方发生了什么事吗？请把新闻、照片或视频发给我们。Wartabiye TV 编辑部会在发布前核实所有内容。','发送报料','发生地点（城市 / 地区）','照片或视频链接（Google Drive、WhatsApp、Facebook 等）','您的报料：发生了什么？何时发生？'],
     ru:['Пришлите нам новость','Что-то случилось там, где вы живёте? Пришлите нам новость, фото или видео. Редакция Wartabiye TV проверяет всё перед публикацией.','Отправить новость','Где это произошло (город / район)','Ссылка на фото или видео (Google Drive, WhatsApp, Facebook …)','Ваша новость: что произошло и когда?']};
   function tipT(){return TIP[L]||TIP.en}
+  // ---------- BUSINESS DIRECTORY (#ganacsiyada, 1 Jan 2027, owner's pick) ----------
+  // Paid listings entered in /admin/ → "Tusaha Ganacsiyada" (data/businesses.json, tools/build_businesses.py). Nothing is
+  // invented: an empty directory only invites businesses to be listed. No new menu item: footer and advertising page link here.
+  var BIZ_T={so:['Tusaha Ganacsiyada','Ganacsiyada, shirkadaha iyo adeegyada Soomaaliyeed: magaca, goobta iyo sida loola xiriiro.','Raadi ganacsi…','Dhammaan','Wac','Website','Ku dar ganacsigaaga','Ganacsigaagu ma ku jiraa? Ku dar tusaha oo macaamiil cusub hel.','Weli ganacsi lama diiwaangelin. Noqo kan ugu horreeya!','Ganacsi ku habboon lama helin.','XAYEYSIIS'],
+    en:['Business Directory','Somali businesses, companies and services: name, location and how to reach them.','Search businesses…','All','Call','Website','List your business','Is your business here? Add it to the directory and reach new customers.','No businesses listed yet. Be the first!','No matching business found.','ADVERTISEMENT'],
+    ar:['دليل الأعمال','الشركات والخدمات الصومالية: الاسم والموقع وطريقة التواصل.','ابحث عن نشاط تجاري…','الكل','اتصل','الموقع','أضف نشاطك التجاري','هل نشاطك التجاري مدرج؟ أضفه إلى الدليل واكسب عملاء جدداً.','لا توجد أنشطة تجارية مدرجة بعد. كن الأول!','لم يُعثر على نشاط مطابق.','إعلان'],
+    fr:['Annuaire des entreprises','Entreprises, sociétés et services somaliens : nom, lieu et contact.','Rechercher une entreprise…','Tout','Appeler','Site web','Inscrire votre entreprise','Votre entreprise y figure-t-elle ? Ajoutez-la à l’annuaire et trouvez de nouveaux clients.','Aucune entreprise inscrite pour l’instant. Soyez la première !','Aucune entreprise correspondante.','PUBLICITÉ'],
+    nl:['Bedrijvengids','Somalische bedrijven en diensten: naam, locatie en contact.','Zoek een bedrijf…','Alle','Bellen','Website','Vermeld je bedrijf','Staat jouw bedrijf erin? Voeg het toe aan de gids en bereik nieuwe klanten.','Nog geen bedrijven vermeld. Wees de eerste!','Geen passend bedrijf gevonden.','ADVERTENTIE'],
+    it:['Elenco delle attività','Attività, aziende e servizi somali: nome, luogo e contatti.','Cerca un’attività…','Tutte','Chiama','Sito web','Inserisci la tua attività','La tua attività è qui? Aggiungila all’elenco e trova nuovi clienti.','Nessuna attività ancora inserita. Sii il primo!','Nessuna attività corrispondente.','PUBBLICITÀ'],
+    de:['Branchenverzeichnis','Somalische Unternehmen und Dienstleistungen: Name, Ort und Kontakt.','Unternehmen suchen…','Alle','Anrufen','Website','Ihr Unternehmen eintragen','Ist Ihr Unternehmen dabei? Tragen Sie es ein und gewinnen Sie neue Kunden.','Noch keine Unternehmen eingetragen. Seien Sie die Ersten!','Kein passendes Unternehmen gefunden.','ANZEIGE'],
+    tr:['İşletme Rehberi','Somali işletmeleri, şirketleri ve hizmetleri: ad, konum ve iletişim.','İşletme ara…','Tümü','Ara','Web sitesi','İşletmenizi ekleyin','İşletmeniz burada mı? Rehbere ekleyin, yeni müşterilere ulaşın.','Henüz kayıtlı işletme yok. İlk siz olun!','Uygun işletme bulunamadı.','REKLAM'],
+    es:['Directorio de empresas','Empresas, comercios y servicios somalíes: nombre, lugar y contacto.','Buscar una empresa…','Todas','Llamar','Sitio web','Añade tu empresa','¿Está tu empresa aquí? Añádela al directorio y llega a nuevos clientes.','Aún no hay empresas. ¡Sé la primera!','No se encontró ninguna empresa.','PUBLICIDAD'],
+    zh:['商业名录','索马里企业、公司和服务：名称、地点和联系方式。','搜索商家…','全部','致电','网站','添加您的企业','您的企业在这里吗？加入名录，接触新客户。','目前还没有商家入驻。成为第一个吧！','未找到相符的商家。','广告'],
+    ru:['Каталог компаний','Сомалийские компании и услуги: название, место и контакты.','Поиск компании…','Все','Позвонить','Сайт','Добавить компанию','Вашей компании здесь нет? Добавьте её в каталог и найдите новых клиентов.','Пока нет ни одной компании. Станьте первыми!','Подходящих компаний не найдено.','РЕКЛАМА']};
+  var BIZ_CAT={hotel:['Hoteello','Hotels','فنادق','Hôtels','Hotels','Hotel','Hotels','Oteller','Hoteles','酒店','Гостиницы'],
+    restaurant:['Maqaayado','Restaurants','مطاعم','Restaurants','Restaurants','Ristoranti','Restaurants','Restoranlar','Restaurantes','餐厅','Рестораны'],
+    shop:['Dukaamo','Shops','متاجر','Commerces','Winkels','Negozi','Geschäfte','Mağazalar','Tiendas','商店','Магазины'],
+    health:['Caafimaad','Health','صحة','Santé','Gezondheid','Salute','Gesundheit','Sağlık','Salud','医疗','Здоровье'],
+    education:['Waxbarasho','Education','تعليم','Éducation','Onderwijs','Istruzione','Bildung','Eğitim','Educación','教育','Образование'],
+    travel:['Safar','Travel','سفر','Voyages','Reizen','Viaggi','Reisen','Seyahat','Viajes','旅行','Путешествия'],
+    money:['Xawaalad & bangi','Money transfer & banks','تحويل الأموال والبنوك','Transfert d’argent et banques','Geldoverboekingen en banken','Rimesse e banche','Geldtransfer & Banken','Para transferi ve bankalar','Envíos de dinero y bancos','汇款与银行','Денежные переводы и банки'],
+    telecom:['Isgaarsiin','Telecom','اتصالات','Télécoms','Telecom','Telecomunicazioni','Telekommunikation','Telekom','Telecomunicaciones','电信','Связь'],
+    realestate:['Guryo & dhul','Real estate','عقارات','Immobilier','Vastgoed','Immobiliare','Immobilien','Emlak','Inmobiliaria','房地产','Недвижимость'],
+    transport:['Gaadiid','Transport','نقل','Transport','Vervoer','Trasporti','Transport','Ulaşım','Transporte','交通运输','Транспорт'],
+    construction:['Dhismo','Construction','بناء','Construction','Bouw','Edilizia','Bau','İnşaat','Construcción','建筑','Строительство'],
+    services:['Adeegyo','Services','خدمات','Services','Diensten','Servizi','Dienstleistungen','Hizmetler','Servicios','服务','Услуги'],
+    other:['Kale','Other','أخرى','Autres','Overig','Altro','Sonstiges','Diğer','Otros','其他','Другое']};
+  function bizCat(k){var a=BIZ_CAT[k]||BIZ_CAT.other;return a[(LANGS[L]||{}).i||0]||a[1]}
+  var bizP=null;
+  function renderBiz(){var T=BIZ_T[L]||BIZ_T.en,V=$('pageView');V.innerHTML='';setTitle(T[0]);var P=hashParams(location.hash);
+    var hh=el('section','hubhead');var w=el('div','wrap');var h1=el('h1');h1.append(T[0]);w.append(h1,el('p','hubsub',T[1]));hh.append(w);
+    var lay=el('div','wrap layout');var main=el('div','bizmain');var side=el('aside','sidebar');lay.append(main,side);V.append(hh,lay);
+    var cta=el('aside','tipbox');cta.innerHTML=svg('M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4');cta.append(el('b',null,T[6]),el('p',null,T[7]));
+    var ca=el('a','tipbtn',T[6]+' →');ca.href=R('#xiriir?u=ganacsi');cta.append(ca);fillSide(side,[cta,adSlot('sidebar'),sideFollow()]);
+    main.append(el('p','empty',tr('loadingStory')));
+    if(!bizP)bizP=fetch('data/businesses.json?t='+Math.floor(Date.now()/3e5)).then(function(r){return r.ok?r.json():null}).catch(function(){return null});
+    bizP.then(function(j){if(!main.isConnected)return;var all=(j&&Array.isArray(j.businesses))?j.businesses:[];main.innerHTML='';
+      if(!all.length){main.append(el('p','empty',T[8]),cta.cloneNode(true));return}
+      var cat=BIZ_CAT[P.k]?P.k:'',q='';var srch=el('input','bizq');srch.type='search';srch.placeholder=T[2];srch.setAttribute('aria-label',T[2]);
+      var cats=[];all.forEach(function(b){if(cats.indexOf(b.category)<0)cats.push(b.category)});
+      var row=chipRow(tr('categories'),[chip(T[3],!cat,hubHash('ganacsiyada',{}))].concat(cats.map(function(k){return chip(bizCat(k),cat===k,hubHash('ganacsiyada',{k:k}),all.filter(function(b){return b.category===k}).length)})));
+      row.className='soreg';var grid=el('div','bizgrid');main.append(srch,row,grid);
+      function card(b){var c=el('article','bizcard'+(b.featured?' feat':''));var top=el('div','biztop');
+        if(b.logo){var im=el('img');im.src=b.logo;im.alt='';im.loading='lazy';im.width=56;im.height=56;top.append(im)}
+        var tt=el('div');tt.append(el('h3',null,b.name),el('p','bizmeta',bizCat(b.category)+(b.city?' · '+b.city:'')));top.append(tt);c.append(top);
+        var ds=(b.desc&&(b.desc[L]||b.desc.so))||'';if(ds)c.append(el('p','bizdesc',ds));
+        var ac=el('div','bizact');function btn(cls,txt,href){var a=el('a','bizbtn '+cls,txt);a.href=href;if(/^https:/.test(href)){a.target='_blank';a.rel='noopener noreferrer sponsored'}ac.append(a)}
+        if(b.phone)btn('call','☎ '+T[4],'tel:'+b.phone);if(b.whatsapp)btn('wa','WhatsApp','https://wa.me/'+b.whatsapp.replace(/^\+/,''));if(b.website)btn('web',T[5]+' ↗',b.website);
+        if(ac.children.length)c.append(ac);c.append(el('span','bizad',T[10]));return c}
+      function draw(){grid.innerHTML='';var qq=q.toLowerCase();var l=all.filter(function(b){return(!cat||b.category===cat)&&(!qq||(b.name+' '+b.city+' '+((b.desc&&(b.desc[L]||b.desc.so))||'')).toLowerCase().indexOf(qq)>=0)});
+        if(!l.length){grid.append(el('p','empty',T[9]));return}l.forEach(function(b){grid.append(card(b))})}
+      srch.addEventListener('input',function(){q=srch.value.trim();draw()});draw()})}
+  // Daily poll (1 Jan 2027, owner's pick): data/polls.json (tools/daily_poll.py), votes counted by workers/poll. Shown
+  // under its story and at the top of the homepage sidebar. One tap votes; the result shows at once. The reader's own
+  // choice is remembered in this browser only; the counter knows readers only by an anonymous hash.
+  var POLL_T={so:['SU’AASHA MAANTA','cod','Mahadsanid! Codkaaga waa la tiriyay.','Codbixintu way xiran tahay.','Codka lama diri karin. Isku day mar kale.','Warka'],
+    en:['TODAY’S POLL','votes','Thank you! Your vote has been counted.','This poll is closed.','Your vote could not be sent. Please try again.','The story'],
+    ar:['سؤال اليوم','صوت','شكراً! تم احتساب صوتك.','انتهى التصويت.','تعذّر إرسال صوتك. حاول مرة أخرى.','الخبر'],
+    fr:['LE SONDAGE DU JOUR','votes','Merci ! Votre vote a été compté.','Ce sondage est clos.','Votre vote n’a pas pu être envoyé. Réessayez.','L’article'],
+    nl:['POLL VAN DE DAG','stemmen','Bedankt! Je stem is geteld.','Deze poll is gesloten.','Je stem kon niet worden verstuurd. Probeer het opnieuw.','Het verhaal'],
+    it:['IL SONDAGGIO DEL GIORNO','voti','Grazie! Il tuo voto è stato contato.','Questo sondaggio è chiuso.','Impossibile inviare il voto. Riprova.','La notizia'],
+    de:['UMFRAGE DES TAGES','Stimmen','Danke! Ihre Stimme wurde gezählt.','Diese Umfrage ist beendet.','Ihre Stimme konnte nicht gesendet werden. Bitte erneut versuchen.','Zum Artikel'],
+    tr:['GÜNÜN ANKETİ','oy','Teşekkürler! Oyunuz sayıldı.','Bu anket kapandı.','Oyunuz gönderilemedi. Lütfen tekrar deneyin.','Haber'],
+    es:['LA ENCUESTA DEL DÍA','votos','¡Gracias! Tu voto se ha contado.','Esta encuesta está cerrada.','No se pudo enviar tu voto. Inténtalo de nuevo.','La noticia'],
+    zh:['今日投票','票','谢谢！您的投票已计入。','本次投票已结束。','投票未能发送，请重试。','相关新闻'],
+    ru:['ОПРОС ДНЯ','голосов','Спасибо! Ваш голос учтён.','Опрос завершён.','Не удалось отправить голос. Попробуйте ещё раз.','Новость']};
+  var pollP=null;
+  function pollsLoad(){if(!pollP)pollP=fetch('data/polls.json?t='+Math.floor(Date.now()/3e5)).then(function(r){return r.ok?r.json():null}).catch(function(){return null})
+    .then(function(j){return j&&/^https:\/\/[a-z0-9.-]+$/.test(j.endpoint||'')&&Array.isArray(j.polls)?j:{polls:[]}});return pollP}
+  function pollOpen(p){var t=Date.parse(p.closesAt||'');return isNaN(t)||Date.now()<t}
+  function pollBox(P,p,withLink){var T=POLL_T[L]||POLL_T.en,x=p[L]||p.so,d=el('section','pollbox');d.setAttribute('aria-label',T[0]);
+    d.append(el('p','pollk',T[0]),el('h3',null,x.question));var list=el('div','pollopts'),note=el('p','pollnote');note.setAttribute('role','status');d.append(list,note);
+    var key='wartabiye-poll-'+p.id,mine=lsGet(key),open=pollOpen(p);
+    function show(r,msg){list.innerHTML='';var tot=r.total||0;x.options.forEach(function(o,i){var n=(r.counts||[])[i]||0,pc=tot?Math.round(n*100/tot):0;
+        var row=el('div','pollres'+(String(i)===mine?' mine':''));var bar=el('span','pollbar');bar.style.width=pc+'%';row.append(bar,el('b',null,pc+'%'),el('span','pollo',o));list.append(row)});
+      note.textContent=(msg?msg+' ':'')+tot+' '+T[1]}
+    function results(msg){fetch(P.endpoint+'/v1/results?id='+encodeURIComponent(p.id)).then(function(r){return r.json()}).then(function(r){if(r&&r.ok)show(r,msg)}).catch(function(){})}
+    if(mine!=null||!open){results(open?'':T[3])}
+    else x.options.forEach(function(o,i){var b=el('button','pollbtn',o);b.type='button';b.addEventListener('click',function(){
+      [].forEach.call(list.querySelectorAll('button'),function(y){y.disabled=true});
+      fetch(P.endpoint+'/v1/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,choice:i})}).then(function(r){return r.json()})
+        .then(function(r){if(!r||!r.counts)throw 0;lsSet(key,String(i));mine=String(i);show(r,T[2])})
+        .catch(function(){[].forEach.call(list.querySelectorAll('button'),function(y){y.disabled=false});note.textContent=T[4]})});list.append(b)});
+    if(withLink&&p.story){var a=el('a','pollstory',T[5]+' →');a.href='war/'+encodeURIComponent(p.story)+'.html';d.append(a)}
+    return d}
+  // a place that the poll fills once data/polls.json has arrived (nothing shows when there is no poll)
+  function pollSlot(pick,withLink){var s=el('div','pollslot');pollsLoad().then(function(P){var p=pick(P.polls);if(p&&s.isConnected)s.append(pollBox(P,p,withLink))});return s}
+  function pollForStory(id){return pollSlot(function(l){return l.filter(function(p){return p.story===id})[0]},false)}
+  function pollToday(){return pollSlot(function(l){var p=l[0];return p&&pollOpen(p)&&Date.now()-Date.parse(p.date+'T00:00:00+03:00')<2*864e5?p:null},true)}
   function tipBox(){var t=tipT(),d=el('aside','tipbox');d.innerHTML=svg('M4 5h16v11H8l-4 4zM8 9h8M8 12h5');d.append(el('b',null,t[0]),el('p',null,t[1]));
     var a=el('a','tipbtn',t[2]+' →');a.href=R('#xiriir?u=war');d.append(a);return d}
   function renderContact(){
-    var V=$('pageView');V.innerHTML='';var tip=hashParams(location.hash).u==='war',T=tipT();setTitle(tip?T[0]:tr('contactTitle'));var w=el('div','wrap page');
-    var hd=el('div','doc');hd.style.maxWidth='none';hd.append(el('h1',null,tip?T[0]:tr('contactTitle')),el('p','intro',tip?T[1]:tr('contactSub')));
+    var V=$('pageView');V.innerHTML='';var hp0=hashParams(location.hash),tip=hp0.u==='war',biz=hp0.u==='ganacsi',T=tipT();if(biz){var BT=BIZ_T[L]||BIZ_T.en;T=[BT[6],BT[7]]}setTitle(tip||biz?T[0]:tr('contactTitle'));var w=el('div','wrap page');
+    var hd=el('div','doc');hd.style.maxWidth='none';hd.append(el('h1',null,tip||biz?T[0]:tr('contactTitle')),el('p','intro',tip||biz?T[1]:tr('contactSub')));
     var g=el('div','contactgrid');
     var topics=tr('contactTopics').split('|').map(function(x){return [x,x]});
     var f=buildForm('contact',[el('div','grid2')].concat(tip?[field('text','location',T[3],true,{maxlength:'160'}),field('url','media',T[4],false,{maxlength:'500',placeholder:'https://'})]:[]).concat([field('textarea','message',tip?T[5]:tr('fMessage'),true,{rows:'6',maxlength:'4000'})]),function(d){return 'Wartabiye TV · '+(d.topic||'Fariin')+(d.location?' · '+d.location:'')+' · '+(d.name||'')});
     var g2=f.firstChild;g2.append(field('text','name',tr('fName'),true,{maxlength:'120',autocomplete:'name'}),field('email','email',tr('fEmail'),true,{maxlength:'160',autocomplete:'email'}),
       field('tel','phone',tr('fPhone'),false,{maxlength:'20',autocomplete:'tel'}),field('select','topic',tr('fSubject'),true,{options:topics}));
-    if(tip&&topics[2]){var sel=f.querySelector('select[name=topic]');if(sel)sel.value=topics[2][0]}
+    if((tip&&topics[2])||(biz&&topics[3])){var sel=f.querySelector('select[name=topic]');if(sel)sel.value=topics[tip?2:3][0]}
     var side=el('div','sidebar');var s1=sideFollow();var s2=box(tr('policies'));var fl=el('div','cats');
     [['#saxitaannada','corrections'],['#anshaxa','editorial'],['#asturnaanta','privacy'],['#xayeysiimaha','advertise']].forEach(function(x){var a=el('a',null,tr(x[1]));a.href=x[0];fl.append(a)});s2.append(fl);side.append(s1,s2);
     g.append(f,side);hd.append(g);hd.append(contactInfo());w.append(hd);V.append(w);
@@ -1484,7 +1574,7 @@
     var cat=base.indexOf('qayb-')===0?base.slice(5):null;
     // public match results are off (data/site.json sections.liveSports): the old LIVE Sports address opens the Sports news page
     if(base==='ciyaaraha-toos'&&(!SITE||!sec('liveSports'))){base=h='ciyaaraha';if(SITE&&(location.hash||'').indexOf('#ciyaaraha-toos')===0)history.replaceState(null,'',location.pathname+location.search+'#ciyaaraha')}
-    var page=!story&&!cat&&['ciyaaraha','caalamka','bariga-afrika','soomaaliya','wararka-tooska','muuqaal','toos','ciyaaraha-toos','raadi','kaydsan','xiriir','xayeysiimaha','nala-shaqee','ilaha-xaaladda','kaydka','mowduuc','xilli'].concat(Object.keys(PAGE_ROUTES)).indexOf(base)>=0?base:null;
+    var page=!story&&!cat&&['ganacsiyada','ciyaaraha','caalamka','bariga-afrika','soomaaliya','wararka-tooska','muuqaal','toos','ciyaaraha-toos','raadi','kaydsan','xiriir','xayeysiimaha','nala-shaqee','ilaha-xaaladda','kaydka','mowduuc','xilli'].concat(Object.keys(PAGE_ROUTES)).indexOf(base)>=0?base:null;
     var isHome=!story&&!page;
     if(PART&&loaded&&(cat||query||['raadi','kaydsan','kaydka','mowduuc'].indexOf(base)>=0||(base==='xilli'&&tpNeedsAll(h))))needAll();
     tpMark(base==='xilli'?h:null);
@@ -1497,7 +1587,7 @@
     else if(page==='kaydka'){setTitle(document.title.split(' | ')[0]);archiveLang()}
     else if(page==='mowduuc'){topicLang();var th=$('pageView').querySelector('h1');setTitle(th?th.textContent:'')}
     else if(page==='xilli')renderTime(h);
-    else if(page==='raadi')renderSearch(h);else if(page==='kaydsan')renderSaved();else if(page==='xiriir')renderContact();else if(page==='xayeysiimaha')renderAdsPage();else if(page==='nala-shaqee')renderPartnerPage();
+    else if(page==='raadi')renderSearch(h);else if(page==='kaydsan')renderSaved();else if(page==='ganacsiyada')renderBiz();else if(page==='xiriir')renderContact();else if(page==='xayeysiimaha')renderAdsPage();else if(page==='nala-shaqee')renderPartnerPage();
     else if(page)renderStatic(PAGE_ROUTES[page]);
     else{setTitle(cat?catName(CATS.find(function(k){return slug(k)===cat})||cat):'');renderHome(cat);var target=h&&!cat&&h!=='hoyga'?document.getElementById(h):null;if(target)target.scrollIntoView();else if(cat||h==='hoyga')window.scrollTo(0,0)}
     if(key!==lastKey&&(story||page)){window.scrollTo(0,0)}lastKey=key;
