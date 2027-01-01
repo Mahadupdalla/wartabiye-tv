@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sports gate check, run before STEP 8 of tools/news_task_prompt.md.
 
-Usage: python3 tools/sports_gate.py --slot 03:18 --sports 2 --other 0 --tried 13 --wide 2 --second 2 --somalia 6
+Usage: python3 tools/sports_gate.py --slot 03:18 --sports 2 --other 0 --tried 13 --wide 2 --second 2 --somalia 6 --east-africa 2
 Prints "GATE PASS ..." or "GATE FAIL ..." with what to do next.
 The minute is counted from the slot time (Africa/Nairobi, +03:00).
 """
@@ -27,7 +27,8 @@ ap.add_argument("--wide", type=int, required=True, help="wide searches done")
 ap.add_argument("--second", type=int, required=True, help="second-round candidates looked at")
 ap.add_argument("--other", type=int, required=True, help="other-sports (not football) stories among --sports")
 ap.add_argument("--not-dup", action="append", default=[], help="a new sports file checked by hand: real new facts, not a repeat")
-ap.add_argument("--somalia", type=int, required=True, help="Somalia stories (country so) written this run (MAIN NEWS MIX, 50/50)")
+ap.add_argument("--somalia", type=int, required=True, help="Somalia stories (country so) written this run (MAIN NEWS MIX)")
+ap.add_argument("--east-africa", type=int, default=0, help="East Africa stories (not so) written this run")
 ap.add_argument("--pool-done", action="store_true", help="every real-news football item in the pool was tried")
 a = ap.parse_args()
 
@@ -50,9 +51,11 @@ if dup.returncode == 1:
           "Delete the new file and lower --sports by one; only if it has real new facts, say so in its first sentence and add --not-dup <file>. Then run this check again.")
     raise SystemExit(0)
 
-# MAIN NEWS MIX, STRICT 50/50 (owner, 1 Jan 2027): East Africa + World + Sports never exceed the Somalia count;
-# sports get S // 3 (the remainder goes to World, then East Africa).
-SHARE = a.somalia // 3
+# MAIN NEWS MIX, MORE NEWS, SOMALIA FIRST (owner, 1 Jan 2027): run target 15; every Somalia story first,
+# the rest split between East Africa, Sports and World: SHARE = ceil((15 - S) / 3), at least 2.
+RUN_TARGET = 15
+SHARE = max(2, -(-max(0, RUN_TARGET - a.somalia) // 3))
+CAP = max(SHARE, RUN_TARGET - a.somalia - a.east_africa)  # sports may use places East Africa left unused
 
 football = a.sports - a.other
 limit = min(3, football // 4)
@@ -60,12 +63,11 @@ if a.other > limit:
     print(f"GATE FAIL (80/20 mix): {a.other} other-sports stories but {football} football allow only {limit}. "
           f"Remove {a.other - limit} other-sports stor{'y' if a.other - limit == 1 else 'ies'} from this run (do not publish them), "
           "or write more football first. Then run this check again.")
-elif a.sports > SHARE:
-    print(f"GATE FAIL (50/50 mix): {a.sports} sports stories but {a.somalia} Somalia stories allow only {SHARE}. "
-          f"Take {a.sports - SHARE} sports stor{'y' if a.sports - SHARE == 1 else 'ies'} out of this run (do not publish them), "
-          "or write more Somalia stories first. Then run this check again.")
+elif a.sports > CAP:
+    print(f"GATE FAIL (news mix): {a.sports} sports stories but with {a.somalia} Somalia and {a.east_africa} East Africa stories sports may have only {CAP}. "
+          f"Take {a.sports - CAP} sports stor{'y' if a.sports - CAP == 1 else 'ies'} out of this run (do not publish them). Then run this check again.")
 elif a.sports >= SHARE:
-    print(f"GATE PASS (sports share {SHARE} of 50/50 written, Somalia {a.somalia}, minute {minute})")
+    print(f"GATE PASS (sports share {SHARE} written ({a.sports}), Somalia {a.somalia}, East Africa {a.east_africa}, minute {minute})")
 elif minute >= LIMIT:
     print(f"GATE PASS (time, minute {minute})")
 else:
