@@ -405,6 +405,41 @@
     return box;
   }
 
+  // (1 Jan 2027, owner's request) the header advert: it fills the empty space of the logo band beside the light/dark
+  // and language buttons. The adverts placed "header" (Admin -> Advertising) play one after the other, without sound
+  // (browsers only start a video by itself when it is muted), and start again after the last one; the speaker button
+  // turns the sound on. It stops while the header is off screen, to spare the reader's battery and data.
+  var HAD_KEY='',HAD_IO=null;
+  var HSND={so:['Shid codka','Dami codka'],en:['Sound on','Mute'],ar:['تشغيل الصوت','كتم الصوت'],fr:['Activer le son','Couper le son'],nl:['Geluid aan','Geluid uit'],it:['Attiva audio','Disattiva audio'],
+    de:['Ton an','Ton aus'],tr:['Sesi aç','Sesi kapat'],es:['Activar sonido','Silenciar'],zh:['打开声音','静音'],ru:['Включить звук','Выключить звук']};
+  function adVideo(a){var f=a&&typeof a.videoFile==='string'?a.videoFile.replace(/^\//,''):'';return /^img\/ads\/[A-Za-z0-9._-]+\.mp4$/.test(f)?f:null}
+  function renderHeaderAd(){
+    var host=$('hctl');if(!host)return;
+    var list=liveAds('header').filter(adVideo);var key=L+'|'+list.map(function(a){return a.id}).join(',');
+    var old=host.querySelector('.hdad');if(old&&HAD_KEY===key)return;if(old)old.remove();if(HAD_IO){HAD_IO.disconnect();HAD_IO=null}
+    HAD_KEY=key;document.documentElement.classList.toggle('hdad-on',list.length>0);if(!list.length)return;
+    var box=el('aside','hdad');box.setAttribute('aria-label',tr('adLabel'));
+    var bg=el('div','hdbg');bg.setAttribute('aria-hidden','true');
+    var v=el('video','hdv');v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.playsInline=true;v.setAttribute('playsinline','');v.autoplay=true;v.setAttribute('autoplay','');v.preload='auto';
+    var SND=HSND[L]||HSND.en;var sb=el('button','hdsnd');sb.type='button';
+    function sync(){var off=v.muted||v.volume===0;sb.innerHTML=svg(off?'M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6':'M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12');
+      sb.setAttribute('aria-label',off?SND[0]:SND[1]);sb.title=sb.getAttribute('aria-label');sb.setAttribute('aria-pressed',String(!off));sb.classList.toggle('on',!off)}
+    function play(){var p=v.play();if(p&&p.catch)p.catch(function(){})}
+    function toggle(e){if(e){e.preventDefault();e.stopPropagation()}if(v.muted||v.volume===0){v.muted=false;v.defaultMuted=false;v.removeAttribute('muted');v.volume=1}else v.muted=true;play();sync()}
+    var i=Math.floor(Math.random()*list.length);
+    function show(k){i=(k+list.length)%list.length;var a=list[i];v.src=adVideo(a);var ps=imgUrl(a.poster);
+      if(ps){v.poster=ps;bg.style.backgroundImage='url("'+ps+'")'}else{v.removeAttribute('poster');bg.style.backgroundImage=''}
+      var t=adText(a,'title')||a.advertiser||tr('adLabel');v.setAttribute('aria-label',t);v.title=t;play()}
+    v.addEventListener('ended',function(){if(list.length>1)show(i+1);else{v.currentTime=0;play()}});
+    v.addEventListener('error',function(){if(list.length>1&&!box.dataset.err){box.dataset.err='1';show(i+1)}});
+    v.addEventListener('click',toggle);sb.addEventListener('click',toggle);v.addEventListener('volumechange',sync);
+    box.append(bg,v,el('span','hdtag',tr('adLabel')),sb);host.insertBefore(box,host.firstChild);sync();show(i);
+    if('IntersectionObserver' in window){HAD_IO=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting)play();else v.pause()})});HAD_IO.observe(box)}
+  }
+  // the advert at the top of every article takes the adverts placed "articletop" in turn, so the next article shows the next one
+  var ATOP_N=Math.floor(Math.random()*1000);
+  function articleTopAd(){var list=liveAds('articletop');if(!list.length)return null;return adSlot('articletop','ad-atop',list[(ATOP_N++)%list.length])}
+
   // ---------- ticker ----------
   var tickPaused=false;
   function renderTicker(){
@@ -651,6 +686,8 @@
     var s=section(it);{var hs=el('a',null,tr(s==='sports'?'sports':s==='world'?'world':'eastAfrica'));hs.href=s==='sports'?'ciyaaraha/':s==='world'?'caalamka/':it.country==='so'?'soomaaliya/':'bariga-afrika/';if(s==='somalia'&&it.country==='so')hs.textContent=tr('somaliaNav');cr.append(hs,el('span',null,tr('sep')))}
     if(it.category&&!(s!=='somalia'&&catName(it.category)===tr(s==='sports'?'sports':'world'))){var c0=el('a',null,catName(it.category));c0.href=R('#qayb-'+slug(it.category));cr.append(c0)}
     A.append(cr);
+    // (1 Jan 2027, owner's request) an advert at the top of every article, playing by itself while the reader reads
+    if(!it._preview){var atop=articleTopAd();if(atop)A.append(atop)}
     var ct=catTag(it);if(ct)A.append(ct);
     if(it.sponsored)A.append(el('p','spon-note',sponLabel(it)+(it.sponsor?' · '+tr('sponsoredBy')+': '+it.sponsor:'')));
     FBK=null;var tx=trOf(it),fb=null;
@@ -1725,7 +1762,7 @@
   tt.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'})});
   $('yr').textContent=new Date().getFullYear();
 
-  function renderAll(){renderTicker();renderSidebars();route();if(window.WT_MEDIA)WT_MEDIA.refreshBadge()}
+  function renderAll(){renderHeaderAd();renderTicker();renderSidebars();route();if(window.WT_MEDIA)WT_MEDIA.refreshBadge()}
   if(window.WT_MEDIA)WT_MEDIA.init(mediaCore());
   var ui0=!!I18N[L];fsApply();applyLang();renderAll();
 
