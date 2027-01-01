@@ -1129,20 +1129,22 @@ a[data-soc] svg.bi,a[data-soc] svg.bi *{stroke:none}
 .hctl .lang-menu,[dir=rtl] .hctl .lang-menu{inset-inline-start:auto;inset-inline-end:0;max-height:min(70vh,460px);overflow:auto}
 .logoband{position:relative;z-index:12}
 /* (1 Jan 2027, owner's request) the header advert beside the light/dark and language buttons (assets/app.js renderHeaderAd) */
-.hdad{position:relative;flex:none;width:300px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0b1c33;border:1px solid var(--line);box-shadow:var(--shadow-1);isolation:isolate}
-.hdad .hdbg{position:absolute;inset:-24px;background:center/cover no-repeat;filter:blur(16px) brightness(.75);z-index:0}
-.hdad video{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:contain;cursor:pointer;background:transparent}
+.hdad{position:relative;flex:none;width:300px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:transparent;isolation:isolate}
+.hdad .hdbg{display:none}
+.hdad video{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:cover;cursor:pointer;background:transparent}
 .hdad .hdtag{position:absolute;top:6px;inset-inline-start:6px;z-index:2;background:rgba(11,28,51,.78);color:#fff;font:800 9px var(--display);letter-spacing:.12em;text-transform:uppercase;padding:3px 6px;border-radius:4px;pointer-events:none}
-.hdad .hdsnd{position:absolute;bottom:6px;inset-inline-end:6px;z-index:2;width:34px;height:34px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:rgba(220,20,30,.92);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.hdad .hdsnd{position:absolute;bottom:6px;inset-inline-end:6px;z-index:2;width:34px;height:34px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:rgba(220,20,30,.92);cursor:pointer}
 .hdad .hdsnd.on{background:rgba(11,28,51,.8)}
 .hdad .hdsnd svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* with the header advert on a wide screen, the Today / Week / Month / Year buttons go back to their slim bar under the ticker */
 @media (min-width:1180px){.hdad-on .tphead{display:none}.hdad-on .tpbar{display:block}.hdad-on .hctl{margin-inline-start:auto}}
 @media (min-width:641px) and (max-width:1020px){.hdad-on .hctl{width:100%;margin-inline-start:0;padding-top:10px;border-top:1px solid var(--line)}.hdad{width:auto;flex:1 1 0;max-width:420px;margin-inline-end:auto}}
 /* the advert at the top of every article */
-.adslot.ad-atop{margin:4px 0 18px}
-.adslot.ad-atop video.adfile{aspect-ratio:auto;width:100%;height:auto;max-height:min(62vh,560px);object-fit:contain;background:#0b1c33}
-.adslot.ad-atop .adtx{padding:8px 12px;gap:2px}
+.adslot.ad-atop{margin:4px 0 18px;border:0;box-shadow:none;background:transparent;border-radius:0}
+.adslot.ad-atop .advwrap{width:fit-content;max-width:100%;margin:0 auto}
+.adslot.ad-atop video.adfile{aspect-ratio:auto;width:auto;max-width:100%;height:auto;max-height:min(62vh,560px);object-fit:contain;background:transparent;border-radius:10px}
+.adslot.ad-atop .adsound{box-shadow:none}
+.adslot.ad-atop .adtx{padding:8px 2px;gap:2px;text-align:center}
 .adslot.ad-atop .adtx b{font-size:14.5px}
 .adslot.ad-atop .adtx span{font-size:12.5px}
 .adslot.ad-atop .adtx span:not(:last-child),.adslot.ad-atop .adshare{display:none}
