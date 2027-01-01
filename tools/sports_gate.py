@@ -83,7 +83,9 @@ else:
     if not todo and minute < KEEP_GOING and not a.pool_done:
         todo.append(f"it is only minute {minute}: keep going down the pool's football list (and the 'unknown' items) past the {a.tried} tried, one confirmation search each, until minute {KEEP_GOING} or until every real-news item is tried (then use --pool-done)")
     if todo:
-        print(f"GATE FAIL at minute {minute} of {LIMIT}: do NOT start STEP 8. " + "; ".join(todo) + ". Then run this check again.")
+        deadline = (slot + dt.timedelta(minutes=LIMIT)).strftime("%H:%M")
+        print(f"GATE FAIL at minute {minute} of {LIMIT} (clock {now.strftime('%H:%M')} Nairobi; the time limit is clock {deadline}, "
+              f"{LIMIT - minute} minutes from now, NOT clock hh:40): do NOT start STEP 8 and do not push. " + "; ".join(todo) + ". Then run this check again.")
     else:
         pd = ", pool-done" if a.pool_done else ""
         print(f"GATE PASS (candidates, minute {minute}, tried {a.tried}, wide {a.wide}, second {a.second}{pd})")
