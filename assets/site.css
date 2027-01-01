@@ -1466,7 +1466,7 @@ html[dir=rtl] .links.fade{-webkit-mask-image:linear-gradient(to left,#000 calc(1
 .lcposter{display:grid;place-items:center}
 .lccap{margin:8px 0 4px}
 .lctitle{font-size:15px;font-weight:700;margin:2px 0;line-height:1.4}
-.lcmeta{font-size:12.5px;color:var(--muted,#667);margin:2px 0}
+.lcmeta{font-size:12.5px;color:var(--muted);margin:2px 0}
 .lctabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
 .lctab{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#cfd8e3);background:var(--card,#fff);color:inherit;border-radius:999px;padding:8px 14px;font:700 14px var(--display);cursor:pointer}
 .lctab[aria-selected="true"]{border-color:var(--blue,#0b5cad);box-shadow:0 0 0 2px var(--blue,#0b5cad) inset}
@@ -1869,3 +1869,7 @@ html.wt-wait #main::before{content:"";position:absolute;left:50%;top:40px;width:
 @media (max-width:560px){.nybar .wrap{gap:8px;padding-block:7px}.nybar .ny-t{font-size:15px}.nybar .ny-y{font-size:19px}.nybar .ny-s{flex-basis:100%;font-size:11.5px;margin-top:-5px}.nybar .ny-spark{margin-inline:6px;font-size:12px}}
 @media (prefers-reduced-motion:reduce){.nybar .ny-y,.nybar .ny-spark{animation:none}}
 .nybar:lang(ar) .ny-t{text-transform:none;font-family:"Noto Kufi Arabic",var(--display)}
+/* Regions inside the Somalia page (#soomaaliya?g=…, 1 Jan 2027) */
+.soreg{margin:0 0 16px}.soreg .k{display:block;font:800 12px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+@media (max-width:700px){.soreg .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}}
+.soreg .chip small{font-weight:600;opacity:.7}

@@ -770,6 +770,23 @@
   var HUBK={sports:{t:'sportsTitle',s:'sportsSub',l:'latestSports',n:'noSports'},world:{t:'worldTitle',s:'worldSub',l:'latestWorld',n:'noWorld'},somalia:{t:'eaTitle',s:'eaSub',l:'latestEA',n:'noEA'},soomaaliya:{t:'soTitle',s:'soSub',l:'latestSo',n:'noSo'}};
   // the Somalia page (#soomaaliya, owner's decision of 9 Nov 2026): the Somalia stories of the regional feed ("country": "so")
   function inHub(x,kind){return kind==='soomaaliya'?section(x)==='somalia'&&x.country==='so':section(x)===kind}
+  // Regions inside the Somalia page (1 Jan 2027, owner: "in the Somalia page, no new menu"): one button per federal member
+  // state, Banaadir and SSC-Khaatumo (#soomaaliya?g=puntland). A story belongs to a region when its Somali title or summary
+  // names the region or one of its main towns; a story may name two regions. Region names are proper names: the same in
+  // every language except where a language writes them in its own script.
+  var SO_REG=[
+    ['banaadir',/muqdisho|banaadir|mogadishu|xamar\b/,{so:'Banaadir',en:'Banadir',ar:'بنادر',zh:'贝纳迪尔',ru:'Бенадир'}],
+    ['somaliland',/somaliland|hargeys|hargeis|berbera|burco|boorama|ceerigaabo/,{so:'Somaliland',ar:'صوماليلاند',zh:'索马里兰',ru:'Сомалиленд'}],
+    ['puntland',/puntland|garoowe|garowe|boosaaso|bosaso|qardho/,{so:'Puntland',ar:'بونتلاند',zh:'邦特兰',ru:'Пунтленд'}],
+    ['galmudug',/galmudug|dhuusamareeb|cadaado|galgaduud|mudug|hobyo|gaalkacyo/,{so:'Galmudug',ar:'غلمدغ',zh:'加勒穆杜格',ru:'Галмудуг'}],
+    ['hirshabeelle',/hirshabeelle|jowhar|beledweyne|beled weyne|hiiraan|shabeellaha dhexe/,{so:'Hirshabeelle',ar:'هيرشبيلي',zh:'希尔谢贝利',ru:'Хиршабелле'}],
+    ['koonfur-galbeed',/koonfur galbeed|baydhabo|baidoa|bakool|shabeellaha hoose|afgooye|diinsoor|xudur/,{so:'Koonfur Galbeed',en:'South West',ar:'جنوب الغرب',fr:'Sud-Ouest',nl:'Zuidwest',it:'Sud-Ovest',de:'Südwest',tr:'Güney Batı',es:'Suroeste',zh:'西南州',ru:'Юго-Запад'}],
+    ['jubbaland',/jubbaland|jubaland|kismaayo|kismayo|gedo\b|doolow|beled xaawo|garbahaarey|bardheere/,{so:'Jubbaland',ar:'جوبالاند',zh:'朱巴兰',ru:'Джубаленд'}],
+    ['ssc-khaatumo',/\bssc\b|khaatumo|laascaanood|las anod/,{so:'SSC-Khaatumo',ar:'إس إس سي-خاتمة',zh:'SSC-卡图莫',ru:'SSC-Хаатумо'}]];
+  var SO_REG_UI={so:['Gobollada','Dhammaan'],en:['Regions','All'],ar:['الولايات','الكل'],fr:['Régions','Toutes'],nl:['Regio’s','Alle'],it:['Regioni','Tutte'],de:['Regionen','Alle'],tr:['Bölgeler','Tümü'],es:['Regiones','Todas'],zh:['地区','全部'],ru:['Регионы','Все']};
+  function soRegName(r){return r[2][L]||r[2].en||r[2].so}
+  function soRegOf(x,key){var r=SO_REG.filter(function(g){return g[0]===key})[0];if(!r)return true;
+    return r[1].test(((x.title||'')+' '+(x.summary||'')).toLowerCase())}
   function hubHead(kind){var h=el('section','hubhead '+kind);var w=el('div','wrap');var t=el('h1');t.append(tr(HUBK[kind].t));
     w.append(t);h.innerHTML='<svg class="deco" viewBox="0 0 200 200" aria-hidden="true"><path d="'+DECO[kind]+'"/></svg>';h.append(w);return h}
   // One unified feed per hub (owner's decision, 2026-11-01): no leagues, sports, regions or topic filters. Newest first.
@@ -777,9 +794,16 @@
     if(!loaded&&h===window.WARTABIYE_ROUTE&&$('pageView').querySelector('.hubhead'))return;
     var V=$('pageView');V.innerHTML='';var P=hashParams(h);
     setTitle(tr(HUBK[kind].t));
-    var all=newestFirst(items.filter(function(x){return inHub(x,kind)}));var list=all.slice(0,capOf(all));
+    var all=newestFirst(items.filter(function(x){return inHub(x,kind)}));
+    var reg=kind==='soomaaliya'&&SO_REG.some(function(r){return r[0]===P.g})?P.g:'',regRow=null;
+    if(kind==='soomaaliya'){var ui=SO_REG_UI[L]||SO_REG_UI.en;
+      regRow=chipRow(ui[0],[chip(ui[1],!reg,hubHash('soomaaliya',{}))].concat(SO_REG.map(function(r){
+        var n=all.filter(function(x){return soRegOf(x,r[0])}).length;return n||reg===r[0]?chip(soRegName(r),reg===r[0],hubHash('soomaaliya',{g:r[0]}),n):null}).filter(Boolean)));
+      regRow.className='soreg';if(reg){all=all.filter(function(x){return soRegOf(x,reg)});setTitle(tr(HUBK[kind].t)+' · '+soRegName(SO_REG.filter(function(r){return r[0]===reg})[0]))}}
+    var list=all.slice(0,capOf(all));
     var lay=el('div','wrap layout');var main=el('div');var side=el('aside','sidebar');lay.append(main,side);
-    function draw(){main.innerHTML='';var q='';var l=list;var hidden=L==='so'?0:PART&&CNTS.so&&CNTS[L]?Math.max(0,(CNTS.so.hub[kind]||0)-(CNTS[L].hub[kind]||0)):ALL.filter(function(x){return inHub(x,kind)&&items.indexOf(x)<0}).length;if(hidden){var gp=trGap();if(gp){gp.firstChild.textContent=trf('trHidden',{n:hidden});main.append(gp)}}
+    function draw(){main.innerHTML='';var q='';var l=list;var hidden=L==='so'||reg?0:PART&&CNTS.so&&CNTS[L]?Math.max(0,(CNTS.so.hub[kind]||0)-(CNTS[L].hub[kind]||0)):ALL.filter(function(x){return inHub(x,kind)&&items.indexOf(x)<0}).length;if(hidden){var gp=trGap();if(gp){gp.firstChild.textContent=trf('trHidden',{n:hidden});main.append(gp)}}
+      if(regRow){main.append(regRow);var pc=reg&&regRow.querySelector('[aria-pressed=true]');if(pc)requestAnimationFrame(function(){var y=scrollY;try{pc.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}if(scrollY!==y)scrollTo(0,y)})}
       if(!l.length){main.append(head(tr(HUBK[kind].l)),el('p','empty',loaded?(q?tr('noMatch'):tr(HUBK[kind].n)):tr('loadingStory')));return}
       var lead=l[0];var rest=l.slice(1);
       main.append(head(tr(HUBK[kind].l)),cardsGrid([lead],true,'one'));
