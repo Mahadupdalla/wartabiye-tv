@@ -45,7 +45,7 @@ for n in items:
     if n.get('sourceUrl') and not str(n['sourceUrl']).startswith(('https://', 'http://')): errors.append(f'{nid}: bad sourceUrl')
 p_ads = os.path.join(root, 'data', 'ads.json')
 ads = json.load(open(p_ads, encoding='utf-8'))['ads'] if os.path.exists(p_ads) else []
-POS = {'home', 'sidebar', 'card', 'article', 'mobile', 'spotlight', 'video', 'adspage'}
+POS = {'home', 'sidebar', 'card', 'article', 'mobile', 'spotlight', 'video', 'adspage', 'header', 'articletop'}
 for ad in ads:
     aid = ad.get('id', '?')
     if not ad.get('title') or not ad.get('advertiser'): errors.append(f'ad {aid}: needs a title and the advertiser name')
