@@ -191,3 +191,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: for d in 5 15 30; do gh workflow run x-post.yml --ref main -f task=auto && exit 0; sleep $d; done || true
+      - name: Start the Telegram channel post (tools/telegram_post.py)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: for d in 5 15 30; do gh workflow run telegram-post.yml --ref main && exit 0; sleep $d; done || true
