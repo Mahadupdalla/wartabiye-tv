@@ -704,7 +704,7 @@ for n in public:
         gal_html = ''
         if isinstance(n.get('gallery'), list) and n['gallery']:
             tr_ = n.get(lang) if lang != 'so' and isinstance(n.get(lang), dict) else {}
-            alts = tr_.get('galleryAlts') if isinstance(tr_.get('galleryAlts'), list) else []
+            galts = tr_.get('galleryAlts') if isinstance(tr_.get('galleryAlts'), list) else []
             gt = str(tr_.get('galleryTitle') or n.get('galleryTitle') or '')
             cells = []
             for i, g in enumerate(n['gallery']):
@@ -712,7 +712,7 @@ for n in public:
                 if not (isinstance(gi, str) and gi.startswith('img/')):
                     continue
                 th = g.get('thumb') if isinstance(g.get('thumb'), str) and g['thumb'].startswith('img/') else gi
-                alt = alts[i] if i < len(alts) and isinstance(alts[i], str) and alts[i] else str(g.get('alt') or '')
+                alt = galts[i] if i < len(galts) and isinstance(galts[i], str) and galts[i] else str(g.get('alt') or '')
                 cells.append(f'<a class="gpic" href="{esc(gi)}" target="_blank" rel="noopener"><img src="{esc(th)}" loading="lazy" decoding="async" alt="{esc(alt)}"></a>')
             if cells:
                 gal_html = '<section class="gallery">' + (f'<h2 class="sub">{esc(gt)}</h2>' if gt else '') + '<div class="ggrid">' + ''.join(cells) + '</div></section>'
