@@ -56,6 +56,9 @@ if dup.returncode == 1:
 RUN_TARGET = 15
 SHARE = max(2, -(-max(0, RUN_TARGET - a.somalia) // 3))
 CAP = max(SHARE, RUN_TARGET - a.somalia - a.east_africa)  # sports may use places East Africa left unused
+# East Africa is written before sports, so its unused places are known here and pass to sports
+# (03:18 run of 2 Jan 2027: East Africa 0 of 5, the gate passed at 5 sports at minute 28 with Championship results left).
+TARGET = min(CAP, SHARE + max(0, SHARE - a.east_africa))
 
 football = a.sports - a.other
 limit = min(3, football // 4)
@@ -66,8 +69,8 @@ if a.other > limit:
 elif a.sports > CAP:
     print(f"GATE FAIL (news mix): {a.sports} sports stories but with {a.somalia} Somalia and {a.east_africa} East Africa stories sports may have only {CAP}. "
           f"Take {a.sports - CAP} sports stor{'y' if a.sports - CAP == 1 else 'ies'} out of this run (do not publish them). Then run this check again.")
-elif a.sports >= SHARE:
-    print(f"GATE PASS (sports share {SHARE} written ({a.sports}), Somalia {a.somalia}, East Africa {a.east_africa}, minute {minute})")
+elif a.sports >= TARGET:
+    print(f"GATE PASS (sports share {TARGET} written ({a.sports}; share {SHARE} + {TARGET - SHARE} places East Africa left unused), Somalia {a.somalia}, East Africa {a.east_africa}, minute {minute})")
 elif minute >= LIMIT:
     print(f"GATE PASS (time, minute {minute})")
 else:
